@@ -3925,6 +3925,60 @@ correlated errors with no lag reproduce the data's `ρ̂`. Note that
 the no-lag paths are flatter in λ than the lag path, as in the Dutch E5
 cell. This is not a test, since a lag under a rough trend also drifts.
 
+## Panel data for the lag-or-errors question: a survey (2026-11-30)
+
+One cross-section cannot separate a lag from correlated errors: they share
+`y`'s covariance and differ only in how a change in `X` reaches the
+neighbours. The information needed is variation in `X` over time or a local
+shock. This survey asked which panels are available. No estimation was run.
+
+**Dutch districts.** `nl_panel_boundaries.py`, with its definitions and rule
+in the header before the run. CBS publishes one "Kerncijfers wijken en
+buurten" table a year (2017 83765NED to 2024 85984NED). A district is stable
+between two years if its code stays and its land area changes by at most
+max(1 ha, 1 %), a proxy for the boundary. The rule: usable if at least 80 %
+of the first year's districts are stable over the window and income is
+filled for at least 90 % of them in every year.
+
+| window | stable | (a) | (b) income filled | rule |
+|---|---|---|---|---|
+| 2019–2023 (main) | 2,514 / 3,164 = 79.5 % | fail | 96 % to 97 %, pass | not usable |
+| 2017–2023 | 65.1 % | fail | pass | not usable |
+| 2020–2024 | 80.4 % | pass | 56 % in 2024, fail | not usable |
+
+Year to year, 91 % to 98 % of districts are stable. The districts lost over
+2019–2023 hold 20.6 % of the 2019 population. Of the 359 area changes beyond
+the tolerance, 173 are under 5 % (border adjustments) and the quartiles are
+1.8 % and 41.5 % (redivisions). Not pre-specified, so descriptive only:
+2020–2023 keeps 82.6 %. The rule's next step is matching on PDOK geometry.
+
+**INE parishes.** INE's full catalogue (13,290 indicators, `lang=PT`) lists
+123 parish-level series outside the census. Measured on the 2,882 mainland
+parishes, 2018–2023, with parish and year effects removed:
+
+| series | filled | within share of variance |
+|---|---|---|
+| IRS income per taxpayer 0012748, taxpayers 0012747, tax households 0013318 | 2,882 every year | about 1 % |
+| buildings licensed 0008307 | 2,882 | 8.5 % (15.4 % in logs), 18 % zeros |
+| dwellings licensed 0008308 | 2,882 | 23.4 % (14.8 % in logs), 33 % zeros |
+| live births 0008234, deaths 0008235 | 2,882 | 1 % (5 % in logs) |
+| house prices 0012254 (from 2019) | about 310 | |
+| rents 0012600 (from 2020) | about 170 | |
+| firms 0014449 | 2023 only | |
+| completed buildings 0008320 | none at parish level | |
+
+The NUTS-2013 versions of each series are on the 2013 parish map. The
+NUTS-2024 versions move to the restored 3,184-parish map from 2021, so they
+break a 2018–2023 panel. The income outcome hardly varies within parishes,
+so a parish fixed-effects panel has little to work with.
+
+**Other sources.** INE has 1,899 annual series at municipality level (278
+mainland units; coverage not measured). Eurostat has NUTS 3 panels: GDP per
+inhabitant (nama_10r_3gdp) complete over 2015–2022 for 1,288 codes,
+employment (nama_10r_3empers) 1,210, population (demo_r_pjanaggr3) 1,356.
+The NUTS version and the non-EU codes in those counts are still to be
+checked. The next step is that check.
+
 ## Comparison with Armstrong & Kolesár (read 2026-11-24)
 
 Read from the arXiv full texts: Armstrong & Kolesár (2021), §1, §2, §4.1
