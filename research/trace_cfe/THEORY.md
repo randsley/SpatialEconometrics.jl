@@ -3979,6 +3979,30 @@ employment (nama_10r_3empers) 1,210, population (demo_r_pjanaggr3) 1,356.
 The NUTS version and the non-EU codes in those counts are still to be
 checked. The next step is that check.
 
+**Eurostat NUTS 3, checked.** `eu_nuts3_panel_check.py`, rule in the header
+before the run: usable if (a) all three tables are on one identified NUTS
+version, (b) the balanced 2015–2022 panel holds at least 95 % of that
+version's EU27 regions, and (c) at least 5 % of the variance of log GDP per
+inhabitant is left after region and year effects.
+
+- (a) **Fail.** GDP per inhabitant and employment are on NUTS 2024 (1,165
+  EU27 regions, no code outside it). Population (demo_r_pjanaggr3) also keeps
+  older codes, 79 of them outside NUTS 2016 (e.g. BE224), so no single
+  version is identified.
+- (b) **Pass.** 1,161 of 1,165 NUTS 2024 regions (99.7 %) have all three
+  series in every year; the 4 missing are Irish.
+- (c) **Fail.** The within share is 0.9 % for log GDP per inhabitant (0.1 %
+  for log employment).
+
+Not usable. In practice (a) looks harmless, since population has values on
+every NUTS 2024 code, but the rule stands as written. Finding (c) repeats the
+parish one (about 1 %): regional levels hardly move against the differences
+between regions, whatever the source. The share may be the wrong yardstick,
+since identification depends on how much within variation there is and
+whether the neighbours' `X` moves it, but that bar was set before the run.
+A design built on changes is a new check with its own header, not this one
+relaxed.
+
 ## Comparison with Armstrong & Kolesár (read 2026-11-24)
 
 Read from the arXiv full texts: Armstrong & Kolesár (2021), §1, §2, §4.1
