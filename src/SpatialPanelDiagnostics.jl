@@ -93,7 +93,7 @@ where there is no difference to weigh and the result is `stat = 0`,
     | pairing | result |
     |---|---|
     | `IndivFE` vs `TwoWayFE`, no time effects | degenerate: `NaN` in 160 of 250 draws, and 6 of the remaining 90 reject at the 5% level |
-    | `NoFE` vs `IndivFE`, effects uncorrelated with `X` | computable every time but oversized: 25.6% rejection at the 5% level |
+    | `spatial_hausman_test(NoFE, IndivFE)`, effects uncorrelated with `X` | computable every time but oversized: 25.6% rejection at the 5% level |
 
     The first pairing is a near-cancellation — the two estimates differ by
     a standard deviation of 0.005 while each standard error is 0.037 — so
@@ -104,6 +104,33 @@ where there is no difference to weigh and the result is `stat = 0`,
     not `χ²`. It does have power — 100% rejection when the effects are
     correlated with `X` — but treat a borderline p-value from either
     pairing as uninformative.
+
+!!! warning "Fixed effects against pooled: the argument order decides whether there is a test"
+    The row above passes the **pooled** fit first, the reverse of the roles
+    stated at the top (`m_fe` consistent under both hypotheses). Which order
+    is computable depends on how large the unit effects are, because an
+    unmodelled effect inflates the pooled standard errors. Measured over 250
+    replications at `N = 49`, `T = 5`, `ρ = 0.4`, effects `μ ~ N(0, s²)`
+    unrelated to `X`, unit-variance errors (2026-11-30):
+
+    | `s` | `(IndivFE, NoFE)`: `NaN` | rejects, of the computable | `(NoFE, IndivFE)`: `NaN` | rejects, of the computable |
+    |---|---|---|---|---|
+    | 0 | 0 | 25 of 250 | 248 | 1 of 2 |
+    | 0.5 | 9 | 130 of 241 | 79 | 98 of 171 |
+    | 1 | 135 | 71 of 115 | 0 | 135 of 250 |
+    | 2 | 204 | 46 of 46 | 0 | 124 of 250 |
+
+    With no unit effects (`s = 0`), the textbook order `(IndivFE, NoFE)` is
+    computable and rejects 10% of the time at the 5% level. With large
+    effects it is mostly `NaN` on `0` df, because the pooled fit is then the
+    *less* precise one. The reverse order is computable only once the
+    effects are large, and then rejects in about half the draws, but its
+    rejection has no reading under the roles above. Decide on fixed effects
+    from the model, not from this statistic. With effects unrelated to `X`
+    the pooled point estimates are consistent but its standard errors are
+    not: the 95% interval for `ρ` covered 73–77% of the time at `s = 2` and
+    `N` = 49, 196, 400 (`validation/mc_pooled_sar_effects.jl`). With
+    effects correlated with `X` the pooled fit is inconsistent as well.
 """
 function spatial_hausman_test(
     m_fe::StatsAPI.RegressionModel,

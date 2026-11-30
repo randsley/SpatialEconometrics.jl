@@ -477,24 +477,27 @@ end
 """
     minmax_standardize!(W)
 
-MinMax standardization: `W / (min(r_max) + max(r_max))` where `r_max` is the
-vector of max absolute row sums and max absolute column sums.
+Divide every entry of `W` by `τ = min(maxᵢ Σⱼ |wᵢⱼ|, maxⱼ Σᵢ |wᵢⱼ|)`, the
+smaller of the largest absolute row sum and the largest absolute column sum.
+This is the normalisation of Kelejian & Prucha (2010). See
+[`minmax_standardize`](@ref) for what it keeps and what it guarantees.
+
+An all-zero `W` is left unchanged.
 """
 function minmax_standardize!(W::AbstractSparseMatrix)
     N = size(W, 1)
-    row_max = zeros(N); col_max = zeros(N)
+    rowsum = zeros(N); colsum = zeros(size(W, 2))
     rows = rowvals(W); vals = nonzeros(W)
-    for col in 1:N
+    for col in axes(W, 2)
         for idx in nzrange(W, col)
             v = abs(vals[idx])
-            row_max[rows[idx]] = max(row_max[rows[idx]], v)
-            col_max[col] = max(col_max[col], v)
+            rowsum[rows[idx]] += v
+            colsum[col] += v
         end
     end
-    denom = minimum(vcat(row_max[row_max .> 0], col_max[col_max .> 0])) +
-            maximum(vcat(row_max, col_max))
-    if denom > 0.0
-        nonzeros(W) ./= denom
+    τ = min(maximum(rowsum; init = 0.0), maximum(colsum; init = 0.0))
+    if τ > 0.0
+        nonzeros(W) ./= τ
     end
     return W
 end
@@ -502,12 +505,26 @@ end
 """
     minmax_standardize(W) -> SparseMatrixCSC
 
-Copy of `W` divided by the smaller of its largest row sum and largest
-column sum. See [`minmax_standardize!`](@ref) for the in-place version.
+Copy of `W` divided by `τ`, the smaller of its largest absolute row sum and
+its largest absolute column sum (Kelejian & Prucha 2010). See
+[`minmax_standardize!`](@ref) for the in-place version.
 
 A middle course between [`row_standardize`](@ref) and
 [`spectral_standardize`](@ref): it keeps relative connectedness while being
 cheaper than an eigenvalue computation, which matters for large `W`.
+
+The spectral radius of any matrix is at most its largest absolute row sum
+and at most its largest absolute column sum, so the result has spectral
+radius at most 1, and `I − ρW` is non-singular for `|ρ| < 1`. Unlike
+[`spectral_standardize`](@ref) the radius is usually below 1, so the
+admissible interval for `ρ` is wider than `(−1, 1)`. For a symmetric `W` the
+two sums are equal and the largest row of the result sums to exactly 1.
+
+# References
+
+Kelejian, H. H., & Prucha, I. R. (2010). Specification and estimation of
+spatial autoregressive models with autoregressive and heteroskedastic
+disturbances. *Journal of Econometrics*, 157(1), 53–67.
 """
 function minmax_standardize(W::AbstractSparseMatrix)
     W_copy = copy(W)

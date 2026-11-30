@@ -1,0 +1,5 @@
+γ 0.4  start example 06     system 0.463 (sd 0.040)   difference 0.396 (sd 0.040)   J rejects 0.360
+γ 0.4  start stationary     system 0.410 (sd 0.030)   difference 0.397 (sd 0.035)   J rejects 0.015
+γ 0.8  start example 06     system 1.007 (sd 0.016)   difference 0.785 (sd 0.063)   J rejects 0.265
+γ 0.8  start stationary     system 0.858 (sd 0.047)   difference 0.773 (sd 0.075)   J rejects 0.050
+julia 1.13.4

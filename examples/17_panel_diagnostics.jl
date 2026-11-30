@@ -68,6 +68,15 @@ println("  left out. Matching positionally would contrast β_income with the")
 println("  intercept and manufacture a huge statistic from unrelated terms.")
 println()
 
+# Read `df` before `p`. The statistic inverts V(FE) - V(pooled), which must be
+# positive definite. Directions where it is not are dropped, and with none
+# left the result is NaN on 0 df: no test was possible, which is not the same
+# as "no divergence".
+hausman_reading(h, reject, quiet) =
+    h.df == 0 ? "not computable (0 df): the pooled fit is not the more precise " *
+                "one, so there is nothing to test" :
+    h.p_value < 0.05 ? reject : quiet
+
 ht = spatial_hausman_test(m_fe, m_pool)
 println("  Data WITH individual effects:")
 println("    FE     β̂ = ", round.(slopes(m_fe); digits = 4),
@@ -77,12 +86,21 @@ println("    Pooled β̂ = ", round.(slopes(m_pool); digits = 4),
 println("    compared: ", ht.coefnames)
 println("    stat = ", round(ht.stat; digits = 2), " on ", ht.df,
         " df,  p = ", round(ht.p_value; sigdigits = 4))
-println("    → ", ht.p_value < 0.05 ? "reject: keep the fixed effects" :
-                                      "no divergence between the two")
+println("    → ", hausman_reading(ht, "reject: keep the fixed effects",
+                                  "no divergence between the two"))
 println()
-println("    Omitting the individual effects is not merely inefficient here:")
-println("    they reach the spatial lag through (I - ρW)⁻¹, which makes Wy")
-println("    endogenous and the pooled estimator inconsistent.")
+println("    The unit effects inflate the pooled residual variance, so the")
+println("    pooled standard errors are the larger ones and V(FE) - V(pooled)")
+println("    has no positive direction.")
+println()
+println("    Here the effects are drawn independently of X, so the pooled")
+println("    estimates are still consistent: in each period the errors μ + ε are")
+println("    independent across units, and the ML Jacobian handles Wy as usual")
+println("    (validation/mc_pooled_sar_effects.jl: ρ̂ 0.362, 0.385, 0.400 at")
+println("    N = 49, 196, 400). What fails is the pooled inference: it treats")
+println("    a unit's errors as independent over time, and its 95% interval for")
+println("    ρ covered 73-77% of the time at every N. Effects correlated with X")
+println("    would make the pooled fit inconsistent as well.")
 println()
 
 # Size: the same DGP with no individual effects at all. Pooled is now
@@ -92,14 +110,17 @@ ht0 = spatial_hausman_test(fit_panel(IndivFE(), y_nofe),
 println("  Data with NO individual effects:")
 println("    stat = ", round(ht0.stat; digits = 3), " on ", ht0.df,
         " df,  p = ", round(ht0.p_value; sigdigits = 4))
-println("    → ", ht0.p_value < 0.05 ? "false positive" :
-                                       "correctly quiet: FE are not needed")
+println("    → ", hausman_reading(ht0, "false positive",
+                                  "quiet: FE are not needed"))
+println("    (one draw; the docstring measures this pairing at 25.6% rejection")
+println("    under the null, so a quiet result is not strong evidence either)")
 println()
 
 # `names` restricts the comparison — here to the slopes, excluding ρ.
 ht_sl = spatial_hausman_test(m_fe, m_pool; names = ["income", "density"])
 println("  Restricted to the slopes: compared ", ht_sl.coefnames,
         ", stat = ", round(ht_sl.stat; digits = 2), " on ", ht_sl.df, " df")
+println("    → ", hausman_reading(ht_sl, "reject", "no divergence"))
 println()
 println("  Note: this package has no spatial random-effects estimator, so the")
 println("  textbook FE-vs-RE contrast is not available; the same machinery")

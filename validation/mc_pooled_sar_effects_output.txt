@@ -1,0 +1,7 @@
+N  49 T 5 sd(mu) 0 | pooled b1 1.000 b2 -0.500 rho 0.391 (sd 0.055, 95% covers 0.97) | IndivFE b1 1.000 b2 -0.497 rho 0.399
+N  49 T 5 sd(mu) 2 | pooled b1 0.997 b2 -0.500 rho 0.362 (sd 0.117, 95% covers 0.73) | IndivFE b1 1.000 b2 -0.497 rho 0.399
+N 196 T 5 sd(mu) 0 | pooled b1 1.000 b2 -0.503 rho 0.401 (sd 0.029, 95% covers 0.96) | IndivFE b1 1.000 b2 -0.504 rho 0.401
+N 196 T 5 sd(mu) 2 | pooled b1 1.003 b2 -0.500 rho 0.385 (sd 0.065, 95% covers 0.77) | IndivFE b1 1.000 b2 -0.504 rho 0.401
+N 400 T 5 sd(mu) 0 | pooled b1 1.002 b2 -0.500 rho 0.398 (sd 0.022, 95% covers 0.93) | IndivFE b1 1.003 b2 -0.501 rho 0.397
+N 400 T 5 sd(mu) 2 | pooled b1 1.000 b2 -0.499 rho 0.400 (sd 0.045, 95% covers 0.73) | IndivFE b1 1.003 b2 -0.501 rho 0.397
+julia 1.13.4

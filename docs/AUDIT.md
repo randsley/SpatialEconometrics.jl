@@ -6079,3 +6079,102 @@ placebo").
   does not absorb, from the lag or from the errors. An instrumental-variable
   check, which can tell the two apart, is the next step (THEORY.md, "The
   second placebo").
+
+## Found by notebooks 14 and 16: one wrong normalisation, two unstated assumptions
+
+### 40. `minmax_standardize` divided by the wrong number — FIXED; two docstrings and an example — FIXED
+
+Found on 2026-11-30, while writing notebooks `14_dynamic_and_short_panels`
+and `16_choosing_w`.
+
+- **The fault.** `minmax_standardize!` divided `W` by the smallest plus the
+  largest of the per-row and per-column **maximum absolute entries**. Kelejian
+  & Prucha (2010) divide by `τ = min(maxᵢ Σⱼ |wᵢⱼ|, maxⱼ Σᵢ |wᵢⱼ|)`, the
+  smaller of the largest row **sum** and the largest column **sum**. The
+  in-place docstring described the code; the copying one described Kelejian
+  & Prucha, so the two disagreed with each other.
+- **Why it matters.** The spectral radius is at most any induced norm, so
+  dividing by `τ` bounds it by 1. The old divisor carries no such bound: on a
+  symmetric inverse-distance `W` it left a radius of 1.395, which
+  `fit_spatial` refuses. The suite's only check was the result's `size`.
+- **The fix.** The code now divides by `τ` (and leaves an all-zero `W`
+  unchanged); both docstrings state `τ`, the bound it gives, and the
+  reference. Testset 12 checks the result entry by entry against `τ` taken
+  from dense row and column sums, the radius `≤ 1` for a k-nearest and a
+  symmetric inverse-distance `W`, that the largest row of the symmetric case
+  sums to exactly 1, a `W` whose column sum is the smaller, and the in-place
+  form. Run against the old code, the value and radius checks fail.
+  `examples/15_weight_matrices.jl` now prints and explains the min-max
+  radius (0.911 on an 8×8 binary queen).
+
+Two documentation faults found the same way, both in code that was right:
+
+- **`SystemGMM`** did not say that each covariate's level instruments
+  itself in the levels equations, so the covariate must be uncorrelated with
+  the unit effect. Its docstring said the condition was on the *changes* in
+  the regressors. Notebook 14 measures the cost (100 replications, `N = 200`,
+  `T = 7`, `x_it = 0.5 x_i,t−1 + 0.5 η_i + v_it`): `γ̂` averages 0.369 for a
+  true 0.5 and 0.969 for a true 0.9, while Hansen's `J` rejects in 2–6% of
+  samples. Difference GMM stays centred. The docstring now carries a warning
+  with these numbers and the remedy (compare with `DifferenceGMM`).
+- **`spatial_hausman_test`.** `examples/17_panel_diagnostics.jl` printed
+  "no divergence between the two" for a result that was `NaN` on 0 df, the
+  state the docstring says to check first. The example now reads `df` before
+  `p`. Measuring why it was `NaN` (`validation/mc_hausman_order.jl`, 250
+  replications per row, `N = 49`, `T = 5`, `ρ = 0.4`, unit effects
+  `μ ~ N(0, s²)` unrelated to `X`) showed that which argument order is
+  computable depends on `s`: `(IndivFE, NoFE)`, the order the docstring's
+  roles imply, is computable at `s = 0` (rejecting 25 of 250) and `NaN` in
+  135 and 204 of 250 at `s` = 1 and 2; the reverse is `NaN` in 248 of 250 at
+  `s = 0` and computable every time from `s = 1`. The docstring's existing
+  25.6% row was measured with the pooled fit first, in a different design;
+  its label now says so, and a second warning gives the table. Neither order
+  has a `χ²` null here, so the docstring now says to decide on fixed effects
+  from the model, not from this statistic. The code is unchanged. (A first
+  draft of this entry also said the pooled fit is inconsistent whenever
+  `s > 0`. That is wrong; see finding 41.)
+
+### 41. What finding 40's three faults touched, and two wrong statements they led to — FIXED
+
+Checked on 2026-11-30: every use of `minmax_standardize`, `SystemGMM` and
+`spatial_hausman_test` in this repository (source, tests, examples,
+notebooks, `research/`, `validation/`, the manual and the skill), in the
+companion book, and in the sibling repositories.
+
+- **`minmax_standardize`.** No result used it. Outside its own test and
+  docstrings it appeared only in example 15, which printed the old spectral
+  radius, 3.645, beside the row and spectral ones without comment; the
+  number is quoted nowhere. Example 15 now prints 0.911.
+- **`SystemGMM`.** The audit's calibration of the dynamic GMM module (the
+  "Verified with no change" section after finding 20) and finding 20's
+  Windmeijer check use testset 5b's generator, which starts each series at
+  `μ/(1 − ρ)` with `x` independent of `μ`: both assumptions hold, and those
+  results stand. Example 06 and testset 5 did not: they started `y` at
+  `μ + x + e`, which violates the mean-stationarity that Blundell & Bond's
+  levels moments need. Measured over 200 replications
+  (`validation/mc_system_gmm_initial.jl`, `N = 100`, `T = 8`): `γ̂` averaged
+  0.463 for a true 0.4 (0.410 from a stationary start) and 1.007 for a true
+  0.8 (0.858), with Hansen's `J` rejecting in 36% and 27% of samples.
+  Example 06 printed `γ̂ = 0.517` beside "True γ = 0.4" without comment.
+  Testset 5 checks only lengths and names, so no assertion depended on it.
+  Both now use a 50-period burn-in from `μ/(1 − γ)`; example 06 prints
+  0.414. The book's chapter 10 lists the module but runs no fit.
+- **`spatial_hausman_test`.** No research result used it. Example 17's
+  misreading of `NaN` is finding 40.
+- **A wrong statement, since 2026-10-21 (commit 1722a84).** Example 17 said
+  that omitted unit effects "reach the spatial lag through (I − ρW)⁻¹, which
+  makes Wy endogenous and the pooled estimator inconsistent", although its
+  effects are drawn independently of `X`. Notebook 14, the
+  `spatial_hausman_test` docstring and a draft of finding 40 repeated it.
+  It is false: in each period the errors `μ + ε` are independent across
+  units, and the ML Jacobian handles `Wy` as for any SAR. Measured
+  (`validation/mc_pooled_sar_effects.jl`, 200 replications, `T = 5`,
+  `ρ = 0.4`, `μ ~ N(0, 4)` independent of `X`): the pooled `β̂` is unbiased
+  and `ρ̂` averages 0.362, 0.385 and 0.400 at `N` = 49, 196 and 400. What
+  fails is inference: the pooled 95% interval for `ρ` covers 73%, 77% and
+  73% at those `N`, against 93–97% with no effects. All four places now
+  say so, and the `NoFE` docstring and the manual's Hausman section carry
+  the measured coverage.
+- **A second statement, in the manual and the skill.** The manual said only
+  "a rejection favours the first" and the skill called the test "FE against
+  RE", which the package does not have. Both now say to read `df` first.

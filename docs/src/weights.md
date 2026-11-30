@@ -57,7 +57,7 @@ W = block_diagonal_weights([W_region1, W_region2, W_region3])
 ```julia
 row_standardize!(W)      # each row sums to 1
 spectral_standardize!(W) # divide by spectral radius
-minmax_standardize!(W)   # MinMax normalization
+minmax_standardize!(W)   # divide by min(largest row sum, largest column sum)
 ```
 
 Non-mutating versions (`row_standardize`, `spectral_standardize`, `minmax_standardize`) return a copy.

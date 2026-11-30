@@ -86,6 +86,9 @@ println()
 println("  Row standardization makes ρ interpretable as an average-neighbour")
 println("  effect but breaks symmetry. Spectral standardization keeps the")
 println("  parameter space at (-1, 1) without destroying a symmetric W.")
+println("  Min-max divides by the smaller of the largest row and column sums,")
+println("  which bounds the spectral radius by 1 without an eigenvalue")
+println("  computation; the radius is then usually below 1, as here.")
 println()
 
 # The `!` forms mutate in place; the plain forms leave the input alone.

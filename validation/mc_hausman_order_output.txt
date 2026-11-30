@@ -1,0 +1,6 @@
+sd(mu) 0.00 | (IndivFE, NoFE): NaN   0, reject  25 of computable | (NoFE, IndivFE): NaN 248, reject   1 of computable
+sd(mu) 0.25 | (IndivFE, NoFE): NaN   0, reject  73 of computable | (NoFE, IndivFE): NaN 234, reject  12 of computable
+sd(mu) 0.50 | (IndivFE, NoFE): NaN   9, reject 130 of computable | (NoFE, IndivFE): NaN  79, reject  98 of computable
+sd(mu) 1.00 | (IndivFE, NoFE): NaN 135, reject  71 of computable | (NoFE, IndivFE): NaN   0, reject 135 of computable
+sd(mu) 2.00 | (IndivFE, NoFE): NaN 204, reject  46 of computable | (NoFE, IndivFE): NaN   0, reject 124 of computable
+julia 1.13.4

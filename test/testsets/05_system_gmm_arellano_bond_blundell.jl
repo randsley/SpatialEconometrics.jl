@@ -3,9 +3,17 @@
     rng = MersenneTwister(505); N = 80; T_tot = 7; K = 1
     γ_true = 0.4; β_true = [1.0]
     μ_i = randn(rng, N); Y = zeros(N, T_tot); X_ten = randn(rng, N, T_tot, K)
-    for i in 1:N; Y[i, 1] = μ_i[i] + X_ten[i, 1, 1] * β_true[1] + randn(rng); end
-    for t in 2:T_tot, i in 1:N
-        Y[i, t] = μ_i[i] + γ_true * Y[i, t - 1] + X_ten[i, t, 1] * β_true[1] + 0.5 * randn(rng)
+    # A 50-period burn-in from μ/(1 − γ), so the levels moments hold
+    # (AUDIT 41: the old start y = μ + x + e violated them).
+    for i in 1:N
+        yv = μ_i[i] / (1 - γ_true)
+        for _ in 1:50
+            yv = μ_i[i] + γ_true * yv + randn(rng) * β_true[1] + 0.5 * randn(rng)
+        end
+        for t in 1:T_tot
+            yv = μ_i[i] + γ_true * yv + X_ten[i, t, 1] * β_true[1] + 0.5 * randn(rng)
+            Y[i, t] = yv
+        end
     end
 
     m_sys = fit_dynamic_gmm(SystemGMM(), Y, X_ten; max_lag=3)

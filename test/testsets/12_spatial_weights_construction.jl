@@ -45,8 +45,29 @@
     W_spec = spectral_standardize(W_raw)
     @test size(W_spec) == (N, N)
 
+    # min-max (Kelejian & Prucha 2010): W / min(max row sum, max column sum).
+    # AUDIT 40: it divided by the largest single entry plus the smallest one,
+    # which left spectral radii above 1. The reference here is the dense
+    # row and column sums, computed without the package's loop.
     W_mm = minmax_standardize(W_raw)
-    @test size(W_mm) == (N, N)
+    Wd = abs.(Matrix(W_raw))
+    τ_ref = min(maximum(sum(Wd; dims = 2)), maximum(sum(Wd; dims = 1)))
+    @test maximum(abs.(Matrix(W_mm) .- Matrix(W_raw) ./ τ_ref)) < 1e-14
+    @test maximum(abs.(eigvals(Matrix(W_mm)))) <= 1 + 1e-12
+    W_mm2 = copy(W_raw); minmax_standardize!(W_mm2)
+    @test W_mm2 == W_mm
+    # symmetric inverse distance, the case that exposed the fault: the
+    # largest row of the result sums to exactly 1, and the radius is <= 1
+    # (the old divisor gave 1.395 on this kind of W)
+    W_id = distance_weights(coords, 3.0; decay = :inverse, row_standardize = false)
+    @test issymmetric(W_id)
+    W_idm = minmax_standardize(W_id)
+    @test maximum(sum(W_idm; dims = 2)) ≈ 1.0 atol = 1e-12
+    @test maximum(abs.(eigvals(Matrix(W_idm)))) <= 1 + 1e-12
+    # a W whose max column sum is the smaller: τ is the column sum
+    W_col = sparse([1, 1, 2], [2, 3, 3], [2.0, 2.0, 1.0], 3, 3)    # row sums 4, 1, 0; column sums 0, 2, 3
+    @test Matrix(minmax_standardize(W_col)) ≈ Matrix(W_col) ./ 3.0
+    @test nnz(minmax_standardize(spzeros(3, 3))) == 0
 
     # connectivity diagnostics
     sc = spatial_connectivity(W_knn)

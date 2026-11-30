@@ -2,7 +2,9 @@
 
 ## Spatial Hausman Test
 
-Compare two spatial panel specifications; a rejection favours the first.
+Compare two spatial panel specifications. The first should be consistent
+under both hypotheses and the second efficient under the null; a rejection
+favours the first. Check `ht.df` first (see below).
 
 ```julia
 ht = spatial_hausman_test(m_fe, m_pooled)
@@ -41,6 +43,18 @@ ht = spatial_hausman_test(m_fe, m_pooled; names = ["income", "density"])
     contrast is not available. The same machinery applies to any two
     specifications sharing coefficient names, such as individual against
     two-way effects, or fixed effects against pooled.
+
+!!! warning "Read `df` before the p-value"
+    The statistic needs the second fit to be the more precise one. When it
+    is not in any direction, the result is `NaN` on `0` df: no test was
+    possible, which is not "no difference". Fixed effects against pooled is
+    `NaN` in most samples once the unit effects are large, because the
+    pooled standard errors absorb them. Neither common pairing of two
+    `fit_spatial_panel` fits has a `χ²` null; the docstring of
+    `spatial_hausman_test` gives the measured sizes. Decide on fixed effects
+    from the model: with effects unrelated to `X` a pooled fit is consistent
+    but its standard errors are not, and with effects correlated with `X` it
+    is inconsistent.
 
 ## Spatial Chow Test
 

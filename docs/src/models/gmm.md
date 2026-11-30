@@ -16,7 +16,7 @@ y_{it} = \gamma y_{i,t-1} + X_{it} \beta + \mu_i + \varepsilon_{it}
 | Variant | Instruments | Notes |
 |---|---|---|
 | `DifferenceGMM()` | Lagged levels for the differenced equation | Weak when `gamma` approaches 1 |
-| `SystemGMM()` | Difference equation stacked with the levels equation | More efficient; needs the extra initial-conditions assumption |
+| `SystemGMM()` | Difference equation stacked with the levels equation | More efficient; needs mean-stationary initial conditions, and each covariate uncorrelated with the unit effect in levels. Hansen's J flags the first violation, often not the second (see the `SystemGMM` docstring) |
 
 ## Estimation
 

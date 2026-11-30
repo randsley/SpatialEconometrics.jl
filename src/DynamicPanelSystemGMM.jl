@@ -46,9 +46,28 @@ Blundell-Bond system GMM: the difference equations of
 with lagged differences.
 
 Much better behaved when the series is persistent, which is the usual case.
-The extra moment conditions require that changes in the regressors be
-uncorrelated with the unit effects — a real assumption, and the thing to
-examine if the Sargan test rejects.
+The extra moment conditions require that the lagged change in `y` be
+uncorrelated with the unit effects, a condition on how the process started
+(Blundell & Bond 1998).
+
+!!! warning "The covariates' levels instrument themselves"
+    In the levels equations each covariate `x_it` is its own instrument, in
+    levels. That is valid only if `x_it` is uncorrelated with the unit effect
+    `η_i`. A covariate whose level moves with `η_i` (a firm's size with its
+    fixed productivity, a region's income with its fixed amenities) violates
+    it, and the estimate is then biased while Hansen's `J` stays quiet.
+
+    Measured in an AR(1) panel with `N = 200`, `T = 7`, collapsed instruments
+    up to lag 4, and `x_it = 0.5 x_i,t−1 + 0.5 η_i + v_it` (100 replications,
+    notebook `14_dynamic_and_short_panels.ipynb`, Julia 1.13): `γ̂` averaged
+    0.369 for a true 0.5 and 0.969 for a true 0.9, and `J` rejected at 5% in
+    2% of samples. [`DifferenceGMM`](@ref) stayed centred (0.500 and 0.770,
+    the latter with sd 0.288). With `x` unrelated to `η`, system GMM was
+    centred (0.504 and 0.906).
+
+    So if a covariate may be correlated with the unit effect, do not rely on
+    `J`: compare system with difference GMM, and treat a large gap as a sign
+    that the levels moments are invalid.
 
 # References
 Blundell, R., & Bond, S. (1998). Initial conditions and moment restrictions

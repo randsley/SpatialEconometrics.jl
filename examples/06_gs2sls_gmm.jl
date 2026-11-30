@@ -93,12 +93,20 @@ N_gmm = 100; T_gmm = 8; K_gmm = 1
 Y_mat = zeros(N_gmm, T_gmm)
 X_ten = randn(rng2, N_gmm, T_gmm, K_gmm)
 
-# Generate dynamic panel
+# Generate the dynamic panel. The process runs 50 periods before the ones
+# kept, so it starts at its stationary mean μ/(1 − γ). System GMM's levels
+# moments need that (Blundell & Bond 1998). Starting at y = μ + x + e instead,
+# as this example once did, biases γ̂ upwards: 0.463 for a true 0.4 over 200
+# replications (validation/mc_system_gmm_initial.jl, AUDIT 41).
 for i in 1:N_gmm
-    Y_mat[i, 1] = μ_i[i] + X_ten[i, 1, 1] * β_gmm[1] + randn(rng2)
-end
-for t in 2:T_gmm, i in 1:N_gmm
-    Y_mat[i, t] = μ_i[i] + γ_true * Y_mat[i, t-1] + X_ten[i, t, 1] * β_gmm[1] + 0.5 * randn(rng2)
+    yv = μ_i[i] / (1 - γ_true)
+    for _ in 1:50
+        yv = μ_i[i] + γ_true * yv + randn(rng2) * β_gmm[1] + 0.5 * randn(rng2)
+    end
+    for t in 1:T_gmm
+        yv = μ_i[i] + γ_true * yv + X_ten[i, t, 1] * β_gmm[1] + 0.5 * randn(rng2)
+        Y_mat[i, t] = yv
+    end
 end
 
 m_sys = fit_dynamic_gmm(SystemGMM(), Y_mat, X_ten;

@@ -253,7 +253,12 @@ abstract type FixedEffectsSpec end
 Pooled estimation: no fixed effects removed.
 
 Consistent only if the unobserved heterogeneity is uncorrelated with the
-regressors. `spatial_hausman_test` is the usual check.
+regressors. Even then its standard errors are wrong when unit effects are
+present, because they treat a unit's errors as independent over time: in a
+SAR panel with effects unrelated to `X`, the 95% interval for `ρ` covered
+73–77% of the time at `N` = 49 to 400 (`validation/mc_pooled_sar_effects.jl`).
+`spatial_hausman_test` against an FE fit is often not computable here (`NaN`
+on 0 df); see its docstring before relying on it.
 
 See also [`FixedEffectsSpec`](@ref).
 """
