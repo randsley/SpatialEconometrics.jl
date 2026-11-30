@@ -1,17 +1,20 @@
 # SpatialEconometrics.jl — Development Roadmap
 
-> **Current version:** 0.8.0, tagged `v0.8.0` on 2026-11-26. It adds to
-> `v0.7.0` (tagged 2026-11-24): `root_rho`'s `vhat_worst_bias`, the HC2
-> `V̂`'s worst-case bias, with a `skewness` bound (THEORY.md, Lemmas 7–12
-> and Proposition 6″); the penalised smoother without a full-rank basis,
-> found on the Portuguese municipalities (AUDIT 37); and real data for it,
-> the 2,882 mainland Portuguese parishes in `notebooks/data`, with
-> notebook 11's section 7. No tag is registered.
+> **Current version:** 0.9.0, tagged `v0.9.0` on 2026-11-30. It adds to
+> `v0.8.0` (tagged 2026-11-26): the smoother as the bias-aware interval's
+> pilot (Lemma 13, Proposition 7″) and its units-free positive-definiteness
+> check (AUDIT 38); `root_rho`'s requirement of independent errors stated
+> (AUDIT 39); `minmax_standardize` corrected to Kelejian & Prucha's divisor,
+> with the System GMM and Hausman documentation and a false claim about
+> pooled spatial panels corrected (AUDIT 40–41); the Jupyter notebooks run
+> in CI; and notebooks 14–17 (dynamic and short panels, an EU shift-share
+> design, choosing `W`, beyond the linear SAR), with the 2018–2023 parish
+> panel and the EU NUTS 3 regions in `notebooks/data`. No tag is registered.
 >
-> 33 submodules, 4,488 test assertions in 70 top-level testsets with both
-> package extensions installed and 4,453 (plus 2 broken markers) without
-> them, measured on 2026-11-26 on Julia 1.13.4, and without them on 1.10.14.
-> 34 examples, 20 notebooks, 2 package extensions, CI/CD and
+> 33 submodules, 4,495 test assertions in 70 top-level testsets with both
+> package extensions installed and 4,460 (plus 2 broken markers) without
+> them, measured on 2026-11-30 on Julia 1.13.4, and without them on 1.10.14.
+> 34 examples, 24 notebooks, 2 package extensions, CI/CD and
 > 68 Documenter.jl pages. **Phases 4, 5, 6, 6B, 6C and 7A are complete.** Item #10 (Performance) closed on 2026-10-30 with its scope
 > reduced on measured grounds and may be revisited. Phase 6C, the GWR
 > compact local design, is delivered. **Phase 7A closed on 2026-11-01:**
@@ -24,7 +27,7 @@
 > published method belongs; #13 remains (pass 2 on hold since 2026-11-18; a research item on a projection-corrected closed-form `ρ` was opened the same day and built as `root_rho` on 2026-11-20), and #16 (spatial log-GARCH) was
 > built on 2026-11-16. Tier 3 is otherwise untouched,
 > and the correctness audit in `docs/AUDIT.md` is closed — findings 1–25,
-> with 29–32 added afterwards from the benchmark suite and Phase 6C, and 33–36 since.
+> with 29–32 added afterwards from the benchmark suite and Phase 6C, and 33–41 since.
 >
 > Items #15 and #16, and every block marked **Planned additions**, were added
 > after that audit closed. They are the extend half of clean → fix → extend.
@@ -1815,6 +1818,7 @@ crossed the rule: it is not a projection any more but a tagged release
 | **v0.8.0** (tagged 2026-11-26; + the smoother without a full-rank basis, AUDIT 37) | 33 | 4,406 ¶¹⁶ | 30,385 |
 | **master** (+ the smoother as the bias-aware interval's pilot, Lemma 13 and Proposition 7″) | 33 | 4,480 ¶¹⁷ | 30,505 |
 | **master** (+ the smoother's units-free positive-definiteness check, AUDIT 38) | 33 | 4,488 ¶¹⁸ | 30,514 |
+| **v0.9.0** (tagged 2026-11-30; + `minmax_standardize` corrected, AUDIT 40–41, notebooks 14–17) | 33 | 4,495 ¶¹⁹ | 30,593 |
 | — | | | |
 | **v1.0.0** (Phases 6C–8) | 29–31 | ~4,100 | ~26,500 |
 
@@ -2017,10 +2021,19 @@ in units 1e4 times larger; AUDIT 38). Its scaled and unscaled fits agree to
 4e-16 against a tolerance of 1e-8. The `src/` count rose by 9, all in
 `RootRho.jl`.
 
-Measured on master: 33 submodules plus the umbrella across 30,514 lines of
-`src/`, 12,441 lines of tests, 5,464 lines of examples across 34 scripts,
-398 lines of package extensions, 68 documentation pages and 20 notebooks
-(13 Jupyter, 7 Pluto).
+¶¹⁹ Measured locally on 2026-11-30 for `v0.9.0`: 4,495 passed on Julia 1.13.4
+with both extensions, and 4,460 plus 2 broken on 1.10.14 without them, both
+7 above ¶¹⁸: testset 12's checks of `minmax_standardize` against dense row
+and column sums, its spectral radius, and the in-place form (AUDIT 40).
+The `src/` count rose by 79: 11 in `RootRho.jl`'s docstring (AUDIT 39) and
+68 for AUDIT 40–41, all docstrings except `minmax_standardize!`'s body (the
+`SystemGMM`, `spatial_hausman_test`, `NoFE` and `minmax_standardize`
+docstrings).
+
+Measured on `v0.9.0`: 33 submodules plus the umbrella across 30,593 lines of
+`src/`, 12,498 lines of tests, 5,496 lines of examples across 34 scripts,
+398 lines of package extensions, 68 documentation pages and 24 notebooks
+(17 Jupyter, 7 Pluto).
 
 The `v0.4.0` row sits 68 lines above the measured row before it, and no
 feature accounts for the difference: it is docstring prose, from the two
