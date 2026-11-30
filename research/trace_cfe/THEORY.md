@@ -4003,6 +4003,16 @@ whether the neighbours' `X` moves it, but that bar was set before the run.
 A design built on changes is a new check with its own header, not this one
 relaxed.
 
+**Shift-share design, step 0 failed (2026-11-30).** `tc_eu_shiftshare.jl`'s
+header (a53ef12, rules before code) uses a Bartik shock built from 10 sectors.
+Its step 0 (`tc_eu_shiftshare_data.py`, output
+`tc_eu_shiftshare_step0_output.txt`): only 669 of 1,165 regions (57.4 %)
+have all 10 sectors and the total in every year 2010–2019, against 95 %.
+Germany (398), Austria (35) and Spain (59) publish only A, B–E, F and the
+total at NUTS 3. The sum check passed (99.8 % within 1 %). As the header
+says, the run stopped. The next plan uses four sectors (A, B–E, F and the
+remainder) in its own file, committed before its run.
+
 ## Comparison with Armstrong & Kolesár (read 2026-11-24)
 
 Read from the arXiv full texts: Armstrong & Kolesár (2021), §1, §2, §4.1

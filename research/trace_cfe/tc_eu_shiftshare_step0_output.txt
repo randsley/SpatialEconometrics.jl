@@ -1,0 +1,3 @@
+STEP 0 (a) complete sectors and TOTAL 2010-2019: 669 of 1165 NUTS 2024 EU27 regions (57.4%): FAIL; incomplete by country: {'AT': 35, 'DE': 398, 'EE': 3, 'ES': 59, 'FR': 1}
+STEP 0 (b) sectors sum to TOTAL within 1 %: 6676 of 6690 region-years (99.8%): PASS
+STEP 0: FAIL. Stop (header: do not change sectors).
