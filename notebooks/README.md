@@ -41,14 +41,14 @@ keep their versions, and otherwise into a temporary environment. It turns off
 Pkg's automatic precompilation for the install: Colab's environment holds
 hundreds of packages that were never precompiled, and compiling them all takes
 over 20 minutes. `Pkg.precompile` then compiles only this package and its
-dependencies, in parallel. The real-data notebooks (`04`, `05`, `11`–`13`) then read
+dependencies, in parallel. The real-data notebooks (`04`, `05`, `11`–`13`, `15`, `16`) then read
 `data/` from the clone, or download the same files from that release. So a
 notebook outside a clone runs against the release, not against `master`.
 
 **Checking them.** `python -I notebooks/check_notebooks.py [--jobs N]` runs each
 numbered notebook's code cells in order, as one script in its own process,
 against the clone, and exits non-zero if any notebook fails. CI runs it on
-Julia 1.10 and 1 at every push. Locally all 13 take about 6 minutes. The Pluto
+Julia 1.10 and 1 at every push. Locally all 17 take about 9 minutes. The Pluto
 notebooks are not included: they need Pluto and PlutoUI.
 
 ## Worked analyses
@@ -68,12 +68,19 @@ notebooks are not included: they need Pluto and PlutoUI.
 | `11_portugal_municipalities.ipynb` | **Real data.** 278 Portuguese municipalities: the battery, SAR/SEM/SDM, a coastal/interior regime split that rejects, a Conley bandwidth sweep, and `root_rho` with a smooth surface on the municipalities and on 2,882 parishes | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/11_portugal_municipalities.ipynb) |
 | `12_europe_regions.ipynb` | **Real data.** 223 EU NUTS-2 regions, growth 2012-2022: β-convergence that a spatial lag removes, country dummies that flip it to divergence, an old/new member-state regime split | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/12_europe_regions.ipynb) |
 | `13_europe_countries.ipynb` | **Real data.** 30 European economies, 1996-2025, from AMECO: spillovers against common shocks, with ρ̂ from −0.04 to 0.70 depending on the treatment, and a coefficient that does not move | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/13_europe_countries.ipynb) |
+| `14_dynamic_and_short_panels.ipynb` | Panel LM tests and a Hausman test with no degrees of freedom, Arellano-Bond against Blundell-Bond, GS2SLS for an endogenous regressor, the short-T M-estimator, common shocks with `L` = 0 and 1, and interactive effects against a factor the CD test misses | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/14_dynamic_and_short_panels.ipynb) |
+| `15_eu_shift_share.ipynb` | **Real data.** 1,164 EU NUTS 3 regions: a four-sector shift-share design, its Rotemberg weights and shock-level form, and a placebo in which both AKM and HC1 standard errors reject a true null most of the time | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/15_eu_shift_share.ipynb) |
+| `16_choosing_w.ipynb` | **Real data.** The 278 Portuguese municipalities under five weight matrices, two normalisations that flip the sign of ρ̂, higher orders with `order_weights` rather than `W²`, and a similarity channel that measures the regressors | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/16_choosing_w.ipynb) |
+| `17_beyond_linear_sar.ipynb` | The partially linear SAR and a smoother that takes part of ρ, coefficients that drift in time, and the spatial log-GARCH with a proxy `W` | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/17_beyond_linear_sar.ipynb) |
 
-`06` to `10` use simulated data throughout and print the data-generating
-process before each fit, so every number has a known answer to be read against.
-That is deliberate: these five cover the parts of the package where a plausible
-wrong answer is hardest to spot, and three of them turn on a result that
-contradicts the obvious reading.
+`06` to `10`, `14` and `17` use simulated data throughout and print the
+data-generating process before each fit, so every number has a known answer to
+be read against. That is deliberate: they cover the parts of the package where
+a plausible wrong answer is hardest to spot, and several turn on a result that
+contradicts the obvious reading. Where one sample cannot show a bias, they run
+a small Monte Carlo inside the notebook. The numbers quoted in their text come
+from Julia 1.13; Julia 1.10 draws different random numbers, so its output
+differs in detail but not in conclusion.
 
 `11` is the counterpart on real data at a sample size that supports it, and it
 is worth reading against `04` and `05`, which run the same tests on 49
@@ -89,6 +96,12 @@ everyone. In `12`, country dummies explain 60% of regional growth and turn ρ̂
 from +0.58 to −0.23. In `13`, year effects and common correlated effects take
 ρ̂ from 0.70 to 0.48 and then to −0.04, and the last estimator fails its own
 Sargan test. `13` is the real-data counterpart of the simulation in `08`.
+
+`15` and `16` are about the inputs rather than the estimators. `15` runs a
+shift-share design on 1,164 EU regions and finds that with four sectors no
+standard error survives a placebo test. `16` fits the same model on the
+Portuguese municipalities under different weight matrices and shows how much
+of ρ̂ belongs to the choice of `W`.
 
 ## Interactive
 
@@ -192,6 +205,23 @@ published result:
 
 INE data is open for reuse under EU Directive 2019/1024 with copyright
 retained, and CAOP2025 is CC-BY-4.0.
+
+### EU NUTS 3 regions, 2010-2019
+
+`eu_nuts3_shiftshare.csv` holds **1,164 EU27 NUTS 3 regions** (NUTS 2024)
+over 2010-2019: total employment, employment in agriculture (A), industry
+(B–E) and construction (F), the remainder, and GDP per inhabitant.
+`eu_nuts3_shiftshare_queen.gal` is queen contiguity from the GISCO boundaries,
+with the 34 regions that share no vertex linked to their nearest region.
+Germany, Austria and Spain publish only these three sectors at NUTS 3, which
+is why there are four and not ten. `15_eu_shift_share.ipynb` uses them; they
+were built for the research in `research/trace_cfe/` and are copied unchanged.
+Provenance is in `eu_nuts3_shiftshare_PROVENANCE.md`.
+
+> Source: Eurostat (`nama_10r_3empers`, `nama_10r_3gdp`), extracted
+> 2026-11-30, CC BY 4.0.
+>
+> Administrative boundaries: © EuroGeographics (GISCO terms).
 
 ### European regions and countries
 

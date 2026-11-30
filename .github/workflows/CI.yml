@@ -120,13 +120,13 @@ jobs:
           SE_TEST_PROGRESS: '1'
         run: julia --project=ext-test-env test/runtests.jl
 
-  # The 13 Jupyter notebooks run against this commit: check_notebooks.py joins
+  # The 17 Jupyter notebooks run against this commit: check_notebooks.py joins
   # each one's code cells into a script and runs it in its own process from
   # notebooks/, where the setup cell finds the clone and the data helper reads
   # notebooks/data. Nothing ran them before 2026-11-26, so an API change could
   # break a notebook unseen. 1.10 is included because the 2026-11-17 check
   # found three notebook bugs that only 1.10 showed (ROADMAP, Colab row).
-  # Locally all 13 take about 6 minutes, notebook 11 the longest at 75 s.
+  # Locally all 17 take about 9 minutes, notebooks 14 and 11 the longest at about 90 and 75 s.
   # The Pluto notebooks are not run: they need Pluto and PlutoUI.
   notebooks:
     name: Notebooks - Julia ${{ matrix.version }}
