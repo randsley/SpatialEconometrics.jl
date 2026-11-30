@@ -1,0 +1,4 @@
+STEP 0 (PLAN4) (a) A, B-E, F and TOTAL 2010-2019: 1164 of 1165 NUTS 2024 EU27 regions (99.9%): PASS; incomplete by country: {'FR': 1}
+STEP 0 (PLAN4) (b) remainder S > 0 in every year: 1164 of 1164 (100.0%): PASS; not: []
+contiguity: 2948 links; 34 regions with no shared vertex, linked to the nearest region: CY000 DK014 DK031 EL411 EL412 EL413 EL421 EL422 EL621 EL622 EL623 EL624 ES531 ES532 ES533 ES630 ES640 ES703 ES704 ES705 ES706 ES707 ES708 ES709 FI200 FRY10 FRY20 FRY30 FRY40 MT001 MT002 PT200 PT300 SE214
+written: 1164 regions x 10 years to research/trace_cfe/data_eu_shiftshare

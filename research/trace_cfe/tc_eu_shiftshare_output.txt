@@ -1,0 +1,19 @@
+n = 1164 regions, 27 countries, 9 years of changes; W links 2948 (of which nearest-region 27); median contiguous centroid distance 50.2 km, Conley cutoff 150.7 km
+kernel: 38.6 non-zeros per region
+shock B: sd 0.0086; corr(B, WB) 0.968; corr(WB, W²B) 0.993
+step 1 cell  1: R² 0.05 E1 λ = 0.3: T1 rejects 0.046, T2 rejects 0.064, mean θ1 -0.000 (sd 0.071)
+step 1 cell  2: R² 0.05 E1 λ = 0.6: T1 rejects 0.098, T2 rejects 0.082, mean θ1 -0.002 (sd 0.107)
+step 1 cell  3: R² 0.05 E2 ρ = 0.2: T1 rejects 0.852, T2 rejects 0.066, mean θ1 0.220 (sd 0.077)
+step 1 cell  4: R² 0.05 E2 ρ = 0.4: T1 rejects 1.000, T2 rejects 0.298, mean θ1 0.540 (sd 0.084)
+step 1 cell  5: R² 0.05 E3 θ1 = 0.4: T1 rejects 1.000, T2 rejects 0.046, mean θ1 0.402 (sd 0.069)
+step 1 cell  6: R² 0.20 E1 λ = 0.3: T1 rejects 0.072, T2 rejects 0.060, mean θ1 0.000 (sd 0.034)
+step 1 cell  7: R² 0.20 E1 λ = 0.6: T1 rejects 0.098, T2 rejects 0.082, mean θ1 0.005 (sd 0.050)
+step 1 cell  8: R² 0.20 E2 ρ = 0.2: T1 rejects 1.000, T2 rejects 0.130, mean θ1 0.224 (sd 0.034)
+step 1 cell  9: R² 0.20 E2 ρ = 0.4: T1 rejects 1.000, T2 rejects 0.904, mean θ1 0.540 (sd 0.036)
+step 1 cell 10: R² 0.20 E3 θ1 = 0.4: T1 rejects 1.000, T2 rejects 0.068, mean θ1 0.398 (sd 0.032)
+
+real within R² of Δy on B alone: 0.0173; nearest grid point 0.05
+rule (i) T1 size in E1 ≤ 0.08: 0.046, 0.098: FAIL
+rule (ii) T1 power in E2 ρ = 0.4 ≥ 0.80: 1.000: PASS
+rule (iii) T2 size in E3 ≤ 0.08 (0.046) and power in E2 ρ = 0.4 ≥ 0.80 (0.298): FAIL
+Step 1 fails at the real R²: the real-data reading is not made (header, step 1).

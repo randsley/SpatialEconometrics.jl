@@ -4013,6 +4013,43 @@ total at NUTS 3. The sum check passed (99.8 % within 1 %). As the header
 says, the run stopped. The next plan uses four sectors (A, B–E, F and the
 remainder) in its own file, committed before its run.
 
+**Shift-share design with four sectors: step 1 failed (2026-11-30).**
+`tc_eu_shiftshare_PLAN4.md` (02d9109, before its code) changes only the
+sectors and step 0. Step 0 passed (`tc_eu_shiftshare_step0_plan4_output.txt`):
+1,164 of 1,165 regions; the remainder is positive everywhere; 34 regions
+with no shared vertex (islands, Ceuta, Melilla) linked to the nearest.
+`tc_eu_shiftshare.jl`, output `tc_eu_shiftshare_output.txt`:
+
+- Geometry: median centroid distance between contiguous neighbours 50.2 km,
+  Conley cutoff 150.7 km (38.6 kernel non-zeros per region). corr(B, WB) =
+  0.968, corr(WB, W²B) = 0.993.
+- Step 1, rejection rates (R = 500):
+
+  | cell | R² 0.05: T1 / T2 | R² 0.20: T1 / T2 | mean θ1 (0.05 / 0.20) |
+  |---|---|---|---|
+  | E1 λ = 0.3 | 0.046 / 0.064 | 0.072 / 0.060 | 0.000 / 0.000 |
+  | E1 λ = 0.6 | 0.098 / 0.082 | 0.098 / 0.082 | −0.002 / 0.005 |
+  | E2 ρ = 0.2 | 0.852 / 0.066 | 1.000 / 0.130 | 0.220 / 0.224 |
+  | E2 ρ = 0.4 | 1.000 / 0.298 | 1.000 / 0.904 | 0.540 / 0.540 |
+  | E3 θ1 = 0.4 | 1.000 / 0.046 | 1.000 / 0.068 | 0.402 / 0.398 |
+
+- The real within R² of Δy on B alone is 0.0173 (the only real-data number
+  read), nearest grid point 0.05. There: rule (i) **fails** (0.098 at
+  λ = 0.6, against 0.08), rule (ii) passes (1.000), rule (iii) fails (T2
+  power 0.298). The real-data reading is not made. The placebo and θ1 on
+  the real data were not computed.
+
+What it shows: T1 has power and is unbiased (θ1 near ρβ under a lag, near
+0.4 under SLX), but the Conley errors at this cutoff are somewhat too narrow
+when correlated errors are strong (λ = 0.6). The rate is 0.098 at both
+noise levels. The real shock is weaker than either grid point (R² 0.017
+against 0.05), so the power at the real noise is likely below the simulated
+one. With WB and W²B correlated at 0.993, a lag cannot be told from SLX
+at the real noise. A fix for (i) is a different variance (a wider cutoff
+fixed in advance, or a spatial-block wild bootstrap as for the IV), in a
+new plan whose step 1 must show the size at λ = 0.6. Not this cutoff or
+this bar moved.
+
 ## Comparison with Armstrong & Kolesár (read 2026-11-24)
 
 Read from the arXiv full texts: Armstrong & Kolesár (2021), §1, §2, §4.1

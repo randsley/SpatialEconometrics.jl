@@ -14,7 +14,11 @@ Writes to <out_dir>:
 Only regions that pass STEP 0's completeness test are written. Nothing about the outcome is computed
 or printed here beyond STEP 0's completeness and sum checks.
 
-Run: python -I tc_eu_shiftshare_data.py <cache_dir> <out_dir>
+With --four (tc_eu_shiftshare_PLAN4.md, 02d9109): the sectors are A, B-E, F and S = TOTAL - A - (B-E) - F,
+and STEP 0 is: (a) A, B-E, F and TOTAL in every year 2010-2019 for >= 95 % of the regions; (b) S > 0 in
+every year for >= 99 % of those regions.
+
+Run: python -I tc_eu_shiftshare_data.py <cache_dir> <out_dir> [--four]
 """
 import json
 import math
@@ -100,7 +104,7 @@ def km(a, b):
     return 2 * 6371.0088 * math.asin(math.sqrt(h))
 
 
-def main(cache, out):
+def main(cache, out, four=False):
     os.makedirs(cache, exist_ok=True)
     os.makedirs(out, exist_ok=True)
     nace = "".join(f"&nace_r2={s}" for s in ["TOTAL"] + SECTORS)
@@ -113,6 +117,8 @@ def main(cache, out):
     feats = {f["properties"]["NUTS_ID"]: f for f in geo_d["features"] if is_nuts3(f["properties"]["NUTS_ID"])}
     regions = sorted(feats)
 
+    if four:
+        return main_four(emp, gdp, feats, regions, emp_date, gdp_date, geo_date, out)
     # STEP 0 (a): the 10 sectors and TOTAL in every year 2010-2019, in >= 95 % of the regions.
     complete = [g for g in regions if all((s, g, t) in emp for s in ["TOTAL"] + SECTORS for t in YEARS)]
     share_a = len(complete) / len(regions)
@@ -137,6 +143,15 @@ def main(cache, out):
         print("STEP 0: FAIL. Stop (header: do not change sectors).")
         sys.exit(1)
 
+    write_out(complete, regions, feats, emp, gdp, SECTORS, emp_date, gdp_date, geo_date, out, "10 sectors")
+    print(f"written: {len(complete)} regions x {len(YEARS)} years to {out}")
+
+
+def write_out(complete, regions, feats, emp, gdp, sectors, emp_date, gdp_date, geo_date, out, label):
+    def val(s, g, t):
+        if s == "S":
+            return emp[("TOTAL", g, t)] - emp[("A", g, t)] - emp[("B-E", g, t)] - emp[("F", g, t)]
+        return emp[(s, g, t)]
     # Contiguity on the complete regions: a shared vertex (coordinates as published).
     verts = {}
     for g in complete:
@@ -154,17 +169,25 @@ def main(cache, out):
         near = min((h for h in complete if h != g), key=lambda h: km(cen[g], cen[h]))
         nb[g].add(near)
         nb[near].add(g)
+    links = []
+    for g in isolated:
+        near = min((h for h in complete if h != g), key=lambda h: km(cen[g], cen[h]))
+        links.append((g, near))
     print(f"contiguity: {sum(len(v) for v in nb.values()) // 2} links; {len(isolated)} regions with no shared "
           f"vertex, linked to the nearest region: {' '.join(isolated)}")
+    with open(os.path.join(out, "eu_nuts3_shiftshare_nearest_links.csv"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("nuts_id,nearest\n")
+        for a, b in links:
+            f.write(f"{a},{b}\n")
 
     with open(os.path.join(out, "eu_nuts3_shiftshare.csv"), "w", encoding="utf-8", newline="\n") as f:
-        f.write("nuts_id,country,year,emp_total," + ",".join("emp_" + s.replace("-", "_") for s in SECTORS)
+        f.write("nuts_id,country,year,emp_total," + ",".join("emp_" + s.replace("-", "_") for s in sectors)
                 + ",gdp_hab\n")
         for g in complete:
             for t in YEARS:
                 gv = gdp.get(("", g, t))
                 f.write(f"{g},{g[:2]},{t},{emp[('TOTAL', g, t)]},"
-                        + ",".join(str(emp[(s, g, t)]) for s in SECTORS)
+                        + ",".join(f"{val(s, g, t):.10g}" for s in sectors)
                         + f",{'' if gv is None else gv}\n")
     with open(os.path.join(out, "eu_nuts3_shiftshare_queen.gal"), "w", encoding="utf-8", newline="\n") as f:
         f.write(f"0 {len(complete)} eu_nuts3_shiftshare nuts_id\n")
@@ -180,21 +203,44 @@ def main(cache, out):
 Built by `research/trace_cfe/tc_eu_shiftshare_data.py` for `tc_eu_shiftshare.jl`.
 
 - **Employment:** Eurostat `nama_10r_3empers`, wstatus EMP, thousand persons, nace_r2 TOTAL and
-  {', '.join(SECTORS)}; extracted {emp_date}.
+  {', '.join(sectors)}; extracted {emp_date}.
 - **GDP per inhabitant:** Eurostat `nama_10r_3gdp`, unit EUR_HAB (current prices); extracted {gdp_date}.
   Blank where Eurostat has no value.
 - **Geometry:** GISCO NUTS 2024, `NUTS_RG_20M_2024_4326_LEVL_3.geojson`, extracted {geo_date}; used for
   contiguity and centroids only, not redistributed.
 - **Period:** 2010-2019. **Regions:** the {len(complete)} EU27 NUTS 3 regions of NUTS 2024 with TOTAL and
-  all 10 sectors in every year (of {len(regions)}).
-- **Changes:** none to the values. Queen contiguity = a shared vertex in the published coordinates;
+  the sectors ({label}) in every year (of {len(regions)}).
+- **Changes:** none to the published values{"; emp_S is derived as TOTAL - A - (B-E) - F" if "S" in sectors else ""}. Queen contiguity = a shared vertex in the published coordinates;
   the {len(isolated)} regions with none are linked to their nearest region by centroid distance, in
   both directions.
 - **Licence credits:** "Source: Eurostat" (Eurostat reuse policy, CC BY 4.0).
   Administrative boundaries: © EuroGeographics (GISCO terms).
 """)
-    print(f"written: {len(complete)} regions x {len(YEARS)} years to {out}")
+
+
+def main_four(emp, gdp, feats, regions, emp_date, gdp_date, geo_date, out):
+    base = ["TOTAL", "A", "B-E", "F"]
+    complete = [g for g in regions if all((s, g, t) in emp for s in base for t in YEARS)]
+    share_a = len(complete) / len(regions)
+    gaps = {}
+    for g in regions:
+        if g not in complete:
+            gaps[g[:2]] = gaps.get(g[:2], 0) + 1
+    rem = lambda g, t: emp[("TOTAL", g, t)] - emp[("A", g, t)] - emp[("B-E", g, t)] - emp[("F", g, t)]
+    pos = [g for g in complete if all(rem(g, t) > 0 for t in YEARS)]
+    share_b = len(pos) / len(complete) if complete else 0.0
+    pa, pb = share_a >= 0.95, share_b >= 0.99
+    print(f"STEP 0 (PLAN4) (a) A, B-E, F and TOTAL 2010-2019: {len(complete)} of {len(regions)} NUTS 2024 EU27 "
+          f"regions ({share_a:.1%}): {'PASS' if pa else 'FAIL'}; incomplete by country: {dict(sorted(gaps.items()))}")
+    print(f"STEP 0 (PLAN4) (b) remainder S > 0 in every year: {len(pos)} of {len(complete)} ({share_b:.1%}): "
+          f"{'PASS' if pb else 'FAIL'}; not: {sorted(set(complete) - set(pos))}")
+    if not (pa and pb):
+        print("STEP 0: FAIL. Stop (PLAN4: do not change the sectors again).")
+        sys.exit(1)
+    write_out(pos, regions, feats, emp, gdp, ["A", "B-E", "F", "S"], emp_date, gdp_date, geo_date, out,
+              "A, B-E, F and the remainder S = TOTAL - A - (B-E) - F")
+    print(f"written: {len(pos)} regions x {len(YEARS)} years to {out}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], four="--four" in sys.argv[3:])
