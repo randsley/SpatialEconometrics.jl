@@ -4050,6 +4050,53 @@ fixed in advance, or a spatial-block wild bootstrap as for the IV), in a
 new plan whose step 1 must show the size at λ = 0.6. Not this cutoff or
 this bar moved.
 
+**Shift-share design, plan 5: the reading is made (2026-11-30).**
+`tc_eu_shiftshare_PLAN5.md` (ccfc538, before its code) changes the variance,
+runs step 1 at the real noise level (within R² 0.0173) and drops T2. It is
+the last plan on this line. Code `tc_eu_shiftshare_plan5.jl`, output
+`tc_eu_shiftshare_plan5_output.txt`. V1 is Conley at 6 × the median
+contiguous distance = 301.4 km. (The plan wrote 301.2 from the rounded
+50.2 km; the rule is the multiple.) 128.9 kernel non-zeros per region.
+
+| cell (R = 500) | T1 rejects | mean θ1 (sd) |
+|---|---|---|
+| E1 λ = 0.3 | 0.066 | −0.001 (0.138) |
+| E1 λ = 0.6 | 0.072 | −0.012 (0.179) |
+| E2 ρ = 0.2 | 0.468 | 0.225 (0.122) |
+| E2 ρ = 0.4 | 0.966 | 0.540 (0.145) |
+| E3 θ1 = 0.4 | 0.930 | 0.407 (0.120) |
+
+Rule (i) passes (0.066 and 0.072 ≤ 0.08), and so does rule (ii) (0.966 ≥
+0.80). V1 is used, and V2 (the bootstrap) was not run.
+
+Real data, NUTS 3 employment, 2011–2019, 1,164 regions:
+
+- **Placebo, passed:** the lead (WB)_t+1 has coefficient 0.069 (se
+  0.349), p = 0.84.
+- **Own shock:** β = 1.009 (se 0.142).
+- **Neighbours' shock:** θ1 = 0.148 (se 0.176), p = 0.40, 95 % interval
+  [−0.196, 0.493]. **T1 does not reject.** The statement the header allows:
+  no evidence that shocks spread. The interval says how large a spread the
+  data can rule out.
+- **GDP per inhabitant, descriptive** (10,380 of 10,476 region-years):
+  β = −0.444 (se 0.160), θ1 = −0.019 (se 0.222). The sign of β is not
+  read; nominal GDP per inhabitant is not what the shock predicts.
+
+Reading the interval with step 1 as the ruler (β = 1 there, 1.009 here):
+- A lag with ρ = 0.4 gives a mean θ1 of 0.540, above the upper bound of
+  0.493, so it is ruled out.
+- A lag with ρ = 0.2 gives 0.225, inside the interval, so it is not ruled
+  out. Step 1 had said so: power at ρ = 0.2 was 0.468.
+
+At NUTS 3, for employment, the data exclude a large spread of local
+shocks. They cannot tell no spread from a modest one, nor a lag from a
+spillover of `X` (corr(WB, W²B) = 0.993).
+
+The scale and the outcome differ from the parishes, so this does not
+test `root_rho`'s ρ̂ (about 0.4 there) directly. The line is parked, as
+PLAN5 said. Reopening it needs finer units with an observed shock, or a
+second outcome. Neither is in hand.
+
 ## Comparison with Armstrong & Kolesár (read 2026-11-24)
 
 Read from the arXiv full texts: Armstrong & Kolesár (2021), §1, §2, §4.1

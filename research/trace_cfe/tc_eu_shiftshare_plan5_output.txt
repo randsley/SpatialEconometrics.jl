@@ -1,0 +1,13 @@
+n = 1164 regions; median contiguous centroid distance 50.2 km; V1 Conley cutoff 301.4 km (128.9 kernel non-zeros per region); V2: 95 blocks of 300 km (regions per block: median 5, max 129)
+step 1 at within R² 0.0173: σ = 0.01702; R = 500
+step 1 V1 cell 1: E1 λ = 0.3: T1 rejects 0.066, mean θ1 -0.001 (sd 0.138)
+step 1 V1 cell 2: E1 λ = 0.6: T1 rejects 0.072, mean θ1 -0.012 (sd 0.179)
+step 1 V1 cell 3: E2 ρ = 0.2: T1 rejects 0.468, mean θ1 0.225 (sd 0.122)
+step 1 V1 cell 4: E2 ρ = 0.4: T1 rejects 0.966, mean θ1 0.540 (sd 0.145)
+step 1 V1 cell 5: E3 θ1 = 0.4: T1 rejects 0.930, mean θ1 0.407 (sd 0.120)
+V1: rule (i) 0.066, 0.072 ≤ 0.08: PASS; rule (ii) 0.966 ≥ 0.80: PASS
+variance used on the real data: V1
+placebo: coefficient on (WB)_t+1 0.0691 (se 0.3491), p = 0.843
+T1 (V1): β 1.0090 (se 0.1418); θ1 0.1481 (se 0.1758), p = 0.399, 95 % interval [-0.1964, 0.4926]
+T1 does not reject: no evidence that shocks spread; the interval says how large a spread the data can rule out.
+GDP per inhabitant (descriptive, 10380 of 10476 region-years): β -0.4440 (se 0.1602); θ1 -0.0193 (se 0.2217), p = 0.931
