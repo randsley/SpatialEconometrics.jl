@@ -1,6 +1,6 @@
 # SpatialEconometrics.jl — Development Roadmap
 
-> **Current version:** 0.9.0, tagged `v0.9.0` on 2026-11-30. It adds to
+> **Current version:** 0.9.0, tagged `v0.9.0` on 2026-12-01. It adds to
 > `v0.8.0` (tagged 2026-11-26): the smoother as the bias-aware interval's
 > pilot (Lemma 13, Proposition 7″) and its units-free positive-definiteness
 > check (AUDIT 38); `root_rho`'s requirement of independent errors stated
@@ -1818,7 +1818,7 @@ crossed the rule: it is not a projection any more but a tagged release
 | **v0.8.0** (tagged 2026-11-26; + the smoother without a full-rank basis, AUDIT 37) | 33 | 4,406 ¶¹⁶ | 30,385 |
 | **master** (+ the smoother as the bias-aware interval's pilot, Lemma 13 and Proposition 7″) | 33 | 4,480 ¶¹⁷ | 30,505 |
 | **master** (+ the smoother's units-free positive-definiteness check, AUDIT 38) | 33 | 4,488 ¶¹⁸ | 30,514 |
-| **v0.9.0** (tagged 2026-11-30; + `minmax_standardize` corrected, AUDIT 40–41, notebooks 14–17) | 33 | 4,495 ¶¹⁹ | 30,593 |
+| **v0.9.0** (tagged 2026-12-01; + `minmax_standardize` corrected, AUDIT 40–41, notebooks 14–17) | 33 | 4,495 ¶¹⁹ | 30,593 |
 | — | | | |
 | **v1.0.0** (Phases 6C–8) | 29–31 | ~4,100 | ~26,500 |
 
