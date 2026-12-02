@@ -41,14 +41,14 @@ keep their versions, and otherwise into a temporary environment. It turns off
 Pkg's automatic precompilation for the install: Colab's environment holds
 hundreds of packages that were never precompiled, and compiling them all takes
 over 20 minutes. `Pkg.precompile` then compiles only this package and its
-dependencies, in parallel. The real-data notebooks (`04`, `05`, `11`–`13`, `15`, `16`, `18`) then read
+dependencies, in parallel. The real-data notebooks (`04`, `05`, `11`–`13`, `15`, `16`, `18`, `19`) then read
 `data/` from the clone, or download the same files from that release. So a
 notebook outside a clone runs against the release, not against `master`.
 
 **Checking them.** `python -I notebooks/check_notebooks.py [--jobs N]` runs each
 numbered notebook's code cells in order, as one script in its own process,
 against the clone, and exits non-zero if any notebook fails. CI runs it on
-Julia 1.10 and 1 at every push. Locally all 18 take about 9 minutes. The Pluto
+Julia 1.10 and 1 at every push. Locally all 19 take about 9 minutes. The Pluto
 notebooks are not included: they need Pluto and PlutoUI.
 
 ## Worked analyses
@@ -73,6 +73,7 @@ notebooks are not included: they need Pluto and PlutoUI.
 | `16_choosing_w.ipynb` | **Real data.** The 278 Portuguese municipalities under five weight matrices, two normalisations that flip the sign of ρ̂, higher orders with `order_weights` rather than `W²`, and a similarity channel that measures the regressors | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/16_choosing_w.ipynb) |
 | `17_beyond_linear_sar.ipynb` | The partially linear SAR and a smoother that takes part of ρ, coefficients that drift in time, and the spatial log-GARCH with a proxy `W` | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/17_beyond_linear_sar.ipynb) |
 | `18_reproducing_club_convergence.ipynb` | **Real data.** A published study rerun: Furková (2020), club convergence of EU NUTS-2 regions, with success criteria fixed before the run; reading a convergence speed from a SAR's total effect, not its β | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/18_reproducing_club_convergence.ipynb) |
+| `19_reproducing_mixed_w_covid.ipynb` | **Real data.** A published study rerun on the authors' own files: Szysz & Torój (2023), COVID-19 cases and excess deaths in 189 EU regions with two weight matrices, one for borders and one for countries; a mixed-W likelihood written out and checked against `fit_sac`, and why spdep's Moran's I differs from `moran_global` | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/19_reproducing_mixed_w_covid.ipynb) |
 
 `06` to `10`, `14` and `17` use simulated data throughout and print the
 data-generating process before each fit, so every number has a known answer to
@@ -223,6 +224,29 @@ Provenance is in `eu_nuts3_shiftshare_PROVENANCE.md`.
 > 2026-11-30, CC BY 4.0.
 >
 > Administrative boundaries: © EuroGeographics (GISCO terms).
+
+### COVID-19 regions, 2020 (weights only)
+
+`covid_nuts2021_queen.gal` is queen contiguity for the **189 regions** of
+Szysz & Torój (2023): NUTS 2 (2021), NUTS 1 in Germany, 19 EU countries,
+built from the GISCO polygons their script reads. `covid_nuts2021_regions.csv`
+holds each region's label point, for inverse-distance weights. The variables
+are **not** here: the authors' replication files have no licence, so
+`19_reproducing_mixed_w_covid.ipynb` downloads them from a pinned commit and
+checks their SHA-256. Provenance is in `covid_nuts2021_PROVENANCE.md`.
+
+> Administrative boundaries: © EuroGeographics (GISCO terms).
+
+### COVID-19 regions, 2020, open rebuild (in progress)
+
+`covid_open_regions.csv`, `covid_open_countries.csv`, `covid_open_queen.gal`
+and `covid_open_cases_sources.csv` rebuild the variables of Szysz & Torój
+(2023) from primary sources (Eurostat, each country's case data, the European
+Parliament's surveys, OxCGRT, Schillaci 2020) on **190 NUTS 2024 regions**, for
+a notebook that refits the paper on open data. Built by
+`build/build_covid_open.py`, whose header states the rules; sources, licences
+and credits are in `covid_open_PROVENANCE.md`. Pollution (EEA PM2.5) is not yet
+built. The Greek case counts come from iMEdD Lab under CC BY-NC.
 
 ### European regions and countries
 
