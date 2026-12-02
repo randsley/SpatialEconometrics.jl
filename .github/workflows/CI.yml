@@ -120,7 +120,7 @@ jobs:
           SE_TEST_PROGRESS: '1'
         run: julia --project=ext-test-env test/runtests.jl
 
-  # The 19 Jupyter notebooks run against this commit: check_notebooks.py joins
+  # The 21 Jupyter notebooks run against this commit: check_notebooks.py joins
   # each one's code cells into a script and runs it in its own process from
   # notebooks/, where the setup cell finds the clone and the data helper reads
   # notebooks/data. Nothing ran them before 2026-11-26, so an API change could

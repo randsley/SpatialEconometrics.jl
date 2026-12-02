@@ -74,6 +74,8 @@ notebooks are not included: they need Pluto and PlutoUI.
 | `17_beyond_linear_sar.ipynb` | The partially linear SAR and a smoother that takes part of ρ, coefficients that drift in time, and the spatial log-GARCH with a proxy `W` | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/17_beyond_linear_sar.ipynb) |
 | `18_reproducing_club_convergence.ipynb` | **Real data.** A published study rerun: Furková (2020), club convergence of EU NUTS-2 regions, with success criteria fixed before the run; reading a convergence speed from a SAR's total effect, not its β | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/18_reproducing_club_convergence.ipynb) |
 | `19_reproducing_mixed_w_covid.ipynb` | **Real data.** A published study rerun on the authors' own files: Szysz & Torój (2023), COVID-19 cases and excess deaths in 189 EU regions with two weight matrices, one for borders and one for countries; a mixed-W likelihood written out and checked against `fit_sac`, and why spdep's Moran's I differs from `moran_global` | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/19_reproducing_mixed_w_covid.ipynb) |
+| `21_zelinsky_poverty_sdm_retest.ipynb` | **Real data.** A published study re-tested on newer open data: Zelinsky (2014), the at-risk-of-poverty rate in about 180 EU regions in 2022 and 2023, a spatial Durbin model with six nearest neighbours; direct, indirect and total impacts against the paper's, a significant `W·X` coefficient beside an insignificant spillover, and why the paper's likelihood-ratio test cannot be right | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/21_zelinsky_poverty_sdm_retest.ipynb) |
+| `22_zelinsky_poverty_panel_fe.ipynb` | **Real data.** Notebook 21's model as a panel, 2021–2023, with region and year fixed effects (`fit_spatial_panel(SDM(), TwoWayFE(), …)`): the spatial lag and the impacts vanish within regions; a reading rule separates uninformative estimates from contradictions, and long-term unemployment's cross-section effect turns out to be a between-region one | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/22_zelinsky_poverty_panel_fe.ipynb) |
 
 `06` to `10`, `14` and `17` use simulated data throughout and print the
 data-generating process before each fit, so every number has a known answer to
@@ -247,6 +249,19 @@ a notebook that refits the paper on open data. Built by
 `build/build_covid_open.py`, whose header states the rules; sources, licences
 and credits are in `covid_open_PROVENANCE.md`. Pollution (EEA PM2.5) is not yet
 built. The Greek case counts come from iMEdD Lab under CC BY-NC.
+
+### EU regional poverty, 2014–2023
+
+`poverty_regions.csv` holds, for the 242 NUTS 2021 level 2 regions of the
+EU27 and each year 2014–2023, the five variables of Zelinsky (2014): the
+at-risk-of-poverty rate, household disposable income per head (PPS),
+long-term unemployment, the share of adults with at most lower secondary
+education, and population density, each with its Eurostat flag; blanks where
+Eurostat publishes no value. `poverty_points.csv` holds each region's label
+point, for nearest-neighbour weights. Built by `build/build_poverty.py`;
+provenance in `poverty_PROVENANCE.md`.
+
+> Source: Eurostat (CC BY 4.0). Administrative boundaries: © EuroGeographics (GISCO terms).
 
 ### European regions and countries
 

@@ -14,7 +14,7 @@
 > 33 submodules, 4,495 test assertions in 70 top-level testsets with both
 > package extensions installed and 4,460 (plus 2 broken markers) without
 > them, measured on 2026-11-30 on Julia 1.13.4, and without them on 1.10.14.
-> 34 examples, 26 notebooks, 2 package extensions, CI/CD and
+> 34 examples, 28 notebooks, 2 package extensions, CI/CD and
 > 68 Documenter.jl pages. **Phases 4, 5, 6, 6B, 6C and 7A are complete.** Item #10 (Performance) closed on 2026-10-30 with its scope
 > reduced on measured grounds and may be revisited. Phase 6C, the GWR
 > compact local design, is delivered. **Phase 7A closed on 2026-11-01:**
