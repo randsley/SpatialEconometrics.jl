@@ -41,14 +41,14 @@ keep their versions, and otherwise into a temporary environment. It turns off
 Pkg's automatic precompilation for the install: Colab's environment holds
 hundreds of packages that were never precompiled, and compiling them all takes
 over 20 minutes. `Pkg.precompile` then compiles only this package and its
-dependencies, in parallel. The real-data notebooks (`04`, `05`, `11`–`13`, `15`, `16`) then read
+dependencies, in parallel. The real-data notebooks (`04`, `05`, `11`–`13`, `15`, `16`, `18`) then read
 `data/` from the clone, or download the same files from that release. So a
 notebook outside a clone runs against the release, not against `master`.
 
 **Checking them.** `python -I notebooks/check_notebooks.py [--jobs N]` runs each
 numbered notebook's code cells in order, as one script in its own process,
 against the clone, and exits non-zero if any notebook fails. CI runs it on
-Julia 1.10 and 1 at every push. Locally all 17 take about 9 minutes. The Pluto
+Julia 1.10 and 1 at every push. Locally all 18 take about 9 minutes. The Pluto
 notebooks are not included: they need Pluto and PlutoUI.
 
 ## Worked analyses
@@ -72,6 +72,7 @@ notebooks are not included: they need Pluto and PlutoUI.
 | `15_eu_shift_share.ipynb` | **Real data.** 1,164 EU NUTS 3 regions: a four-sector shift-share design, its Rotemberg weights and shock-level form, and a placebo in which both AKM and HC1 standard errors reject a true null most of the time | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/15_eu_shift_share.ipynb) |
 | `16_choosing_w.ipynb` | **Real data.** The 278 Portuguese municipalities under five weight matrices, two normalisations that flip the sign of ρ̂, higher orders with `order_weights` rather than `W²`, and a similarity channel that measures the regressors | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/16_choosing_w.ipynb) |
 | `17_beyond_linear_sar.ipynb` | The partially linear SAR and a smoother that takes part of ρ, coefficients that drift in time, and the spatial log-GARCH with a proxy `W` | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/17_beyond_linear_sar.ipynb) |
+| `18_reproducing_club_convergence.ipynb` | **Real data.** A published study rerun: Furková (2020), club convergence of EU NUTS-2 regions, with success criteria fixed before the run; reading a convergence speed from a SAR's total effect, not its β | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/18_reproducing_club_convergence.ipynb) |
 
 `06` to `10`, `14` and `17` use simulated data throughout and print the
 data-generating process before each fit, so every number has a known answer to
@@ -245,8 +246,8 @@ GDP, population, employment, unemployment, investment, compensation, capital
 stock and trade, with the Commission's forecast years removed. Thirty units
 suit a static spatial panel, not methods whose asymptotics need many units.
 
-`12_europe_regions.ipynb` uses the regional panel and `13_europe_countries.ipynb`
-the country panel.
+`12_europe_regions.ipynb` and `18_reproducing_club_convergence.ipynb` use the
+regional panel and `13_europe_countries.ipynb` the country panel.
 
 Three credits apply:
 
