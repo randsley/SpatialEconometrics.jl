@@ -10,9 +10,9 @@ sparse linear algebra, multiple dispatch and automatic differentiation.
 
 ```@raw html
 <div class="se-badges">
-  <span class="se-badge se-badge-accent">v0.9.0</span>
+  <span class="se-badge se-badge-accent">v0.9.1</span>
   <span class="se-badge">33 submodules</span>
-  <span class="se-badge">4,139 tests</span>
+  <span class="se-badge">4,495 tests</span>
   <span class="se-badge">Julia 1.10+</span>
   <span class="se-badge">MIT</span>
 </div>

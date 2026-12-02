@@ -1,7 +1,13 @@
 # SpatialEconometrics.jl — Development Roadmap
 
-> **Current version:** 0.9.0, tagged `v0.9.0` on 2026-12-01. It adds to
-> `v0.8.0` (tagged 2026-11-26): the smoother as the bias-aware interval's
+> **Current version:** 0.9.1, tagged `v0.9.1` on 2026-12-02. It changes no
+> source: it adds to `v0.9.0` notebooks 18–19 and 21–25 (reruns of Furková
+> 2020, Szysz & Torój 2023 and Zelinsky 2014 on open data, and the
+> Portuguese municipal poverty panel over 2015–2021 and 2015–2024, static and
+> dynamic), their data in `notebooks/data`, and every notebook's `REV` pin
+> moved to `v0.9.1`. Notebook 20 waits for the EEA's data.
+>
+> `v0.9.0` (tagged 2026-12-01) added to `v0.8.0` (tagged 2026-11-26): the smoother as the bias-aware interval's
 > pilot (Lemma 13, Proposition 7″) and its units-free positive-definiteness
 > check (AUDIT 38); `root_rho`'s requirement of independent errors stated
 > (AUDIT 39); `minmax_standardize` corrected to Kelejian & Prucha's divisor,
@@ -13,7 +19,7 @@
 >
 > 33 submodules, 4,495 test assertions in 70 top-level testsets with both
 > package extensions installed and 4,460 (plus 2 broken markers) without
-> them, measured on 2026-11-30 on Julia 1.13.4, and without them on 1.10.14.
+> them, measured again on 2026-12-02 on Julia 1.13.4, and without them on 1.10.14.
 > 34 examples, 31 notebooks, 2 package extensions, CI/CD and
 > 68 Documenter.jl pages. **Phases 4, 5, 6, 6B, 6C and 7A are complete.** Item #10 (Performance) closed on 2026-10-30 with its scope
 > reduced on measured grounds and may be revisited. Phase 6C, the GWR
@@ -1819,6 +1825,7 @@ crossed the rule: it is not a projection any more but a tagged release
 | **master** (+ the smoother as the bias-aware interval's pilot, Lemma 13 and Proposition 7″) | 33 | 4,480 ¶¹⁷ | 30,505 |
 | **master** (+ the smoother's units-free positive-definiteness check, AUDIT 38) | 33 | 4,488 ¶¹⁸ | 30,514 |
 | **v0.9.0** (tagged 2026-12-01; + `minmax_standardize` corrected, AUDIT 40–41, notebooks 14–17) | 33 | 4,495 ¶¹⁹ | 30,593 |
+| **v0.9.1** (tagged 2026-12-02; notebooks 18–19 and 21–25, no source change) | 33 | 4,495 ¶²⁰ | 30,593 |
 | — | | | |
 | **v1.0.0** (Phases 6C–8) | 29–31 | ~4,100 | ~26,500 |
 
@@ -2030,10 +2037,15 @@ The `src/` count rose by 79: 11 in `RootRho.jl`'s docstring (AUDIT 39) and
 `SystemGMM`, `spatial_hausman_test`, `NoFE` and `minmax_standardize`
 docstrings).
 
-Measured on `v0.9.0`: 33 submodules plus the umbrella across 30,593 lines of
+¶²⁰ Measured locally on 2026-12-02 for `v0.9.1`: 4,495 passed on Julia 1.13.4
+with both extensions, and 4,460 plus 2 broken on 1.10.14 without them, the
+same as ¶¹⁹. `src/`, `test/` and `ext/` are byte-identical to `v0.9.0`, so
+the counts are a re-run, not a change.
+
+Measured on `v0.9.1`: 33 submodules plus the umbrella across 30,593 lines of
 `src/`, 12,498 lines of tests, 5,496 lines of examples across 34 scripts,
-398 lines of package extensions, 68 documentation pages and 24 notebooks
-(17 Jupyter, 7 Pluto).
+398 lines of package extensions, 68 documentation pages and 31 notebooks
+(24 Jupyter, 7 Pluto).
 
 The `v0.4.0` row sits 68 lines above the measured row before it, and no
 feature accounts for the difference: it is docstring prose, from the two
