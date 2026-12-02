@@ -76,6 +76,7 @@ notebooks are not included: they need Pluto and PlutoUI.
 | `19_reproducing_mixed_w_covid.ipynb` | **Real data.** A published study rerun on the authors' own files: Szysz & Torój (2023), COVID-19 cases and excess deaths in 189 EU regions with two weight matrices, one for borders and one for countries; a mixed-W likelihood written out and checked against `fit_sac`, and why spdep's Moran's I differs from `moran_global` | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/19_reproducing_mixed_w_covid.ipynb) |
 | `21_zelinsky_poverty_sdm_retest.ipynb` | **Real data.** A published study re-tested on newer open data: Zelinsky (2014), the at-risk-of-poverty rate in about 180 EU regions in 2022 and 2023, a spatial Durbin model with six nearest neighbours; direct, indirect and total impacts against the paper's, a significant `W·X` coefficient beside an insignificant spillover, and why the paper's likelihood-ratio test cannot be right | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/21_zelinsky_poverty_sdm_retest.ipynb) |
 | `22_zelinsky_poverty_panel_fe.ipynb` | **Real data.** Notebook 21's model as a panel, 2021–2023, with region and year fixed effects (`fit_spatial_panel(SDM(), TwoWayFE(), …)`): the spatial lag and the impacts vanish within regions; a reading rule separates uninformative estimates from contradictions, and long-term unemployment's cross-section effect turns out to be a between-region one | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/22_zelinsky_poverty_panel_fe.ipynb) |
+| `23_portugal_poverty_panel_fe.ipynb` | **Real data.** Notebook 22's panel on Portugal's 270 mainland municipalities, 2015–2021: minimum-income recipients as the poverty measure, municipality and year fixed effects, six nearest neighbours and queen contiguity. Spatial dependence survives the fixed effects but a lag and an error fit equally well; income works within municipalities and unemployment does not | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/23_portugal_poverty_panel_fe.ipynb) |
 
 `06` to `10`, `14` and `17` use simulated data throughout and print the
 data-generating process before each fit, so every number has a known answer to
@@ -209,6 +210,27 @@ published result:
 
 INE data is open for reuse under EU Directive 2019/1024 with copyright
 retained, and CAOP2025 is CC-BY-4.0.
+
+### Portuguese municipalities, 2015–2021 (panel)
+
+`portugal_municipalities_panel.csv` holds the 278 mainland municipalities for
+each year 2015–2021 (long: one row per municipality and year): minimum-income
+(RSI) recipients per 1,000 residents aged 15–64, unemployment-benefit
+recipients, the median gross income per taxpayer, the Gini and P80/P20 of
+declared income, resident population (total, 15–24, 25–64) and area. Income
+and the two inequality measures are suppressed for 8 small municipalities in
+some years (45 cells). `..._queen.gal` (739 links, the same as
+`portugal_municipalities_queen.gal`) and `..._centroids.csv` (EPSG:3763
+metres) go with it. INE publishes no municipal poverty rate, so RSI take-up
+stands in for one; `portugal_municipalities_panel_PROVENANCE.md` says what
+that implies. Built by `scripts/build_municipal_poverty_panel.jl` in
+[PortugalINE.jl](https://github.com/randsley/PortugalINE.jl).
+
+> Source: Statistics Portugal (INE), indicators 0008272, 0008339, 0009934,
+> 0009942, 0009947, 0010278, 0011866, reference periods 2015 to 2021,
+> extracted 2026-12-02.
+>
+> Informação geográfica cedida pela Direção-Geral do Território (CAOP, CC-BY-4.0)
 
 ### EU NUTS 3 regions, 2010-2019
 
