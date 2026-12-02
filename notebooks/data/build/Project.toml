@@ -1,15 +1,31 @@
 # Environment for build_europe.jl only. Not part of the package: nothing here
 # is a dependency of SpatialEconometrics, and nothing in the test suite or the
 # notebooks needs the network.
+#
+# GeoInterface, LibGEOS, Shapefile, SparseArrays and PortugalINE serve
+# build_europe_layer.jl only (the SpatialAtlas layer): clipping the regions to
+# OSM's land polygons and writing the layer. PortugalINE is the sibling
+# repository, checked out next to this one.
 [deps]
 CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
 Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
 Downloads = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
+GeoInterface = "cf35fbd7-0cd7-5166-be24-54bfbe79505f"
 JSON3 = "0f8b85d8-7281-11e9-16c2-39a750bddbf1"
+LibGEOS = "a90b1aa1-3769-5649-ba7e-abc5a9d163eb"
+PortugalINE = "646e5d9a-f2d8-4195-ba6d-f88b8c418462"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
+Shapefile = "8e980c4a-a4fe-5da2-b3a7-4b4b0353a2f4"
+SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
+
+[sources]
+PortugalINE = {path = "../../../../PortugalINE.jl"}
 
 [compat]
 CSV = "0.10"
+GeoInterface = "1"
 JSON3 = "1"
+LibGEOS = "0.9"
+Shapefile = "0.8"
 julia = "1.10"

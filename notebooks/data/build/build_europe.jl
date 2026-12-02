@@ -521,4 +521,5 @@ function write_provenance(rid, rname, rqueen, rrook, osm, series, updated, years
     end
 end
 
-main()
+# Run when called as a script, not when build_europe_layer.jl includes it.
+abspath(PROGRAM_FILE) == @__FILE__() && main()

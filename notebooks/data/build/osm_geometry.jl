@@ -325,7 +325,7 @@ function osm_regions(countries, ids)
     end
     return (geo = geo, rook = pairs(values(byway), LAKE_ROOK),
             queen = pairs(values(bynode), LAKE_QUEEN),
-            how = how, broken = broken)
+            how = how, broken = broken, members = members, ways = ways)
 end
 
 """Centroid of a single country from its own NUTS-2 relation (Iceland)."""
