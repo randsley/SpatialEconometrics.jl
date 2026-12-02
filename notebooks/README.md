@@ -77,6 +77,8 @@ notebooks are not included: they need Pluto and PlutoUI.
 | `21_zelinsky_poverty_sdm_retest.ipynb` | **Real data.** A published study re-tested on newer open data: Zelinsky (2014), the at-risk-of-poverty rate in about 180 EU regions in 2022 and 2023, a spatial Durbin model with six nearest neighbours; direct, indirect and total impacts against the paper's, a significant `W·X` coefficient beside an insignificant spillover, and why the paper's likelihood-ratio test cannot be right | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/21_zelinsky_poverty_sdm_retest.ipynb) |
 | `22_zelinsky_poverty_panel_fe.ipynb` | **Real data.** Notebook 21's model as a panel, 2021–2023, with region and year fixed effects (`fit_spatial_panel(SDM(), TwoWayFE(), …)`): the spatial lag and the impacts vanish within regions; a reading rule separates uninformative estimates from contradictions, and long-term unemployment's cross-section effect turns out to be a between-region one | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/22_zelinsky_poverty_panel_fe.ipynb) |
 | `23_portugal_poverty_panel_fe.ipynb` | **Real data.** Notebook 22's panel on Portugal's 270 mainland municipalities, 2015–2021: minimum-income recipients as the poverty measure, municipality and year fixed effects, six nearest neighbours and queen contiguity. Spatial dependence survives the fixed effects but a lag and an error fit equally well; income works within municipalities and unemployment does not | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/23_portugal_poverty_panel_fe.ipynb) |
+| `24_portugal_poverty_panel_2024.ipynb` | **Real data.** Notebook 23 over 2015–2024, each INE series joined to its NUTS 2024 successor after checks. Ten years separate a spatial lag from correlated errors, through an income spillover that is positive within municipalities and negative between them | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/24_portugal_poverty_panel_2024.ipynb) |
+| `25_portugal_poverty_dynamic_panel.ipynb` | **Real data.** The dynamic spatial Durbin panel (Yu, de Jong & Lee bias correction) on the same panel: strong persistence, a spatial lag that survives it, notebook 24's income spillover gone, and an unemployment effect that builds up over the years | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/randsley/SpatialEconometrics.jl/blob/master/notebooks/25_portugal_poverty_dynamic_panel.ipynb) |
 
 `06` to `10`, `14` and `17` use simulated data throughout and print the
 data-generating process before each fit, so every number has a known answer to
@@ -229,6 +231,37 @@ that implies. Built by `scripts/build_municipal_poverty_panel.jl` in
 > Source: Statistics Portugal (INE), indicators 0008272, 0008339, 0009934,
 > 0009942, 0009947, 0010278, 0011866, reference periods 2015 to 2021,
 > extracted 2026-12-02.
+>
+> Informação geográfica cedida pela Direção-Geral do Território (CAOP, CC-BY-4.0)
+
+### Portuguese municipalities, 2015–2024 (panel, spliced)
+
+`portugal_municipalities_panel_2024.csv` extends the panel above to 2015–2024
+for the same 278 mainland municipalities. INE moved its municipal series to
+the NUTS 2024 map in 2023 under new codes, so each column joins an old
+indicator to its successor with `splice_indicators` in PortugalINE.jl:
+
+- **Overlapping series must agree.** Income, inequality and population
+  overlap, and the old and new series are equal there (two 2019 incomes
+  differ by €1).
+- **Series without an overlap need a stated reason.** The RSI and
+  unemployment-benefit counts have no overlapping year. They join on the
+  same definition and source, and on municipal sums that keep the same share
+  of the national totals across the break. The provenance file records the
+  reason.
+
+INE's RSI rate could not be joined: the old and new rates use different
+population denominators. The file therefore carries the count (`rsi_n`), and
+notebooks 24–25 divide it by `pop`. From 2021 INE's population estimates are
+built from administrative records, which can move any per-capita figure at
+2020/2021. `..._queen.gal` and `..._centroids.csv` go with the file, and
+`portugal_municipalities_panel_2024_PROVENANCE.md` lists every indicator and
+check. Built by `scripts/build_municipal_poverty_panel_2024.jl` in
+[PortugalINE.jl](https://github.com/randsley/PortugalINE.jl).
+
+> Source: Statistics Portugal (INE), indicators 0008251, 0008272, 0009934,
+> 0009942, 0009947, 0010278, 0011866, 0012716, 0012744, 0012749, 0012917,
+> 0013383, 0013417, reference periods 2015 to 2024, extracted 2026-12-02.
 >
 > Informação geográfica cedida pela Direção-Geral do Território (CAOP, CC-BY-4.0)
 
