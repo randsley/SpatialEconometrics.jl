@@ -51,11 +51,14 @@ Full indicator titles, as INE states them:
 
 ## Three things to know before modelling
 
-**The islands have no land neighbours.** Of the 308 municipalities, 30 are
+**The islands have no land border with the mainland.** Of the 308 municipalities, 30 are
 in Madeira and the Azores. That is why the weights files cover the 278
-mainland units and the CSV covers all 308: a contiguity matrix over
-every row would have 30 zero rows and could not be
-row-standardised. Filter on `mainland`, or use a k-nearest or
+mainland units and the CSV covers all 308. Among themselves the islands
+share 32 queen links, but five municipalities are alone on their island
+(Porto Santo, Vila do Porto, Santa Cruz da Graciosa, Horta, Corvo; both
+counts checked on CAOP2024 by `scripts/build_municipal_webmap.jl` in
+PortugalINE.jl), so a contiguity matrix over all 308 would have five
+zero rows and could not be row-standardised. Filter on `mainland`, or use a k-nearest or
 distance-based weighting that gives every unit neighbours. The column is
 here so the choice is explicit rather than discovered in a singular matrix.
 

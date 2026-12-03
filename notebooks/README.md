@@ -41,14 +41,14 @@ keep their versions, and otherwise into a temporary environment. It turns off
 Pkg's automatic precompilation for the install: Colab's environment holds
 hundreds of packages that were never precompiled, and compiling them all takes
 over 20 minutes. `Pkg.precompile` then compiles only this package and its
-dependencies, in parallel. The real-data notebooks (`04`, `05`, `11`–`13`, `15`, `16`, `18`, `19`) then read
+dependencies, in parallel. The real-data notebooks (`04`, `05`, `11`–`13`, `15`, `16`, `18`, `19`, `21`–`25`) then read
 `data/` from the clone, or download the same files from that release. So a
 notebook outside a clone runs against the release, not against `master`.
 
 **Checking them.** `python -I notebooks/check_notebooks.py [--jobs N]` runs each
 numbered notebook's code cells in order, as one script in its own process,
 against the clone, and exits non-zero if any notebook fails. CI runs it on
-Julia 1.10 and 1 at every push. Locally all 19 take about 9 minutes. The Pluto
+Julia 1.10 and 1 at every push. Locally all 24 take about 11 minutes, one at a time. The Pluto
 notebooks are not included: they need Pluto and PlutoUI.
 
 ## Worked analyses
@@ -110,6 +110,24 @@ standard error survives a placebo test. `16` fits the same model on the
 Portuguese municipalities under different weight matrices and shows how much
 of ρ̂ belongs to the choice of `W`.
 
+`18`, `19`, `21` and `22` rerun published studies. `18` (Furková 2020) and
+`19` (Szysz & Torój 2023, on the authors' own files) fix their criteria for
+success before the first fit, so a failure is reported as one. `21` and `22`
+re-test Zelinsky (2014) on 2021–2023 Eurostat data, because the paper's own
+data cannot be rebuilt: the cross-section keeps the paper's core and its point
+of method (a significant `W·X` coefficient beside an insignificant spillover),
+two of its conclusions fail, and its likelihood-ratio statistics are
+impossible for the comparison it reports. As a fixed-effects panel, the
+spatial lag and the impacts vanish within regions.
+
+`23` to `25` take the same question to Portugal's municipalities, where more
+years are available, and, like `22`, read each estimate through a stated
+reading rule that separates an uninformative estimate from a contradiction. Seven years (`23`) keep the spatial dependence but cannot tell a lag
+from correlated errors; ten years (`24`, on series joined across INE's 2023
+code change) can, through an income spillover that runs opposite ways within
+and between municipalities; and a dynamic panel (`25`) shows that spillover
+was a dynamic effect, while unemployment's effect builds up over the years.
+
 ## Interactive
 
 | Notebook | What you can vary |
@@ -145,7 +163,8 @@ answer, and a few (the power question in `05`, the weight-matrix question in
 
 ## Data
 
-Three real datasets, all in `data/`.
+The real datasets are all in `data/`, each with a provenance file that names
+its sources, codes, period, extraction date and credits.
 
 ### Portuguese municipalities, 2023
 
@@ -163,13 +182,17 @@ power across Portuguese
 municipalities is spatially dependent for reasons nobody has to invent:
 Lisboa at 181.4 and Porto at 162.2 against a municipal mean of 82.5.
 
-Two of the warnings in `portugal_municipalities_PROVENANCE.md` are worth
-repeating here. The 30 island municipalities share no land border with anything, so
-a contiguity `W` over all 308 has 30 entirely zero rows and row-standardising
-divides by zero — filter on the `mainland` column, or use a weighting that
-gives every unit neighbours. And `purchasing_power`, `pp_share_national` and
-`pp_dynamism` all come from the same INE study, so they are not independent of
-one another.
+Two warnings before modelling. The 30 island municipalities have no land
+border with the mainland, so the weights files here cover the 278 mainland
+units only. Among themselves the islands share 32 queen links, and five
+municipalities have no neighbour at all, each alone on its island: Porto
+Santo, Vila do Porto, Santa Cruz da Graciosa, Horta and Corvo (CAOP2024, as
+PortugalINE.jl's web-map build checks). A contiguity `W` over all 308
+therefore has five zero rows, and row-standardising divides by zero. Filter
+on the `mainland` column, or use a weighting that gives every unit neighbours.
+And
+`purchasing_power`, `pp_share_national` and `pp_dynamism` all come from the
+same INE study, so they are not independent of one another.
 
 The weights are here too. `portugal_municipalities_queen.gal` and
 `..._rook.gal` are GeoDa GAL contiguity files over the 278 mainland
@@ -342,6 +365,11 @@ suit a static spatial panel, not methods whose asymptotics need many units.
 
 `12_europe_regions.ipynb` and `18_reproducing_club_convergence.ipynb` use the
 regional panel and `13_europe_countries.ipynb` the country panel.
+
+The same build feeds the [SpatialAtlas.jl](https://github.com/randsley/SpatialAtlas.jl)
+globe map: `build/build_europe_layer.jl` writes a web-map layer of all 258
+regions, the 11 outermost ones included, with OpenStreetMap boundaries
+clipped to land. It writes into the atlas, not into `data/`.
 
 Three credits apply:
 
