@@ -71,8 +71,9 @@ Su (2012) estimates `ρ` with linear moments only.
   the projection (Proposition 4);
 - the bias-aware interval and the choice of λ by its length (Proposition 7),
   with a finer reference basis (Lemma 5, Proposition 7′), the smoother as the
-  pilot (Lemma 13, Proposition 7″), and both together (Lemma 14,
-  Proposition 7‴, 2026-12-03);
+  pilot (Lemma 13, Proposition 7″), both together (Lemma 14,
+  Proposition 7‴), and the pilot's `λ_p` chosen by the bound with no
+  Bonferroni correction (Corollary 7⁗, 2026-12-03; measured, not built);
 - real-data runs (Portugal, the Netherlands) and their placebos.
 
 Its "Still to do" section is the full list of what is open. None of it has
@@ -132,6 +133,7 @@ Every script uses fixed seeds, and its output is committed beside it as
 | `tc_first_step.jl` | The first-step effect in `root_rho`'s projection path: the test-inversion set uses REsd's `C(ρ̃)`, which depends on the data through `ρ̃`, while Propositions 6 and 6″ were proved for a fixed `C` | 47.5 min |
 | `tc_l3o.jl` | Anatolyev & Sølvsten's leave-three-out `V̂` for the zero-diagonal moment at `ρ₀`, against HC2 and the oracle, and `CS` coverage with each, 36 cells. Unbiased, but with a strong signal its `CS` covers 0.78–0.89, so it is not built | over 30 min |
 | `tc_pilot_reference.jl` | Lemma 14: the smoother as the pilot with the class on a reference basis. The split (b) to 1e-8, the range and bound (c), the plug-in's exact mean against R = 4000 draws, and on a full-rank design the limit `λ_p → 0` against Lemma 5's terms; rules fixed before the run | 17 s |
+| `tc_pilot_grid.jl` | Corollary 7⁗: the shortest smoother pilot over `λ_p ∈ {1e-3, 1e-2, 0.1, 1}` on the triangle, with both classes, R = 2000 draws, at the true ρ₀ and V. The bound at each pilot's limit covers `|β|`; the implied coverage is ≥ 0.9502 in all 24 cells; the interval is at most 3% shorter than at `λ_p = 0.01`; rules fixed before the run | — |
 | `tc_portugal.jl` | Real data: `root_rho` on the 278 mainland Portuguese municipalities (notebook 11's SAR with a surface added) | — |
 | `tc_portugal_parishes.jl` | Real data: the 2,882 mainland Portuguese parishes; does the lag survive a flexible surface? | — |
 | `tc_portugal_parishes_placebo.jl` | A placebo on the parishes: no lag, spatially correlated errors | — |
@@ -222,7 +224,7 @@ The corrected run replaces that output.
 - **Identification:** a condition on `W` and `f` that rules out `J < 0`
   (A9's sign is assumed), and a proof of the first step under weak
   identification; a form of A5 that covers designs with `π̄_w ≥ 1/2`.
-- **The bias-aware interval:** a data-driven pilot `λ_p`; a sharper form of
+- **The bias-aware interval:** a sharper form of
   Proposition 7's condition (iv); the efficiency bound with `f_B`
   estimated.
 - **Real data:** `ρ̂` drifts down as the surface gains `df`, with no

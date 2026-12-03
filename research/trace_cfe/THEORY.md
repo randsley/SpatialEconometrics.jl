@@ -3430,8 +3430,10 @@ runs. But on an irregular region the units of leverage 1 then have
 keeps them in `𝒪` and makes `q̂_p` less noisy, but `ω_p` and `r_p` grow.
 Neither end is always better, so `λ_p` is a tuning constant, not an
 estimate. Any fixed `λ_p` gives valid intervals. Choosing it from the data
-by the length of the interval needs Bonferroni, as in Proposition 7(c).
-The package uses the smallest candidate λ by default.
+needs no Bonferroni correction, unlike λ in Proposition 7(c): see Corollary 7⁗
+("Choosing `λ_p` by the bound", after Proposition 7‴). The package uses the
+smallest candidate λ by default. (Until 2026-12-03 this remark said that
+choosing `λ_p` from the data needs Bonferroni; that was too strict.)
 
 **Measured** (`validation/mc_root_rho_pilot.jl`, through `root_rho`, R = 300
 per cell, λ on `10^(-2:0.5:2)`, the pilot at `λ_p = 0.01`). Design A: n = 900
@@ -3595,6 +3597,65 @@ cells 1–4 and the square's smoother cell within 0.93–1.00, and cell 5 below
 Cell 5's `ℛ` was changed after a smoke run at R = 2 and before the real run:
 the first plan stated it by `basis_roughness(f, basis, penalty; X)`, which on
 this rank-deficient basis gave 1438. The script's header records this.
+
+### Choosing `λ_p` by the bound (2026-12-03)
+
+The choice of λ in Proposition 7(c) changes which estimator is reported, so
+the selection must be paid for. `λ_p` changes only the estimate of the bias
+bound for a fixed estimator `ρ̂_λ`. For each fixed `λ_p`, the proofs of
+Propositions 7″ and 7‴ give a deterministic limit `t̄⁺_{λ,p}` of the
+scaled bound `t̂_{λ,p} = b̂_{λ,p}/√V̂_λ` with `t̄⁺_{λ,p} ≥ t̄_λ − o(1)`. Each
+limit lies above the true scaled bias, so their minimum does too.
+
+**Corollary 7⁗ (the shortest pilot over a fixed grid; proved, given
+Propositions 7″ and 7‴).** Let `𝒫` be a finite set of pilot values `λ_p`,
+fixed in advance or chosen from the design (`X`, `W`, the bases, the
+penalties and `ℛ`) but not from `y`. Assume the conditions of
+Proposition 7″ (or 7‴) for every `λ_p ∈ 𝒫`. For each candidate λ, let
+`t̂_λ = min_{p∈𝒫} t̂_{λ,p}`. Then (a), (c) and (d) of Proposition 7 hold
+with `t̂_λ` in place of the single pilot's, and (b) holds with
+`t̄⁺_λ = min_{p∈𝒫} t̄⁺_{λ,p}`. If a pilot has no admissible root in a
+sample and is dropped from the minimum, the conclusions still hold.
+
+*Proof.* `𝒫` is finite, so the convergence `t̂_{λ,p} − t̄⁺_{λ,p} → 0` in
+probability holds jointly over `p ∈ 𝒫`. The minimum is 1-Lipschitz in the
+sup norm, so `t̂_λ − min_p t̄⁺_{λ,p} → 0` in probability. Every `t̄⁺_{λ,p}`
+is at least `t̄_λ − o(1)`, so their minimum is too. So
+`cv(t̂_λ) ≥ cv(t̄_λ) − o_p(1)`, which is all that steps 3 and 4 of
+Proposition 7's proof use. The limit in (b) is deterministic. A pilot
+with no admissible root has `ρ̂_p` undefined with probability tending to 0
+under (i″), and dropping a member of `𝒫` can only raise the minimum. ∎
+
+The corollary does not need Bonferroni because the minimum is over
+estimates of a bound, each consistent for a number above the truth. It is
+an asymptotic statement. In a finite sample the minimum of several noisy
+estimates sits below the minimum of their means, which is why it was
+measured.
+
+**Measured** (`tc_pilot_grid.jl`, rules fixed before the run). The design
+is the triangle with n = 900 and `k = 15` (`[X, B]` rank-deficient), with
+`𝒫 = {1e-3, 1e-2, 1e-1, 1}`. No pilot was dropped: the largest `Sᵢᵢ` is
+0.979 at `λ_p = 1e-3`. Candidates λ ∈ {0.1, 1, 10}, `f` exactly in the
+class with `a ∈ {1, 4}`, and the bound at `ℛ` and `4ℛ`, for both Lemma 13
+and Lemma 14. There are R = 2000 draws per surface, each pilot's root is
+estimated in every draw, and V is exact. The implied coverage
+`E[Φ(c − t̄) − Φ(−c − t̄)]`, with `c = cv(t̂)`, isolates the bound's
+estimation.
+- C1 passes: at every pilot's limit `q⁺_p`, the bound covers `|β|` in
+  every cell.
+- C2 passes: the shortest pilot's implied coverage is 0.9502–1.000 over
+  the 24 cells, against the rule of at least 0.94. It is at most 0.0049
+  below the lowest single pilot and at most 0.0083 below `λ_p = 0.01`. The
+  lowest cell (0.9502) is one where the bias is negligible (`t̄` = 0.007).
+- **The pull** of the minimum below the smallest mean is 0.01–0.45 sd of
+  `t̂_min`.
+- **The gain is small.** The mean ratio of the shortest pilot's `cv`
+  to the `cv` at `λ_p = 0.01` is 0.970–1.000, so the interval is at most
+  3% shorter.
+- **The picks spread over the whole grid**, and `λ_p = 1e-3` is picked
+  most often. In the cells at `4ℛ`, `λ_p = 1` is almost never picked. In
+  the cells at `ℛ`, it is picked often, because there `c̄_pℛ²r_p²` is small
+  and the larger `λ_p` is less noisy.
 
 ## A third real-data run: the Dutch districts (2026-11-26)
 
@@ -4444,8 +4505,10 @@ linear in `y`.
    Done 2026-11-26: the smoother as the pilot (Lemma 13, Proposition 7″,
    "A smoother as the pilot"), with `pilot = :auto` in `root_rho`. The
    smoother pilot with a `reference` basis is Lemma 14 and Proposition 7‴
-   (2026-12-03, "A smoother as the pilot, with a reference basis"). Not
-   done: a data-driven `λ_p`. (b) Real
+   (2026-12-03, "A smoother as the pilot, with a reference basis"). A
+   data-driven `λ_p` is Corollary 7⁗ (2026-12-03): the shortest pilot over a
+   fixed grid needs no Bonferroni correction, and gains at most 3% in
+   `tc_pilot_grid.jl`. (b) Real
    errors are heteroskedastic with spatially clustered variance, so the
    heteroskedastic constant of item 3 is the one that matters. (c) `ρ̂`
    drifted down as `df` grew, with no plateau up to `df` 226; a rule for
