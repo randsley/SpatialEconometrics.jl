@@ -1,8 +1,11 @@
 # Trace-corrected closed-form estimator (research, not package code)
 
 Exploratory Monte Carlo for an idea that came out of reading Geniaux (2026)
-in full on 2026-11-18. ROADMAP #13 pass 2 is **on hold by decision**. Nothing
-here is part of the package, exported or tested by `test/runtests.jl`.
+in full on 2026-11-18. ROADMAP #13 pass 2 is **on hold by decision**. The
+scripts here are not package code, and `test/runtests.jl` does not run them.
+The estimator they led to is in the package as `root_rho`
+(`src/RootRho.jl`, since 2026-11-20); its theory is `THEORY.md`, and its
+validations are under `validation/`.
 
 ## The idea
 
@@ -58,11 +61,22 @@ Su (2012) estimates `ρ` with linear moments only.
 
 ## Theory
 
-`THEORY.md` holds theory step 1, a CLT for the moment when `M` is dense
-(Theorem 1, proved given Hall & Heyde's martingale CLT, and the
-estimator's Corollary, proved under a sign rule for the root), and a first analysis of step 2, the robust
-variance, each with its numerical check. None of it has been checked by
-anyone else.
+`THEORY.md` holds the theory, each result with its numerical check:
+- step 1, a CLT for the moment when `M` is dense (Theorem 1, proved given
+  Hall & Heyde's martingale CLT) and the estimator's Corollary (proved under
+  a sign rule for the root), with Jin & Lee's two-step REsd (Proposition 1);
+- step 2, the robust variance: HC2's exact bias and worst cases (Lemmas
+  7–12), and the test-inversion set `CS` (Propositions 6 and 6″);
+- `f` outside the basis (Proposition 3), a penalised smoother in place of
+  the projection (Proposition 4);
+- the bias-aware interval and the choice of λ by its length (Proposition 7),
+  with a finer reference basis (Lemma 5, Proposition 7′), the smoother as the
+  pilot (Lemma 13, Proposition 7″), and both together (Lemma 14,
+  Proposition 7‴, 2026-12-03);
+- real-data runs (Portugal, the Netherlands) and their placebos.
+
+Its "Still to do" section is the full list of what is open. None of it has
+been checked by anyone else.
 
 ## Scripts
 
@@ -115,6 +129,20 @@ Every script uses fixed seeds, and its output is committed beside it as
 | `tc_vhat.jl` | Theory step 2: the bias of the robust variance at the true `ρ`, K/n from 0.05 to 0.39, constant, smooth and rough variances, normal and χ²₃ errors, R = 1,000. Plug-ins: oracle, HC2, Cattaneo–Jansson–Newey and a Gaussian-corrected version of it, with the homoskedastic one as the power check. The first output line is a 5-replication warm-up; ignore it. See `THEORY.md` | — |
 | `tc_commute.jl` | The two zero-diagonal corrections on a torus: equal with a Fourier basis (`MW = WM`), different with a Chebyshev basis | 10 s |
 | `tc_misalign.jl` | The delta-method variance of `ρ̂` at `ρ₀ = 0`, split into quadratic, linear and derivative parts: checked against simulation, along a basis-misalignment path, in the concurvity design, and with `W′` and a symmetrised `W` | 1 min |
+| `tc_first_step.jl` | The first-step effect in `root_rho`'s projection path: the test-inversion set uses REsd's `C(ρ̃)`, which depends on the data through `ρ̃`, while Propositions 6 and 6″ were proved for a fixed `C` | 47.5 min |
+| `tc_l3o.jl` | Anatolyev & Sølvsten's leave-three-out `V̂` for the zero-diagonal moment at `ρ₀`, against HC2 and the oracle, and `CS` coverage with each, 36 cells. Unbiased, but with a strong signal its `CS` covers 0.78–0.89, so it is not built | over 30 min |
+| `tc_pilot_reference.jl` | Lemma 14: the smoother as the pilot with the class on a reference basis. The split (b) to 1e-8, the range and bound (c), the plug-in's exact mean against R = 4000 draws, and on a full-rank design the limit `λ_p → 0` against Lemma 5's terms; rules fixed before the run | 17 s |
+| `tc_portugal.jl` | Real data: `root_rho` on the 278 mainland Portuguese municipalities (notebook 11's SAR with a surface added) | — |
+| `tc_portugal_parishes.jl` | Real data: the 2,882 mainland Portuguese parishes; does the lag survive a flexible surface? | — |
+| `tc_portugal_parishes_placebo.jl` | A placebo on the parishes: no lag, spatially correlated errors | — |
+| `tc_netherlands_districts.jl` | Real data: the 3,182 Dutch districts of 2023, log house value | — |
+| `tc_netherlands_income.jl` | Real data: the 3,027 Dutch districts of 2021, income and house value on the same map | — |
+| `tc_netherlands_placebo.jl` | A placebo on the 2021 districts: does `ρ̂` drift with λ when the truth has a fixed `ρ₀`? | — |
+| `tc_netherlands_placebo2.jl` | The second placebo: the bias-aware interval under a truth rougher than any fit, and SAR errors with no lag (which pass for a lag) | — |
+| `tc_iv_check.jl` | An IV estimate of `ρ` with instruments `M[WX, W²X]`, to tell a lag from SAR errors with a flexible surface; its Conley-HAC intervals under-cover | — |
+| `tc_iv_bootstrap.jl` | A wild restricted efficient cluster bootstrap on spatial blocks for `tc_iv_check.jl`'s intervals (Davidson & MacKinnon 2010); with a confirmatory plan, `tc_iv_bootstrap_CONFIRM_PLAN.md` | — |
+| `tc_eu_shiftshare.jl` | EU NUTS 3 shift-share: do neighbours' local demand shocks move a region's employment? Rules in its header, plans `tc_eu_shiftshare_PLAN4.md` and `PLAN5.md`; data from `tc_eu_shiftshare_data.py` | — |
+| `tc_eu_shiftshare_plan5.jl` | The same check under PLAN5 (Conley variance, with a wild cluster bootstrap as the fallback) | — |
 | `tc_concurvity.jl` | `x2 = (1−ω)·smooth(u,v) + ω·noise` with free smooths of `(u, v)` and `x2`, K = 100, 500 replications per cell, against an oracle | 24 s |
 
 `tc_first_look*.jl` are self-contained and predate `tc_lib.jl`. Their
@@ -185,19 +213,33 @@ The corrected run replaces that output.
   under kNN `W`. With `A = W′`, or with a symmetrised `W`, the variance
   ratio is 0.998.
 
-## Not settled
+## Not settled (2026-12-03)
 
-- A penalised smoother (`M = I − S_λ`, not idempotent) instead of a
-  projection, and Geniaux's own E3 design.
-- Large n: `A` is a dense n × n matrix. At n = 900 that is cheap; at Geniaux's
-  n = 25,357 it would need iterative solves.
-- Theory: the CLT for the moment is proved (`THEORY.md`, Theorem 1), but the
-  estimator's corollary (the LLN for `g′` and the choice of root), a
-  primitive form of A5 and a proof of step 2 for K/n → 0 are still owed.
-- The robust variance under rough heteroskedasticity: conservative by up to
-  13–17% at K/n ≈ 0.3–0.4 (`tc_vhat.jl`). Cattaneo, Jansson & Newey's
-  unbiased plug-in needs leverage below 1/2 and fails here; a leave-out
-  estimator (Kline, Saggio & Sølvsten 2020) is untried.
+`THEORY.md`'s "Still to do" is the full list; in short:
+- **Variance:** a usable constant for the HC2 `V̂`'s bias with
+  heteroskedastic errors (Lemma 11's bound holds but is 155–3,052 times
+  loose; the measured constant is about 0.35 at a variance ratio of 4).
+- **Identification:** a condition on `W` and `f` that rules out `J < 0`
+  (A9's sign is assumed), and a proof of the first step under weak
+  identification; a form of A5 that covers designs with `π̄_w ≥ 1/2`.
+- **The bias-aware interval:** a data-driven pilot `λ_p`; a sharper form of
+  Proposition 7's condition (iv); the efficiency bound with `f_B`
+  estimated.
+- **Real data:** `ρ̂` drifts down as the surface gains `df`, with no
+  plateau; a rule for where to stop is open. Spatially correlated errors
+  with no lag pass for a lag, and the IV split failed its rule twice, so a
+  real-data "the lag survives" holds only under independent errors.
+- **Reading:** Rosenthal's inequality, in the form for independent,
+  non-identically distributed terms that Theorem 1 needs, is used as
+  usually stated and not read.
+- **Large n:** everything is dense n × n, so `root_rho` caps `n`
+  (`max_dense_n = 4000`); Geniaux's n = 25,357 would need iterative solves.
+- Geniaux's own E3 design has not been run.
+
+Settled since the first version of this list: the penalised smoother
+(Proposition 4, `penalty` in `root_rho`); the estimator's Corollary and
+step 2 for K/n → 0 (Proposition 2); the leave-out variances (tried: KSS
+fails with a strong signal, leave-three-out under-covers).
 
 ## References
 
