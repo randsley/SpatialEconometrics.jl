@@ -1,0 +1,15 @@
+design A: n = 900, Z (900, 226) rank 138, reference Z̃ (900, 401)
+  ‖M_pZ̃ψ̃₀‖ check: max over null(Π̃) 1.44e-15 (R holds if ≈ 0)
+C1 decomposition: max relative error 9.04e-16
+C2 range: max relative 5.62e-15
+C3 bound holds in all 60 draws: true
+C4: r̃_p = 0.517, 0 unit(s) outside 𝒪
+  smooth λ =   0.1  target 1.578  E q̂ 1.703  MC 1.706 (z +0.42)  |Δ| 0.00103  E q̂ ≥ target − |Δ|: true
+  smooth λ =   1.0  target 8.668  E q̂ 9.151  MC 9.143 (z -0.11)  |Δ| 0.006  E q̂ ≥ target − |Δ|: true
+  smooth λ =  10.0  target 125.7  E q̂ 129.2  MC 130 (z +1.23)  |Δ| 0.0361  E q̂ ≥ target − |Δ|: true
+  rough  λ =   0.1  target 10.72  E q̂ 15.92  MC 15.92 (z +0.25)  |Δ| 0.00103  E q̂ ≥ target − |Δ|: true
+  rough  λ =   1.0  target 283.3  E q̂ 303.2  MC 303.5 (z +0.83)  |Δ| 0.006  E q̂ ≥ target − |Δ|: true
+  rough  λ =  10.0  target 2107  E q̂ 2252  MC 2255 (z +1.20)  |Δ| 0.0361  E q̂ ≥ target − |Δ|: true
+C5 continuity to Lemma 5 (λ = 1): relative difference at λ_p = 1e-2, 1e-4, 1e-6: 2.18e-01, 3.66e-03, 3.70e-05
+
+PASS: C1 yes, C2 yes, C3 yes, C4 yes, C5 yes

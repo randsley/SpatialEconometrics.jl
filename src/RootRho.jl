@@ -549,18 +549,19 @@ end
 # The parts of the bound, for a linear coefficient ṽ = Tm·f_B and a quadratic matrix Qq:
 # √(debiased v̂′Π⁺v̂), with v̂ = Tm·P y₀(ρ̂₀) and P the pilot's fit, and χ̄, the largest
 # |eigenvalue| of N·sym(Qq)·N′, so that b̄ = ℛ·lin + ℛ²·χ̄. With the projection as the
-# pilot both are ℛ-free; with the smoother (Lemma 13), lin also holds c̄_pℛ²r_p² and χ̄
-# also holds ω_p.
+# pilot both are ℛ-free; with the smoother, lin also holds c̄_pℛ²r_p² (Lemmas 13 and 14),
+# and χ̄ also holds ω_p (Lemma 13 only).
 function _bias_lin_chi(Tm::AbstractMatrix{T}, Qq::AbstractMatrix{T}, N::AbstractMatrix{T},
                        pilot) where {T}
     R1 = N * (Tm * pilot.Q)
     colsq = vec(sum(abs2, R1 * pilot.H; dims = 1))   # cᵢ = ‖Υeᵢ‖²
     nv = R1 * pilot.qy
     extra = zero(T); ω = zero(T)
-    if pilot.MpZN !== nothing                        # Lemma 13: the pilot's own shrinkage
-        any(pilot.good) && (extra = maximum(colsq[pilot.good] ./ pilot.m[pilot.good]) * pilot.Rr2)
-        ω = opnorm(N * (Tm * pilot.MpZN))
-    end
+    # The smoother pilot (Lemmas 13 and 14): c̄_p·ℛ²r_p² for its residuals' shrinkage, and,
+    # without a reference basis, ω_p for the shrinkage of the linear term.
+    pilot.Rr2 > 0 && any(pilot.good) &&
+        (extra = maximum(colsq[pilot.good] ./ pilot.m[pilot.good]) * pilot.Rr2)
+    pilot.MpZN === nothing || (ω = opnorm(N * (Tm * pilot.MpZN)))
     lin = sqrt(max(dot(nv, nv) - dot(colsq, pilot.s0) + extra, zero(T)))
     χ = maximum(abs, eigvals(Symmetric(N * ((Qq .+ Qq') ./ 2) * N')))
     return lin, χ + ω
@@ -884,8 +885,8 @@ and with `skewness > 0` an SVD of the `n × K` matrix `C′[X, basis]`.
   estimates `f` (see "On an irregular region"): `:projection` (on
   `[X, basis]`), `:penalised` (the smoother at `λ_p = pilot_lambda`, by
   default the smallest of `lambda`), or `:auto` (the default): the projection
-  if it runs, else the smoother. The smoother as the pilot needs `penalty`
-  and no `reference`.
+  if it runs, else the smoother. The smoother as the pilot needs `penalty`;
+  it works with a `reference` basis too (THEORY.md, Lemma 14).
 - `skewness` — a bound `γ̄ ≥ 0` on the errors' `|skewness|`, used only for
   `vhat_worst_bias` (0 by default: symmetric errors). It does not change
   the estimate or the intervals.
@@ -958,6 +959,13 @@ with `ℛ²`, so a too-large `ℛ` costs more length than with the projection
 pilot. Without a bias allowance (`ℛ = 0`) it covered 0.550 and 0.000. On the
 full square, where both pilots run, the smoother pilot covered 0.960 and
 0.973 and its interval was within 0.3% of the projection pilot's length.
+With a `reference` basis (below), the smoother pilot works the same way
+(THEORY.md, Lemma 14 and Proposition 7‴), with one change: its shrinkage
+enters the quadratic term, so there is no `ω_p`, and `r_p` is taken over the
+reference class. In `validation/mc_root_rho_pilot_reference.jl` (the triangle,
+reference `k = 30`, R = 300), the chosen interval covered 0.947–1.000 in four
+cells, and 0.320 without the reference on a coarse basis; on the square it
+was within 0.1% of the projection pilot's length.
 
 **`ℛ` is an assumption, not an estimate.** The data cannot certify an upper
 bound on the roughness, and every rule that estimated it under-covered
@@ -1162,9 +1170,6 @@ function _root_rho_one(y::AbstractVector{<:Real}, X::AbstractMatrix{<:Real}, W::
         (penalised && roughness !== nothing) || throw(ArgumentError(
             "root_rho: pilot = :penalised needs `penalty`, `lambda` and `roughness`: the " *
             "pilot is used only by the bias-aware interval of the smoother"))
-        reference === nothing || throw(ArgumentError(
-            "root_rho: pilot = :penalised is not available with `reference`: Lemma 5's " *
-            "split of f uses the projection on [X, basis]"))
     end
     pilot_lambda === nothing || pilot !== :projection || throw(ArgumentError(
         "root_rho: pilot_lambda applies to the smoother as the pilot, not to pilot = :projection"))
@@ -1206,10 +1211,10 @@ function _root_rho_one(y::AbstractVector{<:Real}, X::AbstractMatrix{<:Real}, W::
     Z = hcat(Xm, Bm)
     K = size(Z, 2)
     K > 0 || throw(ArgumentError("root_rho: X and basis together have no columns"))
-    # The smoother can be the bias-aware interval's pilot (Lemma 13) when there is no reference.
-    # With pilot = :auto it is used when [X, basis] is rank-deficient, or when the projection
-    # pilot fails below; then, as for the smoother alone, only X needs full rank.
-    pen_pilot_ok = penalised && roughness !== nothing && reference === nothing && pilot !== :projection
+    # The smoother can be the bias-aware interval's pilot (Lemma 13; with a reference basis,
+    # Lemma 14). With pilot = :auto it is used when [X, basis] is rank-deficient, or when the
+    # projection pilot fails below; then, as for the smoother alone, only X needs full rank.
+    pen_pilot_ok = penalised && roughness !== nothing && pilot !== :projection
     zdef = pen_pilot_ok && pilot === :auto && rank(Z) < K
     if penalised && (roughness === nothing || (pilot === :penalised && pen_pilot_ok) || zdef)
         # The smoother needs Z′Z + λΩ̃ invertible (checked in _root_rho_penalised), not a
@@ -1269,7 +1274,12 @@ function _root_rho_one(y::AbstractVector{<:Real}, X::AbstractMatrix{<:Real}, W::
         _check_reference_null(Zt * N0t, Z * N0)
         refK > 2n && @warn "root_rho: the reference basis has $refK columns for n = $n; " *
             "each candidate costs O(n²K̃ + K̃³)"
-        MZZt = Zt .- pil.Q * (pil.Q' * Zt)
+        # M_pZ̃ for the pilot's fit Q·H: the projection (H = Q′, Lemma 5) or the smoother
+        # (Q = Z, H = G_p⁻¹Z′, Lemma 14). With the smoother, its shrinkage W·M_pf is in the
+        # quadratic term, so there is no ω_p, and Lemma 13's constant uses r̃_p = ‖M_pZ̃Ñ′‖.
+        MZZt = Zt .- pil.Q * (pil.H * Zt)
+        pil.info[1] === :penalised &&
+            (pil = merge(pil, (; MpZN = nothing, Rr2 = T(roughness)^2 * opnorm(MZZt * Nt')^2)))
     end
     α0 = 1 - T(level)
     if !penalised                                   # the projection alone, with a reference

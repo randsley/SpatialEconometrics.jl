@@ -127,9 +127,7 @@
                                             pilot = :projection, pilot_lambda = 0.1)
         @test_throws ArgumentError root_rho(y, X, W; ps..., lambda = 1.0, roughness = ℛ,
                                             pilot_lambda = 0.0)
-        ref = (; basis = ps.basis, penalty = ps.penalty)
-        @test_throws ArgumentError root_rho(y, X, W; ps..., lambda = 1.0, roughness = ℛ,
-                                            reference = ref, pilot = :penalised)
+        # With `reference` the smoother pilot runs (Lemma 14): testset 54.
         # Without `roughness` there is no pilot.
         r0 = root_rho(y, X, W; ps..., lambda = 1.0)
         @test r0.pilot === :none && isnan(r0.pilot_lambda) && r0.pilot_left_out == 0

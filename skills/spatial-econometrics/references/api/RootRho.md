@@ -206,8 +206,8 @@ and with `skewness > 0` an SVD of the `n × K` matrix `C′[X, basis]`.
   estimates `f` (see "On an irregular region"): `:projection` (on
   `[X, basis]`), `:penalised` (the smoother at `λ_p = pilot_lambda`, by
   default the smallest of `lambda`), or `:auto` (the default): the projection
-  if it runs, else the smoother. The smoother as the pilot needs `penalty`
-  and no `reference`.
+  if it runs, else the smoother. The smoother as the pilot needs `penalty`;
+  it works with a `reference` basis too (THEORY.md, Lemma 14).
 - `skewness` — a bound `γ̄ ≥ 0` on the errors' `|skewness|`, used only for
   `vhat_worst_bias` (0 by default: symmetric errors). It does not change
   the estimate or the intervals.
@@ -280,6 +280,13 @@ with `ℛ²`, so a too-large `ℛ` costs more length than with the projection
 pilot. Without a bias allowance (`ℛ = 0`) it covered 0.550 and 0.000. On the
 full square, where both pilots run, the smoother pilot covered 0.960 and
 0.973 and its interval was within 0.3% of the projection pilot's length.
+With a `reference` basis (below), the smoother pilot works the same way
+(THEORY.md, Lemma 14 and Proposition 7‴), with one change: its shrinkage
+enters the quadratic term, so there is no `ω_p`, and `r_p` is taken over the
+reference class. In `validation/mc_root_rho_pilot_reference.jl` (the triangle,
+reference `k = 30`, R = 300), the chosen interval covered 0.947–1.000 in four
+cells, and 0.320 without the reference on a coarse basis; on the square it
+was within 0.1% of the projection pilot's length.
 
 **`ℛ` is an assumption, not an estimate.** The data cannot certify an upper
 bound on the roughness, and every rule that estimated it under-covered

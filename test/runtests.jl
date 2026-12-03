@@ -171,6 +171,7 @@ const _TESTSET_FILES = [
     "51_root_rho_hc2_worst_bias.jl",
     "52_root_rho_hc2_skew_bias.jl",
     "53_root_rho_smoother_pilot.jl",
+    "54_root_rho_pilot_reference.jl",
 ]
 
 @testset "SpatialEconometrics.jl Full Suite Verification" begin

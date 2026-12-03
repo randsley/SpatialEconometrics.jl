@@ -3481,6 +3481,121 @@ full square, with a 15 × 15 hat basis of full rank, where both pilots run.
   at m = 4 (`examples/34_root_rho.jl`, section 8). It does not give a
   general stopping rule.
 
+## A smoother as the pilot, with a reference basis (2026-12-03)
+
+Lemma 13 needs `f = Zψ`, so it does not cover Lemma 5's class on a finer
+reference basis. Lemma 5 in turn splits `Wf = W·P_Zf + W·Mf` with the
+projection, which does not run where Lemma 13 is needed. But Lemma 5 uses
+`P_Z` only as an algebraic split: any pilot that reproduces the unpenalised
+functions splits `f` as well, and the pilot's shrinkage then moves into the
+quadratic term, where Lemma 5 already puts the projection's remainder.
+
+Notation as in "A smoother as the pilot" and Lemma 5: `Z = [X, B]` with
+penalty `Ω̃`; `Z̃ = [X, B̃]` with penalty `Π̃` (zero on the `X` block),
+`Ñ` with rows spanning `range(Π̃)` and `Ñ′Ñ = Π̃⁺`; `S_p = ZG_p⁻¹Z′`,
+`G_p = Z′Z + λ_pΩ̃ ≻ 0`, `M_p = I − S_p`. For a candidate `λ`,
+`A_λ = M_λW + M_λD_λM_λ`, and
+
+- `T̃_λ = (M_λZ̃)′W` and `Υ̃_p = ÑT̃_λS_p`, with `cᵢ = ‖Υ̃_peᵢ‖²`;
+- `Q̃_{p,λ} = (M_λZ̃)′W(M_pZ̃) + (M_λZ̃)′D_λ(M_λZ̃)`, and `χ̃_{p,λ}` the
+  largest `|eigenvalue|` of `Ñ sym(Q̃_{p,λ}) Ñ′`;
+- `r̃_p = ‖M_pZ̃Ñ′‖_op`, the largest `‖M_pf‖/ℛ̃` over the class;
+- `mᵢ`, `𝒪` and `c̄_p = max_{i∈𝒪} cᵢ/mᵢ` as in Lemma 13.
+
+`M_pZ̃ = Z̃ − Z(G_p⁻¹Z′Z̃)`, so it costs one `K × K̃` solve.
+
+**Lemma 14 (a smoother pilot on a reference basis; proved).** Assume
+Lemma 5's (R), read for `Z`: `Z̃·null(Π̃) ⊂ Z·null(Ω̃)`. Let
+`f = Z̃ψ̃ ∈ F̃(ℛ̃)`, split `ψ̃ = ψ̃₀ + ψ̃₁` as in Lemma 4, and let
+`y₀ = f + ε` with independent errors, `E εᵢ = 0`, `E εᵢ² = σᵢ² ≤ σ̄²`.
+Then:
+
+(a) `M_pZ̃ψ̃₀ = 0` and `M_λZ̃ψ̃₀ = 0`, so `M_pf = M_pZ̃ψ̃₁`.
+
+(b) `β(λ) = f′A_λf = ψ̃₁′ṽ_p + ψ̃₁′Q̃_{p,λ}ψ̃₁`, with `ṽ_p = T̃_λS_pf`.
+
+(c) `ṽ_p ∈ range(Π̃)` and `Q̃_{p,λ}ψ̃₀ = 0 = ψ̃₀′Q̃_{p,λ}`, so
+`|β(λ)| ≤ ℛ̃‖Ñṽ_p‖ + ℛ̃²χ̃_{p,λ}`.
+
+(d) With `q̂_p = ‖Υ̃_py₀‖² − Σᵢ cᵢŝᵢ + c̄_pℛ̃²r̃_p²` (Lemma 13's form),
+`E q̂_p ≥ ‖Ñṽ_p‖² + Σ_{i∉𝒪} σᵢ²cᵢ − Δ`, with `Δ` and its bound as in
+Lemma 13(d).
+
+(e) With `S_p = P_Z` (the projection pilot), `ṽ_p` and `Q̃_{p,λ}` are
+Lemma 5's `ṽ_λ` and `Q̃_λ`.
+
+*Proof.* (a) By (R), `Z̃ψ̃₀ = Zφ₀` with `Ω̃φ₀ = 0`, so `G_pφ₀ = Z′Zφ₀`
+and `S_pZφ₀ = Zφ₀`; the same holds for `S_λ` (Lemma 4(a)).
+(b) Lemma 4(a)'s argument uses only `M_λf₀ = 0`, so
+`β = f₁′M_λWf + f₁′M_λD_λM_λf₁`. Write `Wf = WS_pf + WM_pf` and use (a):
+`M_pf = M_pZ̃ψ̃₁` and `M_λf₁ = M_λZ̃ψ̃₁`.
+(c) `ψ̃₀′ṽ_p = (M_λZ̃ψ̃₀)′WS_pf = 0` by (a). Both factors of each term of
+`Q̃_{p,λ}` are `M_λZ̃` or `M_pZ̃`, which vanish on `ψ̃₀`. The rest is
+Lemma 4(b) and (c).
+(d) `Υ̃_pf = ÑT̃_λS_pf = Ñṽ_p`, so (b)–(d) of Lemma 13 hold with `Υ̃_p` for
+`Υ_p`. In its first part, `‖M_pf‖ ≤ ℛ̃r̃_p` by (a), as `‖M_pf‖ ≤ ℛr_p` was.
+(e) `P_ZM = 0` gives `M_pZ̃ = MZ̃` and `S_pf = f_B`. ∎
+
+(e) is about `ṽ_p` and `Q̃_{p,λ}`, not the whole bound. As `λ_p → 0` the
+smoother pilot's `b̂_λ` tends to a limit near the projection pilot's but not
+equal to it, for two reasons. The smoother keeps `c̄_pℛ̃²r̃_p²`, which tends
+to `c̄ℛ̃²r̄²` (`r̄` of Proposition 7′), a term Proposition 7′ drops by its
+condition (v). And the two pilots' first-step roots differ. Measured on
+testset 54c's draw (n = 400, `k` = 6, reference `k` = 10): the limit is
+0.06% from the projection's bound on Julia 1.13 and 0.45% on 1.10.
+
+**Compared with Lemma 13, there is no `ω_p`.** The linear term's target is
+`‖Υ̃_pf‖` itself, which `Υ̃_py₀` estimates, and the pilot's shrinkage
+`WM_pf` is in `Q̃_{p,λ}` instead. Lemma 13 could be written the same way;
+`χ̃` of the joined matrix is at most `χ̄_λ + ω_p`, so it would be no looser.
+It is left as it is.
+
+**Proposition 7‴ (the bias-aware interval with a smoother pilot and a
+reference basis; proved, given Proposition 7″ and Lemma 14).** In
+Proposition 7″, replace `F(ℛ)` by `F̃(ℛ̃)`, `q̂_p` by Lemma 14's, and the
+bound by `b̂_λ = ℛ̃(q̂_p)₊^{1/2} + ℛ̃²χ̃_{p,λ}`. Assume (i″), (ii) and (iii)
+of Proposition 7″, and (iv″) and (v″) with `Υ̃_p`, `ℛ̃` and `r̃_p`. Then the
+conclusions of Proposition 7″ hold over `F̃(ℛ̃)`.
+
+*Proof.* Proposition 7″'s proof, with Lemma 14 in place of Lemma 13. Its
+last step becomes `ℛ̃‖Ñṽ_p‖ ≤ ℛ̃(q⁺ + |Δ|)^{1/2}`, by Lemma 14(d), with no
+`ω` term. `f ∉ span(Z)` enters only through (i″): the pilot's root has the
+bias `f′A_pf/J_p`, which (i″) keeps `O(n^{−1/2})`, as Proposition 7′(i)
+does for the projection. ∎
+
+**Checked** (`tc_pilot_reference.jl`, rules fixed before the run; n = 900 on
+the triangle, `[X, B]` of rank 138 of 226, `λ_p` = 0.01, reference
+`tensor_pspline(u, v; k = 20)`): the decomposition (b) holds to 9e-16 over
+60 draws, `ψ̃` up to 50 times the unit scale; (c)'s range conditions to
+6e-15, and its bound in every draw; the exact `E q̂_p` matches Monte Carlo
+(R = 4000) within |z| ≤ 1.23 in six cells, and errs upward by 3–49%; and on
+the square, with a full-rank `Z`, `ṽ_p` and `Q̃_{p,λ}` tend to Lemma 5's as
+`λ_p` falls (relative difference 0.22, 3.7e-3, 3.7e-5 at `λ_p` = 1e-2,
+1e-4, 1e-6).
+
+**Validated** (`validation/mc_root_rho_pilot_reference.jl`, criteria fixed
+before the run; n = 900, R = 300, reference `k = 30`, the released
+`root_rho` with λ chosen by length). On the triangle, with the smoother
+pilot:
+
+| Cell | `k` | `a` | `ℛ` | Coverage | Half-length |
+|---|---|---|---|---|---|
+| 1 | 15 | 4 | `ℛ̃*` | 0.987 | 0.111 |
+| 2 | 15 | 1 | `ℛ̃*` | 0.947 | 0.080 |
+| 3 | 15 | 4 | `4ℛ̃*` | 1.000 | 0.318 |
+| 4 | 6 | 4 | `ℛ̃*` | 1.000 | 0.315 |
+| 5, no reference | 6 | 4 | `ℛ̃*` | 0.320 | 0.067 |
+
+On the square (full rank, both pilots, the same draws), `k = 15`, `a = 4`,
+`ℛ̃*`: the projection pilot covered 0.977 (half-length 0.1396), the
+smoother pilot 0.977 (0.1398, a ratio of 1.001). Both criteria are met:
+cells 1–4 and the square's smoother cell within 0.93–1.00, and cell 5 below
+0.90. Without the reference, the coarse basis's remainder is not covered
+(0.320), so the reference is doing work. No unit left `𝒪` in any cell.
+Cell 5's `ℛ` was changed after a smoke run at R = 2 and before the real run:
+the first plan stated it by `basis_roughness(f, basis, penalty; X)`, which on
+this rank-deficient basis gave 1438. The script's header records this.
+
 ## A third real-data run: the Dutch districts (2026-11-26)
 
 `tc_netherlands_districts.jl`: the 3,182 Dutch districts (wijken) of CBS's
@@ -4327,9 +4442,10 @@ linear in `y`.
    condition on `W` and `f` that rules it out is open.
 8. From the two real-data runs (the section "Two real-data runs"). (a)
    Done 2026-11-26: the smoother as the pilot (Lemma 13, Proposition 7″,
-   "A smoother as the pilot"), with `pilot = :auto` in `root_rho`. Not done:
-   the smoother pilot with a `reference` basis (Lemma 5's split uses the
-   projection), and a data-driven `λ_p`. (b) Real
+   "A smoother as the pilot"), with `pilot = :auto` in `root_rho`. The
+   smoother pilot with a `reference` basis is Lemma 14 and Proposition 7‴
+   (2026-12-03, "A smoother as the pilot, with a reference basis"). Not
+   done: a data-driven `λ_p`. (b) Real
    errors are heteroskedastic with spatially clustered variance, so the
    heteroskedastic constant of item 3 is the one that matters. (c) `ρ̂`
    drifted down as `df` grew, with no plateau up to `df` 226; a rule for
