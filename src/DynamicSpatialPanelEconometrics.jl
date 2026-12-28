@@ -12,7 +12,7 @@ import ..SpatialUtils
 import ..SpatialUtils: precompute_chebyshev_traces, chebyshev_logdet,
        precompute_neumann_traces, spatial_trace_powers, g_traces,
        brent_maximize, panel_spatial_lag!, panel_spatial_lag,
-       within_transform!, within_transform, has_time_fe,
+       within_transform!, within_transform, has_time_fe, has_indiv_fe, effective_dims,
        check_design_rank, _normcdf, _print_coef_table
 
 const LogDetMethod = SpatialUtils.LogDetMethod
@@ -122,7 +122,8 @@ end
 
 """
     fit_dynamic_spatial_panel(variant, fe_spec, W, X, y, N, T_total; method,
-                              varnames, rho_bounds, n_bias_probes, rng)
+                              varnames, rho_bounds, n_bias_probes,
+                              max_exact_n, rng)
 
 Fit a dynamic spatial panel — one carrying both a time lag and a spatial
 lag of the dependent variable — by bias-corrected quasi-maximum
@@ -130,8 +131,10 @@ likelihood.
 
 With fixed effects and a lagged dependent variable the QML estimator
 suffers the Nickell bias, of order `1/T`. The Yu, de Jong and Lee
-analytical correction is applied, using stochastic probes to estimate the
-traces the correction needs.
+analytical correction is applied, with the finite-`T` sum of its series.
+Its traces are exact up to `max_exact_n` units and estimated with
+`n_bias_probes` random probes above. Without unit effects there is no
+Nickell bias, and nothing is corrected for it.
 
 # Arguments
 - `variant`: `SAR` or `SDM`.
@@ -143,9 +146,10 @@ traces the correction needs.
   lag; estimation uses `T_total - 1`.
 
 # Keywords
-- `n_bias_probes`, `rng`: probes used by the bias correction, and the
-  random source for them. Results vary slightly with `rng`; pass a seeded
-  one for reproducibility.
+- `max_exact_n`: up to this many units (default 1000) the traces are exact.
+- `n_bias_probes`, `rng`: probes used by the bias correction above that size,
+  and the random source for them. Results then vary slightly with `rng`; pass
+  a seeded one for reproducibility.
 - `method`, `varnames`, `rho_bounds`: as for `fit_spatial_panel`.
 
 # Returns
@@ -335,36 +339,37 @@ function yudjlee_bias_correction(
                                    max_exact_n=max_exact_n, n_probes=n_probes,
                                    rng=rng, μ=μ_traces)
 
-    # The remaining bias-correction terms are genuinely probe-based: they
-    # involve the dynamic propagator, not a function of W alone.
-    V0 = Matrix{T}(undef, N, n_probes)
-    rand!(rng, V0, (-one(T), one(T)))
+    # E[score] under unit effects. With A = S⁻¹(γI + ηW), demeaning over time
+    # leaves T·ȳ₋₁ with covariance σ²H with v̄,
+    #   H = Σₖ₌₀^{T−2} (T−1−k)/T · Aᵏ S⁻¹,
+    # and the correction needs tr(H), tr(WH) and tr(G(γI + ηW)H). Period
+    # effects project every trace off the constant q. Below `max_exact_n` the
+    # identity takes the place of the probes and the traces are exact.
+    unit_fe, time_fe = has_indiv_fe(fe_spec), has_time_fe(fe_spec)
+    q = fill(one(T) / sqrt(T(N)), N, 1)
+    exact = N <= max_exact_n
+    V0 = exact ? Matrix{T}(I, N, N) :
+         rand!(rng, Matrix{T}(undef, N, n_probes), (-one(T), one(T)))
+    lagmat(M) = γ_raw .* M .+ η_raw .* (W * M)
 
-    U_curr = S_lu \ V0
-    H_V0   = ((T_post - 1) / T(T_post)) .* U_curr
-    WU_buf = similar(U_curr)
-
+    # The last column carries q through the same recursion.
+    U_curr = S_lu \ hcat(V0, q)
+    H_V = ((T_post - 1) / T(T_post)) .* U_curr
     for t in 2:(T_post - 1)
-        mul!(WU_buf, W, U_curr)
-        @. WU_buf = γ_raw * U_curr + η_raw * WU_buf
-        U_curr = S_lu \ WU_buf
-        weight_t = (T_post - t) / T(T_post)
-        @. H_V0 += weight_t * U_curr
+        U_curr = S_lu \ lagmat(U_curr)
+        @. H_V += ((T_post - t) / T(T_post)) * U_curr
     end
+    U_next = S_lu \ lagmat(U_curr)
+    spec_rad = norm(U_next) / max(norm(U_curr), T(1e-12))
 
-    u_prev_norm = norm(@view U_curr[:, 1])
-    mul!(WU_buf, W, U_curr)
-    @. WU_buf = γ_raw * U_curr + η_raw * WU_buf
-    U_next = S_lu \ WU_buf
-    spec_rad = norm(@view U_next[:, 1]) / max(u_prev_norm, T(1e-12))
-
-    tr_H = dot(V0, H_V0) / n_probes
-    WH_V0 = W * H_V0
-    tr_WH = dot(V0, WH_V0) / n_probes
-
-    AH_V0  = S_lu \ (γ_raw .* H_V0 .+ η_raw .* WH_V0)
-    GAH_V0 = W * (S_lu \ AH_V0)
-    tr_GAH = dot(V0, GAH_V0) / n_probes
+    function projected_trace(M)
+        full = dot(V0, @view M[:, 1:end-1]) / (exact ? 1 : n_probes)
+        return time_fe ? full - dot(q, @view M[:, end]) : full
+    end
+    tr_H   = projected_trace(H_V)
+    tr_WH  = projected_trace(W * H_V)
+    tr_GLH = projected_trace(W * (S_lu \ lagmat(H_V)))
+    q_G_q  = dot(q, W * (S_lu \ q))
 
     NT_post = N * T_post
     I_δδ = (Z_tilde' * Z_tilde) ./ σ2_raw
@@ -384,28 +389,20 @@ function yudjlee_bias_correction(
 
     V_full = inv(Symmetric(Info))
 
+    # Each period's Jacobian counts tr(G) in full; the quadratic part of ρ's
+    # score counts it on the degrees of freedom the effects leave. No term
+    # ties a period's cross-unit mean of y₋₁ to that of v, which are
+    # uncorrelated, and without unit effects y₋₁ and v are too: the
+    # correction is then only that for the period effects (AUDIT finding 47).
+    N_eff, T_eff = effective_dims(N, T_post, fe_spec)
     score_bias = zeros(T, P + 2)
-    tr_G_full = has_time_fe(fe_spec) ? (tr_G + one(T) / (one(T) - ρ_raw)) : tr_G
-    score_bias[1]     += -tr_H
-    score_bias[2]     += -tr_WH
-    score_bias[P + 1] += -(tr_GAH + tr_G_full)
-    score_bias[P + 2] += -T(N) / (2 * σ2_raw)
-
-    if has_time_fe(fe_spec)
-        s_inv_1 = one(T) / (one(T) - ρ_raw)
-        a_1 = (γ_raw + η_raw) * s_inv_1
-        h_1 = zero(T)
-        for t in 1:(T_post - 1)
-            h_1 += ((T_post - t) / T(T_post)) * (a_1^(t - 1))
-        end
-        H_1 = h_1 * s_inv_1
-        G_1 = s_inv_1
-
-        score_bias[1]     += -T(T_post) * H_1 + H_1
-        score_bias[2]     += -T(T_post) * H_1 + H_1
-        score_bias[P + 1] += -T(T_post) * (G_1 * a_1 * H_1 + G_1) + (G_1 * a_1 * H_1 + G_1)
-        score_bias[P + 2] += -T(T_post - 1) / (2 * σ2_raw)
+    if unit_fe
+        score_bias[1] = -tr_H
+        score_bias[2] = -tr_WH
+        score_bias[P + 1] = -tr_GLH - tr_G
     end
+    time_fe && (score_bias[P + 1] -= T_post * q_G_q)
+    score_bias[P + 2] = -T(NT_post - N_eff * T_eff) / (2 * σ2_raw)
 
     θ_raw_full = vcat(δ_raw, ρ_raw, σ2_raw)
     θ_bc_full  = θ_raw_full .- (V_full * score_bias)
@@ -414,8 +411,6 @@ function yudjlee_bias_correction(
     ρ_bc  = clamp(θ_bc_full[P + 1], T(-0.995), T(0.995))
 
     res_bc = y_tilde .- ρ_bc .* Wy_tilde .- Z_tilde * δ_bc
-    N_eff = has_time_fe(fe_spec) ? (N - 1) : N
-    T_eff = T_post - 1
     σ2_bc = max(θ_bc_full[P + 2], dot(res_bc, res_bc) / (N_eff * T_eff))
 
     V_coef = V_full[1:(P + 1), 1:(P + 1)] .* (σ2_bc / σ2_raw)

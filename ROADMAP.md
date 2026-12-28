@@ -6,6 +6,11 @@
 > of `N ≤ 1000` fits faster, and compares panels and gravity with R and PySAL.
 > Every notebook's `REV` pin moves to `v0.9.3`.
 >
+> **On master since:** the dynamic spatial panel's bias correction (AUDIT 47,
+> which changes the `ρ` and `γ` of every such fit and one reading in notebook 25), the
+> Arellano–Bond test variance (AUDIT 46), and the comparison of GS2SLS and
+> dynamic panels with R and PySAL that found them.
+>
 > `v0.9.2` (tagged 2026-12-28) corrected
 > GWR: the Gaussian and exponential kernels are no longer cut at the
 > bandwidth (AUDIT 42), and local standard errors use the right variance
@@ -1782,7 +1787,7 @@ reopened and re-sourced rather than executed from its own summary.
 | Priority | Item | Est. Lines | Rationale |
 |---|---|---|---|
 | 22 | Full documentation & paper (#14) | ~2,000 | JSS paper, tutorials, benchmarks |
-| 23 | ✅ Cross-language benchmarks | ~400 | Built 2026-12-28 in `benchmark/crosslang`: `spatialreg`, `spdep`, `sphet`, `GWmodel`, `spreg` and `mgwr`, accuracy and timing. Found AUDIT 42–45. Static fixed-effects panels and gravity added the same day; Stata, dynamic panels, GS2SLS and MGWR are not covered |
+| 23 | ✅ Cross-language benchmarks | ~400 | Built 2026-12-28 in `benchmark/crosslang`: `spatialreg`, `spdep`, `sphet`, `GWmodel`, `spreg` and `mgwr`, accuracy and timing. Found AUDIT 42–47. Static fixed-effects panels and gravity, then GS2SLS (`spreg`, `sphet`) and dynamic panels (`plm`, `SDPDmod`), added the same day; Stata, discrete choice and MGWR are not covered |
 | | **Phase 8 total** | **~2,400** | |
 
 ### Size: Actuals and Projections

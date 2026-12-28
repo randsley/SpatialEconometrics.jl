@@ -11,7 +11,8 @@ function load(mode, case, lang)
     return Dict((a[i, 1], a[i, 2], a[i, 3]) => parse(Float64, a[i, 4]) for i in 2:size(a, 1))
 end
 const NS = Dict("columbus" => 49, "municipalities" => 278, "lattice900" => 900,
-                "parishes" => 2882, "lattice6400" => 6400, "panel" => 278, "gravity" => 0)
+                "parishes" => 2882, "lattice6400" => 6400, "panel" => 278, "gravity" => 0,
+                "iv400" => 400, "dynpanel" => 225)
 
 # Failures whose cause is established (README.md, "What fails, and why"). They
 # are still printed as failures of the rule; only the exit code ignores them.
@@ -20,6 +21,8 @@ const EXPLAINED = [
     (m = "GWR-bisquare-adaptive", c = r"gwr_se", l = "R", why = "GWmodel: another sigma2"),
     (m = "SEM-GMM", c = r"gmm_", l = "R",                why = "sphet: another second step"),
     (m = "SEM-GMM", c = r"gmm_se", l = "PySAL",          why = "HC3 against the plain sandwich (beta)"),
+    (m = "DSAR-unit-pkg", c = r"qml_raw|pkg_est", l = "R",   why = "SDPDmod: rho off its optimum, infinite sum"),
+    (m = "DSAR-twoway-pkg", c = r"qml_raw|pkg_est", l = "R", why = "SDPDmod: rho off its optimum, infinite sum"),
     (m = "PSAR-direct", c = r"^loglik$", l = "PySAL",    why = "spreg omits a constant"),
     (m = "PSDM-direct", c = r"^loglik$", l = "PySAL",    why = "spreg omits a constant"),
     (m = "PSAR-direct", c = r"^se$", l = "PySAL",        why = "T against T - 1 periods in the trace terms"),
@@ -31,8 +34,8 @@ explain(model, class, label) = [x.why for x in EXPLAINED
 function accuracy()
     failures = 0; checks = 0; unexplained = 0
     println("| case | model | class | against | compared | worst at | discrepancy | rule | |\n|---|---|---|---|---|---|---|---|---|")
-    for case in ("columbus", "municipalities", "parishes", "panel", "gravity"), (lang, label) in (("r", "R"), ("python", "PySAL"))
-        case == "gravity" && lang == "python" && continue      # R only
+    for case in ("columbus", "municipalities", "parishes", "panel", "gravity", "iv400", "dynpanel"), (lang, label) in (("r", "R"), ("python", "PySAL"))
+        case in ("gravity", "dynpanel") && lang == "python" && continue      # R only
         ours, theirs = load("accuracy", case, "julia"), load("accuracy", case, lang)
         (isnothing(ours) || isnothing(theirs)) && error("missing accuracy results for $case ($lang)")
         lost = setdiff(keys(theirs), keys(ours))
@@ -44,6 +47,11 @@ function accuracy()
                 class == "est" && return abs(a - b) / theirs[(model, "se", q)]
                 class == "gmm_est" && return abs(a - b) / theirs[(model, "gmm_se", q)]
                 class == "glm_est" && return abs(a - b) / theirs[(model, "glm_se", q)]
+                class == "pkg_est" && return abs(a - b) / ours[(model, "pkg_se", q)]
+                class == "iv_est" && return abs(a - b) / theirs[(model, "iv_se", q)]
+                class == "dyn_est" && return abs(a - b) / theirs[(model, "dyn_se", q)]
+                class == "qml_raw" && return abs(a - b) / theirs[(model, "pkg_se", q)]
+                class == "qml_est" && return abs(a - b) / theirs[(model, "qml_se", q)]
                 class == "loglik" && return abs(a - b)
                 if class == "gwr_b"
                     col = first(split(q, "_"))

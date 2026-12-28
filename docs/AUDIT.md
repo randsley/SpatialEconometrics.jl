@@ -6188,6 +6188,7 @@ Python (`spreg` 1.9.2, `mgwr` 2.2.1), against tolerances fixed before the
 first run (`rules.jl`). SAR, SDM, SEM, SDEM, SLX, Moran's I and the LM tests
 agreed. Three things here did not. Panels and gravity were added the same day,
 after v0.9.2: the panels agreed, and one thing in gravity did not (45).
+GS2SLS and the dynamic panels came after v0.9.3 (46, 47).
 
 ### 42. The Gaussian and exponential GWR kernels were cut at the bandwidth — FIXED
 
@@ -6257,3 +6258,61 @@ Not faults here, both in `spreg` 1.9.2's fixed-effects lag panel: its
 log-likelihood leaves out `(NT/2) log(NT)`, and its trace terms count `T`
 periods. Ours count the `T − 1` that the unit effects leave, also under
 `DirectQML(bias_correct = false)`; putting `T` there gives `spreg`'s number.
+
+### 46. The Arellano–Bond tests used the corrected variance where the uncorrected one belongs — FIXED
+
+Findings 46 and 47 come from adding GS2SLS and the dynamic panels to
+`benchmark/crosslang` on 2026-12-28, after v0.9.3. Both were found by reading
+the sources and entered in `rules.jl` as expected failures before the run.
+
+The variance of the AR(m) statistic has a cross term between the moment and
+`θ̂`. That term carries `(X'ZW₂Z'X)⁻¹`, the two-step variance before
+Windmeijer's correction; the corrected variance enters only the last term. Ours had
+the corrected one in both. On the benchmark panel (225 by 9) AR(1) was off by 1.0–6.8%.
+Now equal to `plm::pgmm` and `mtest` to 1e-14. In practice it mattered
+little: under the null the AR(2) test rejected at 5.0–5.7% before and 4.8–5.4% after
+(4,000 replications, four designs, nominal 5%). Estimates, standard errors and
+Hansen's J were right. **Testset 3** pins the values recorded from R.
+
+### 47. The dynamic spatial panel's bias correction had two wrong terms — FIXED
+
+`fit_dynamic_spatial_panel` corrects the QML estimates by the expected score.
+Three things in that expectation were wrong:
+
+- `ρ`'s term is `tr(G(γI + ηW)H)`. Ours had one more factor `(I − ρW)⁻¹`.
+- With period effects it subtracted a further term from the scores of `γ`,
+  `η` and `ρ`, for a correlation between a period's mean of `y₋₁` and that of
+  the errors. They are uncorrelated. What period effects do need is the
+  projection of the traces off the constant, which was missing.
+- `NoFE()` and `TimeFE()` were corrected for a Nickell bias they do not have.
+
+144 units, `T` = 8 including the lag, `γ` = 0.3, `η` = 0.1, `ρ` = 0.4, 400
+replications (Monte Carlo standard error of the `ρ` column 0.002):
+
+| effects | | bias `γ` | bias `ρ` | coverage `γ` | coverage `ρ` |
+|---|---|---|---|---|---|
+| none | v0.9.3 | +0.070 | +0.011 | 17% | 93% |
+| | now | −0.002 | −0.002 | 95% | 96% |
+| period | v0.9.3 | +0.072 | +0.019 | 12% | 92% |
+| | now | −0.000 | −0.005 | 97% | 95% |
+| unit | v0.9.3 | −0.023 | +0.004 | 82% | 94% |
+| | now | −0.023 | −0.006 | 82% | 93% |
+| both | v0.9.3 | −0.024 | +0.014 | 84% | 90% |
+| | now | −0.025 | −0.004 | 83% | 95% |
+
+With unit effects the fix does not improve `ρ` in this design, and `γ` keeps a
+quarter of its raw bias (−0.098): the correction is first order in `1/T`, and
+seven periods leave a remainder that its intervals do not cover.
+
+The traces are now exact up to `max_exact_n` = 1000 units instead of probed, so
+results there no longer depend on `rng` (0.68 s against 0.20 s at `N` = 1000,
+`T` = 10). Equal to the estimator written out in dense matrices in R to 6e-7,
+pinned in **testset 3**, whose earlier check was `|ρ̂ − ρ| < 0.15`.
+
+One published reading changed. Notebook 25's pre-registered rule R3 compares
+the dynamic `ρ` with the static 0.457. It read "robust to persistence" with
+`ρ` = 0.396 [0.333, 0.459]; the corrected value is 0.357 [0.294, 0.421], and
+the rule reads "absorbed persistence". D1–D7 are unchanged.
+
+Not a fault here: `SDPDmod` 0.0.9 finds `ρ` on a grid and stopped 0.006 from the
+optimum, and sums the correction to infinity rather than to `T`.

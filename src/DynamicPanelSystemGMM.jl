@@ -371,7 +371,7 @@ function fit_dynamic_gmm(
     hansen_j = dot(g_2, W_2, g_2)
     hansen_df = max(0, L - P)
 
-    ar1_z, ar2_z = compute_ab_serial_correlation(X_list, y_list, Z_list, θ_2, W_2, S_ZX, V_wind, T_diff)
+    ar1_z, ar2_z = compute_ab_serial_correlation(X_list, y_list, Z_list, θ_2, W_2, S_ZX, V_naive, V_wind, T_diff)
 
     vnames = isnothing(varnames) ? ["x$k" for k in 1:K] : varnames
     cnames = vcat(["y_lag"], vnames)
@@ -390,6 +390,7 @@ function compute_ab_serial_correlation(
     θ::Vector{T},
     W_2::Matrix{T},
     S_ZX::Matrix{T},
+    V_naive::AbstractMatrix{T},
     V_θ::Matrix{T},
     T_diff::Int
 ) where {T<:AbstractFloat}
@@ -402,7 +403,10 @@ function compute_ab_serial_correlation(
         num = zero(T)
         denom_var = zero(T)
         w_X = zeros(T, P)
-        M_2 = W_2 * S_ZX * V_θ
+        # θ̂ − θ is linear in the moments through (X'ZW₂Z'X)⁻¹, the two-step
+        # variance before Windmeijer's correction. The corrected one belongs
+        # in the last term only (AUDIT finding 46).
+        M_2 = W_2 * S_ZX * V_naive
         L = size(Z_list[1], 2)
         ze_sum = zeros(T, L)
 

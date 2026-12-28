@@ -196,8 +196,44 @@
 | gravity | PPML-origin | glm_est | R | 2 | x1 | 3.0e-14 | 1e-05 | ok |
 | gravity | PPML-origin | glm_fit | R | 2 | loglik | 4.5e-15 | 1e-05 | ok |
 | gravity | PPML-origin | glm_se | R | 2 | x2 | 7.9e-10 | 1e-05 | ok |
+| iv400 | SARAR-het-pkg | pkg_est | R | 5 | rho | 2.9e-01 | 5e-01 | ok |
+| iv400 | SARAR-het-pkg | pkg_se | R | 5 | w1 | 1.9e-02 | 2e-01 | ok |
+| iv400 | SARAR-hom-pkg | pkg_est | R | 5 | rho | 2.9e-01 | 5e-01 | ok |
+| iv400 | SARAR-hom-pkg | pkg_se | R | 5 | lambda | 5.8e-02 | 2e-01 | ok |
+| iv400 | SARAR-het-parts | iv_est | PySAL | 5 | lambda | 2.6e-08 | 1e-04 | ok |
+| iv400 | SARAR-het-parts | iv_se | PySAL | 5 | lambda | 3.7e-10 | 1e-04 | ok |
+| iv400 | SARAR-het-parts | iv_stat | PySAL | 2 | overid | 5.7e-10 | 1e-04 | ok |
+| iv400 | SARAR-het-pkg | pkg_est | PySAL | 5 | rho | 2.8e-01 | 5e-01 | ok |
+| iv400 | SARAR-het-pkg | pkg_se | PySAL | 5 | lambda | 1.0e-02 | 2e-01 | ok |
+| iv400 | SARAR-hom-parts | iv_est | PySAL | 5 | lambda | 1.7e-06 | 1e-04 | ok |
+| iv400 | SARAR-hom-parts | iv_se | PySAL | 5 | const | 7.7e-08 | 1e-04 | ok |
+| iv400 | SARAR-hom-parts | iv_stat | PySAL | 2 | overid | 2.1e-07 | 1e-04 | ok |
+| iv400 | SARAR-hom-pkg | pkg_est | PySAL | 5 | rho | 2.8e-01 | 5e-01 | ok |
+| iv400 | SARAR-hom-pkg | pkg_se | PySAL | 4 | rho | 5.3e-02 | 2e-01 | ok |
+| dynpanel | DSAR-twoway-parts | qml_est | R | 5 | rho | 6.3e-07 | 1e-02 | ok |
+| dynpanel | DSAR-twoway-parts | qml_se | R | 5 | rho | 1.1e-08 | 1e-02 | ok |
+| dynpanel | DSAR-twoway-pkg | pkg_est | R | 5 | y_lag | 7.7e-01 | 5e-01 | **FAIL** SDPDmod: rho off its optimum, infinite sum |
+| dynpanel | DSAR-twoway-pkg | pkg_se | R | 5 | rho | 6.8e-02 | 2e-01 | ok |
+| dynpanel | DSAR-twoway-pkg | qml_raw | R | 5 | rho | 3.9e-01 | 5e-02 | **FAIL** SDPDmod: rho off its optimum, infinite sum |
+| dynpanel | DSAR-unit-parts | qml_est | R | 5 | rho | 6.2e-07 | 1e-02 | ok |
+| dynpanel | DSAR-unit-parts | qml_se | R | 5 | rho | 1.5e-08 | 1e-02 | ok |
+| dynpanel | DSAR-unit-pkg | pkg_est | R | 5 | y_lag | 6.8e-01 | 5e-01 | **FAIL** SDPDmod: rho off its optimum, infinite sum |
+| dynpanel | DSAR-unit-pkg | pkg_se | R | 5 | rho | 6.7e-02 | 2e-01 | ok |
+| dynpanel | DSAR-unit-pkg | qml_raw | R | 5 | rho | 2.7e-01 | 5e-02 | **FAIL** SDPDmod: rho off its optimum, infinite sum |
+| dynpanel | GMM-diff | dyn_est | R | 3 | x1 | 1.5e-14 | 1e-06 | ok |
+| dynpanel | GMM-diff | dyn_se | R | 3 | x2 | 9.2e-16 | 1e-06 | ok |
+| dynpanel | GMM-diff | dyn_stat | R | 13 | one_x2 | 6.2e-16 | 1e-06 | ok |
+| dynpanel | GMM-diff-collapsed | dyn_est | R | 3 | x1 | 5.6e-15 | 1e-06 | ok |
+| dynpanel | GMM-diff-collapsed | dyn_se | R | 3 | x2 | 1.9e-16 | 1e-06 | ok |
+| dynpanel | GMM-diff-collapsed | dyn_stat | R | 13 | J | 4.3e-15 | 1e-06 | ok |
+| dynpanel | GMM-sys | dyn_est | R | 3 | x1 | 1.8e-14 | 1e-06 | ok |
+| dynpanel | GMM-sys | dyn_se | R | 3 | x2 | 7.4e-16 | 1e-06 | ok |
+| dynpanel | GMM-sys | dyn_stat | R | 13 | J | 3.1e-15 | 1e-06 | ok |
+| dynpanel | GMM-sys-collapsed | dyn_est | R | 3 | x1 | 1.2e-14 | 1e-06 | ok |
+| dynpanel | GMM-sys-collapsed | dyn_se | R | 3 | y_lag | 8.7e-16 | 1e-06 | ok |
+| dynpanel | GMM-sys-collapsed | dyn_stat | R | 13 | J | 1.0e-14 | 1e-06 | ok |
 
-182 of 196 rules hold; 0 of the failures unexplained.
+214 of 232 rules hold; 0 of the failures unexplained.
 
 | case | N | model | Julia (s) | Julia, first call (s) | R (s) | PySAL (s) |
 |---|---|---|---|---|---|---|

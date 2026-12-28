@@ -81,7 +81,8 @@ for short-run and `lr_` for long-run.
 ## `fit_dynamic_spatial_panel`
 
     fit_dynamic_spatial_panel(variant, fe_spec, W, X, y, N, T_total; method,
-                              varnames, rho_bounds, n_bias_probes, rng)
+                              varnames, rho_bounds, n_bias_probes,
+                              max_exact_n, rng)
 
 Fit a dynamic spatial panel — one carrying both a time lag and a spatial
 lag of the dependent variable — by bias-corrected quasi-maximum
@@ -89,8 +90,10 @@ likelihood.
 
 With fixed effects and a lagged dependent variable the QML estimator
 suffers the Nickell bias, of order `1/T`. The Yu, de Jong and Lee
-analytical correction is applied, using stochastic probes to estimate the
-traces the correction needs.
+analytical correction is applied, with the finite-`T` sum of its series.
+Its traces are exact up to `max_exact_n` units and estimated with
+`n_bias_probes` random probes above. Without unit effects there is no
+Nickell bias, and nothing is corrected for it.
 
 ### Arguments
 - `variant`: `SAR` or `SDM`.
@@ -102,9 +105,10 @@ traces the correction needs.
   lag; estimation uses `T_total - 1`.
 
 ### Keywords
-- `n_bias_probes`, `rng`: probes used by the bias correction, and the
-  random source for them. Results vary slightly with `rng`; pass a seeded
-  one for reproducibility.
+- `max_exact_n`: up to this many units (default 1000) the traces are exact.
+- `n_bias_probes`, `rng`: probes used by the bias correction above that size,
+  and the random source for them. Results then vary slightly with `rng`; pass
+  a seeded one for reproducibility.
 - `method`, `varnames`, `rho_bounds`: as for `fit_spatial_panel`.
 
 ### Returns

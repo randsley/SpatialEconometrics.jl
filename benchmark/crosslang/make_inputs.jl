@@ -3,7 +3,7 @@
 # significant digits, so all three languages work from the same numbers.
 #
 #   julia --project=benchmark benchmark/crosslang/make_inputs.jl
-using SpatialEconometrics, SparseArrays, DelimitedFiles, Random, Printf
+using SpatialEconometrics, LinearAlgebra, SparseArrays, DelimitedFiles, Random, Printf
 
 const DATA = joinpath(@__DIR__, "..", "..", "notebooks", "data")
 const OUT = mkpath(joinpath(@__DIR__, "input"))
@@ -116,4 +116,38 @@ open(joinpath(OUT, "gravity.csv"), "w") do io
         mu = exp(3.5 - 0.9 * x1 + 0.4 * x2 + a[o] + b[d]) * (randexp(rng) + randexp(rng)) / 2
         println(io, o, ",", d, ",", poisson(mu), ",", f(x1), ",", f(x2))
     end
+end
+
+write_W(name, W) = open(joinpath(OUT, name * "_W.csv"), "w") do io
+    println(io, "i,j,w")
+    for (i, j, w) in sort(collect(zip(findnz(W)...)))
+        println(io, i, ",", j, ",", f(w))
+    end
+end
+write_table(name, head, M) = open(joinpath(OUT, name * ".csv"), "w") do io
+    println(io, head)
+    foreach(r -> println(io, join(f.(r), ",")), eachrow(M))
+end
+
+# GS2SLS: a simulated cross-section on a 20 x 20 lattice, rho = 0.3,
+# lambda = 0.4, one endogenous regressor with two excluded instruments.
+rng = MersenneTwister(77); side = 20; N = side^2
+W = row_standardize(make_rook_weights(side))
+x1, z1, z2, e, u = (randn(rng, N) for _ in 1:5)
+w1 = 0.7 .* z1 .- 0.5 .* z2 .+ 0.6 .* e .+ 0.6 .* u
+B = Matrix(1.0I, N, N) .- 0.4 .* Matrix(W)
+y = (Matrix(1.0I, N, N) .- 0.3 .* Matrix(W)) \ (1 .+ x1 .- 0.8 .* w1 .+ B \ e)
+write_table("iv400", "y,x1,w1,z1,z2", hcat(y, x1, w1, z1, z2)); write_W("iv400", W)
+
+# A dynamic spatial panel: 15 x 15 lattice, 9 periods after a burn-in of 50,
+# gamma = 0.3, eta = 0.1, rho = 0.4, with unit and period effects.
+rng = MersenneTwister(78); side = 15; N = side^2; T = 9
+W = row_standardize(make_rook_weights(side))
+let S = Matrix(1.0I, N, N) .- 0.4 .* Matrix(W), y = zeros(N), a = randn(rng, N), rows = []
+    for t in -49:T
+        x = randn(rng, N, 2) .+ 0.3 .* a
+        y = S \ (0.3 .* y .+ 0.1 .* (W * y) .+ x * [1.0, -0.5] .+ a .+ 0.3 * randn(rng) .+ randn(rng, N))
+        t >= 1 && push!(rows, hcat(1:N, fill(t, N), y, x))
+    end
+    write_table("dynpanel", "unit,period,y,x1,x2", reduce(vcat, rows)); write_W("dynpanel", W)
 end

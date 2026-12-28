@@ -55,6 +55,44 @@
 # N*T, ours by the N*(T-1) that the unit effects leave, so the PSEM-direct
 # standard errors and s2 are rescaled by sqrt((T-1)/T) and (T-1)/T.
 
+# ---------------------------------------------------------------------------
+# GS2SLS and dynamic panels, added 2026-12-28 after v0.9.3 and before the
+# first run of these cases. Two kinds of comparison:
+#
+#   "-pkg"    the package's own estimator, which differs from ours by
+#             definition. Only gross disagreement is a failure.
+#   "-parts"  our definition, put together from the package's components
+#             (spreg's 2SLS, moments and covariance; plm's Windmeijer
+#             variance and tests) or, where there are none, written out in
+#             dense matrices.
+#
+#   pkg_est   |ours - theirs| / our standard error          0.5
+#   pkg_se    relative                                      0.25
+#   iv_est, iv_se, iv_stat   as above, by parts             1e-4
+#   dyn_est, dyn_se, dyn_stat   difference and system GMM   1e-6
+#   qml_raw   uncorrected dynamic QML against SDPDmod,      5e-2
+#             which searches rho on a grid of 0.001
+#   qml_est   corrected, by parts; ours draws 20,000        1e-2
+#             probes for the correction, theirs is exact
+#   qml_se    by parts                                      1e-2
+#
+# Definitions that differ, from reading the sources: spreg and sphet
+# instrument the filtered model with the unfiltered H, ours with the filtered
+# H. SDPDmod sums the correction's series to infinity, ours to T, and adds a
+# kurtosis term to the variance.
+#
+# Mismatches EXPECTED from reading our source, before running. All three
+# would be errors on our side:
+#
+#   dyn_stat  AR(1) and AR(2). Arellano & Bond's cross term has the
+#             uncorrected two-step variance; ours has Windmeijer's.
+#   qml_est   rho's bias term should be tr(G(gamma + eta W)H). Ours has
+#             another (I - rho W)^-1 in it.
+#   qml_est   with time effects ours subtracts T*H_1 from the scores of gamma
+#             and eta, and its counterpart from rho's. The mean over units
+#             of y_{t-1} is uncorrelated with that of v_t, so there should be
+#             no such term.
+
 function tolerance(class, model, N)
     adaptive = occursin("adaptive", model)
     class == "est"     && return 1e-3
@@ -66,5 +104,11 @@ function tolerance(class, model, N)
     class in ("gwr_b", "gwr_se", "gwr_fit") && return adaptive ? 1e-5 : 1e-8
     class in ("gmm_est", "gmm_se") && return 1e-2
     class in ("glm_est", "glm_se", "glm_fit") && return 1e-5
+    class == "pkg_est" && return 0.5
+    class == "pkg_se" && return 0.25
+    class in ("iv_est", "iv_se", "iv_stat") && return 1e-4
+    class in ("dyn_est", "dyn_se", "dyn_stat") && return 1e-6
+    class == "qml_raw" && return 5e-2
+    class in ("qml_est", "qml_se") && return 1e-2
     error("no rule for class $class")
 end

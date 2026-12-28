@@ -13,6 +13,13 @@ m = fit_dynamic_spatial_panel(SAR(), IndivFE(),
     W, X, y, N, T)
 ```
 
+With unit effects the estimates are corrected for the Nickell bias (Yu, de
+Jong & Lee 2008). The correction is first order in `1/T`. With seven periods
+after the lag, 144 units and `γ` = 0.3, it removed three quarters of the bias in `γ`
+(from −0.098 to −0.023), and nominal 95% intervals for `γ` covered 82% of the
+time. Those for `ρ` covered 93%. For a panel this short consider
+[`fit_cre_dynamic_spatial_panel`](@ref).
+
 ## Dynamic Effects
 
 ```julia

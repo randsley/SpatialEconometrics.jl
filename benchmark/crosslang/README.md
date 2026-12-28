@@ -7,19 +7,21 @@ fit. The tolerances are in `rules.jl`, written before the first run.
 
 | Tool | Versions (2026-12-28) |
 |---|---|
-| Julia 1.13.5 | this package, after AUDIT findings 42–45 |
-| R 4.6.2 | `spatialreg` 1.4-3, `spdep` 1.4-3, `sphet` 2.1-1, `GWmodel` 2.4-1 |
+| Julia 1.13.5 | this package, after AUDIT findings 42–47 |
+| R 4.6.2 | `spatialreg` 1.4-3, `spdep` 1.4-3, `sphet` 2.1-1, `GWmodel` 2.4-1, `plm` 2.6-7, `SDPDmod` 0.0.9 |
 | Python 3.13 | `spreg` 1.9.2, `libpysal` 4.15.1, `mgwr` 2.2.1 (`requirements.txt`) |
 
 Data: Columbus (`N = 49`), Portuguese municipalities (278) and parishes
 (2,882) and a municipal panel (278 by 5 years, 2015–2019) from
 `notebooks/data`, whose provenance files carry the credits; simulated flows
-(40 origins, 35 destinations) for gravity; and two simulated rook lattices for
+(40 origins, 35 destinations) for gravity; a simulated cross-section (400) with
+an endogenous regressor for GS2SLS and a simulated panel (225 by 9) for the
+dynamic models; and two simulated rook lattices for
 timing only.
 
 ## Accuracy
 
-182 of 196 rules hold (`compare_output.md` has every row). Largest
+214 of 232 rules hold (`compare_output.md` has every row). Largest
 discrepancy over the datasets, estimates in units of the other tool's
 standard error:
 
@@ -37,6 +39,9 @@ standard error:
 | their standard errors against R | 8.2e-8 |
 | Gravity, PPML and NB2, three sets of fixed effects, estimates | 2.5e-7 |
 | their standard errors | 6.0e-8 |
+| GS2SLS with SAR errors, our definition from `spreg`'s parts: estimates, standard errors, J | 1.7e-6 |
+| Difference and system GMM: estimates, all standard errors, J, AR(1), AR(2) | 1.8e-14 |
+| Dynamic spatial QML, our definition written out: estimates and standard errors | 6.3e-7 |
 
 For panels with unit effects R is `spatialreg` on the data after Lee & Yu's
 transformation. With time effects too, the transformed weights are dense and
@@ -44,9 +49,19 @@ transformation. With time effects too, the transformed weights are dense and
 a second implementation, but not another package's. For gravity R is `glm`
 with a dummy per unit and `MASS` for the negative binomial.
 
+The last three rows need the same care. For GS2SLS, `spreg` and `sphet`
+instrument the filtered model with the unfiltered instruments, ours with the
+filtered ones, so their own estimates are only near ours (within 0.29 standard
+errors). The tight comparison puts our definition together from `spreg`'s 2SLS,
+moments and covariance. For difference GMM, `plm::pgmm` is the
+same estimator. For system GMM it uses other instruments, so its variance and
+test functions run on our moments. For the dynamic spatial panel the tight
+comparison is a second implementation, in dense matrices in the R script;
+`SDPDmod` is the package, and differs as described below.
+
 ### What fails, and why
 
-The 14 failures have established causes, none a fault here:
+The 18 failures have established causes, none a fault here:
 
 - **`sphet`, 6 rows.** `sphet::spreg(model = "error", het = TRUE)` instruments
   the filtered `X` with the unfiltered `X` in its second step, so it is
@@ -61,7 +76,21 @@ The 14 failures have established causes, none a fault here:
   trace terms, ours the `T − 1` that the unit effects leave; with `T` ours
   gives its number.
 
+- **`SDPDmod`, 4 rows.** It searches `ρ` on a grid of 0.001 and here stops
+  about 0.006 from the maximum of the likelihood (0.532 against 0.52639 with
+  unit effects; a finer grid gives 0.5254). Its bias correction sums the series to infinity where ours stops at `T`, as
+  the finite sample does. Its raw estimates with that infinite sum give its
+  corrected ones to six decimals.
+
 ### What the comparison found
+
+Adding the dynamic models found two faults, both predicted from reading the
+sources and written in `rules.jl` before the run. The bias correction of the dynamic
+spatial panel had a wrong term for `ρ`, and with period effects a second
+one (finding 47). The Arellano–Bond tests used the wrong variance in one term,
+1–7% of the statistic (finding 46). GS2SLS agreed. On the first run two
+GS2SLS rows failed because the Python script left out a division
+that is in our moments; the script was corrected, not the rule.
 
 Adding gravity found the negative binomial's standard errors 220 to 390 times
 too large, now fixed (finding 45). Before that, the first run
@@ -106,7 +135,7 @@ Read them with these in mind:
 - GWR is bisquare with 100 neighbours. A Gaussian kernel uses every
   observation and costs more in every tool.
 
-Not compared: dynamic panels, GS2SLS, discrete choice, MGWR and Stata.
+Not compared: discrete choice, MGWR and Stata.
 
 ## Running it
 
@@ -116,7 +145,7 @@ here, about 160 MB, both gitignored.
 
 ```bash
 cd benchmark/crosslang && mkdir -p .rlib
-Rscript -e 'install.packages(c("spatialreg","spdep","sphet","GWmodel"), lib=".rlib", repos="https://cloud.r-project.org")'
+Rscript -e 'install.packages(c("spatialreg","spdep","sphet","GWmodel","plm","SDPDmod"), lib=".rlib", repos="https://cloud.r-project.org")'
 uv venv --python 3.13 .venv && uv pip install --python .venv/Scripts/python.exe -r requirements.txt
 
 julia --project=.. make_inputs.jl
@@ -129,6 +158,9 @@ done
 julia --project=.. -t 1 run_julia_panel_gravity.jl
 Rscript run_r_panel_gravity.R
 .venv/Scripts/python.exe run_python_panel.py
+julia --project=.. -t 1 run_julia_iv_dynamic.jl
+Rscript run_r_iv_dynamic.R
+.venv/Scripts/python.exe run_python_iv.py
 for c in lattice900 parishes lattice6400; do       # one at a time
   julia --project=.. -t 1 run_julia.jl timing $c
   Rscript run_r.R timing $c
