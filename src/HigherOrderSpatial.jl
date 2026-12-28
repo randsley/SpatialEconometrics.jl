@@ -183,6 +183,11 @@ Fit the SAC (Spatial Autoregressive Combined) model via concentrated ML:
 Also known as SARAR when W₁ = W₂.
 Kelejian & Prucha (1998).
 
+With `method = ChebyshevApprox()` (the default) the search runs on the
+approximate log-determinants and is then refined on the exact ones, so the
+estimates and the log-likelihood reported are the exact ones, as in
+[`fit_spatial`](@ref) (AUDIT finding 44).
+
 !!! note "Identification"
     The design has to have full column rank. `X` goes in without an
     intercept, since one is added, and no covariate may be a linear
@@ -234,8 +239,7 @@ function fit_sac(
 
     const_term = -T(0.5) * N * (log(T(2π)) + one(T))
 
-    function concentrated_ll(params)
-        ρ, λ = params
+    function concentrated_ll(ρ, λ, logdet_lag, logdet_err)
         y_f = y .- ρ .* W1y .- λ .* W2y .+ (ρ * λ) .* W2W1y
         X_f = X_aug .- λ .* W2X
         β_f = X_f \ y_f
@@ -249,28 +253,46 @@ function fit_sac(
     ρ_grid = range(rho_bounds[1] * T(0.8), rho_bounds[2] * T(0.8), length=n_grid)
     λ_grid = range(lambda_bounds[1] * T(0.8), lambda_bounds[2] * T(0.8), length=n_grid)
     for ρ_try in ρ_grid, λ_try in λ_grid
-        ll_try = concentrated_ll((ρ_try, λ_try))
+        ll_try = concentrated_ll(ρ_try, λ_try, logdet_lag, logdet_err)
         if ll_try > best_ll
             best_ll = ll_try; best_ρ = ρ_try; best_λ = λ_try
         end
     end
 
-    step = T(0.01)
-    for _ in 1:100
-        improved = false
-        for dρ in (-step, zero(T), step), dλ in (-step, zero(T), step)
-            (dρ == 0 && dλ == 0) && continue
-            ρ_try = clamp(best_ρ + dρ, rho_bounds[1], rho_bounds[2])
-            λ_try = clamp(best_λ + dλ, lambda_bounds[1], lambda_bounds[2])
-            ll_try = concentrated_ll((ρ_try, λ_try))
-            if ll_try > best_ll + T(1e-10)
-                best_ll = ll_try; best_ρ = ρ_try; best_λ = λ_try; improved = true
+    # Pattern search from (ρ, λ): try the eight neighbours, halve the step
+    # when none is better.
+    function refine(ρ, λ, ld_lag, ld_err)
+        ll = concentrated_ll(ρ, λ, ld_lag, ld_err)
+        step = T(0.01)
+        for _ in 1:200
+            improved = false
+            for dρ in (-step, zero(T), step), dλ in (-step, zero(T), step)
+                (dρ == 0 && dλ == 0) && continue
+                ρ_try = clamp(ρ + dρ, rho_bounds[1], rho_bounds[2])
+                λ_try = clamp(λ + dλ, lambda_bounds[1], lambda_bounds[2])
+                ll_try = concentrated_ll(ρ_try, λ_try, ld_lag, ld_err)
+                if ll_try > ll + T(1e-10)
+                    ll = ll_try; ρ = ρ_try; λ = λ_try; improved = true
+                end
             end
+            improved || (step > T(1e-6) ? (step *= T(0.5)) : break)
         end
-        improved || (step > T(1e-6) ? (step *= T(0.5)) : break)
+        return ρ, λ, ll
     end
 
-    ρ_hat = best_ρ; λ_hat = best_λ
+    ρ_hat, λ_hat, max_ll = refine(best_ρ, best_λ, logdet_lag, logdet_err)
+    if method isa ChebyshevApprox
+        # Chebyshev locates the peak; the exact log-determinants place it, as
+        # in `fit_spatial` (AUDIT 33c, 44). Each is a function of one
+        # parameter, and the search returns to the same values, so they are
+        # kept: one LU per distinct value.
+        I_pol = sparse(one(T) * I, N, N)
+        exact(W) = (seen = Dict{T, T}();
+                    r -> get!(() -> first(logabsdet(lu(I_pol - r * W))), seen, r))
+        ex_lag = exact(W_lag)
+        ex_err = W_error === W_lag ? ex_lag : exact(W_error)
+        ρ_hat, λ_hat, max_ll = refine(ρ_hat, λ_hat, ex_lag, ex_err)
+    end
     SpatialUtils._warn_at_bound(ρ_hat, rho_bounds; caller = "fit_sac")
     SpatialUtils._warn_at_bound(λ_hat, lambda_bounds; name = "lambda_bounds", caller = "fit_sac")
     y_f = y .- ρ_hat .* W1y .- λ_hat .* W2y .+ (ρ_hat * λ_hat) .* W2W1y
@@ -278,7 +300,6 @@ function fit_sac(
     β_hat = X_f \ y_f
     res = y_f .- X_f * β_hat
     σ2_hat = dot(res, res) / N
-    max_ll = concentrated_ll((ρ_hat, λ_hat))
 
     V_full = _sac_asymptotic_vcov(X_f, β_hat, W_lag, W_error, ρ_hat, λ_hat,
                                   σ2_hat, N; max_exact_n=max_exact_n,

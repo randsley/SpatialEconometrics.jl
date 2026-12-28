@@ -5089,7 +5089,8 @@ bias.
   `fit_spatial`, `fit_spatial_panel`, `fit_dynamic_spatial_panel`, both
   `fit_spatial_error` methods, `fit_sdem`, `fit_spatial_regime`, and the
   internal profiles of `fit_partially_linear_sar` and `fit_tv_coef_sar`.
-  `fit_sac`, a two-parameter grid and pattern search, is not polished.
+  `fit_sac`, a two-parameter grid and pattern search, is not polished
+  (it is since 2026-12-28: finding 44).
   Measured over 30 draws per cell, the default fit now equals the `ExactLU`
   fit to at most 5.5e-8 (queen at `ρ = −0.9` and `−1.2`, a 30×30 rook at
   `0.5` and `0.9`). On the queen at `ρ = −1.2` the default fit now lands on
@@ -6178,3 +6179,60 @@ companion book, and in the sibling repositories.
 - **A second statement, in the manual and the skill.** The manual said only
   "a rejection favours the first" and the skill called the test "FE against
   RE", which the package does not have. Both now say to read `df` first.
+
+## Found by the cross-language benchmarks: GWR's kernel and variance, SAC's likelihood
+
+`benchmark/crosslang` (2026-12-28) fits the same files here, in R
+(`spatialreg` 1.4-3, `spdep` 1.4-3, `sphet` 2.1-1, `GWmodel` 2.4-1) and in
+Python (`spreg` 1.9.2, `mgwr` 2.2.1), against tolerances fixed before the
+first run (`rules.jl`). SAR, SDM, SEM, SDEM, SLX, Moran's I and the LM tests
+agreed. Three things here did not.
+
+### 42. The Gaussian and exponential GWR kernels were cut at the bandwidth — FIXED
+
+`_local_support!` took its observations from an `inrange` query of radius
+`h` whatever the kernel. That is right for the bisquare, which is zero
+beyond `h`. The other two are not (a Gaussian weight is 0.61 at `h`), and
+their docstrings said so: "never reach zero, so every observation
+contributes". On Columbus with `h = 10` the cut dropped 47% of the pairs;
+`tr(S)` was 8.44 instead of 5.17 and the largest coefficient change was
+44.5. An untruncated fit written out by hand equals GWmodel to 8e-13, and a
+truncated one equalled ours to 7e-13. Every bandwidth search and every
+`fit_mgwr` with either kernel used the same support.
+
+The cut was known and mis-filed: a comment in testset 32 called it "the
+estimator's own existing choice", and testset 33 checked the compact path
+against `_get_weights`, which has the same cut. Now `_has_cutoff(kernel)`
+decides, `false` unless a kernel declares one. The default kernel is the
+bisquare, whose estimates do not change. **Testset 33g** pins coefficients
+recorded from GWmodel.
+
+### 43. GWR's local standard errors used the wrong variance — FIXED
+
+`se_local` was `σ²(X'WX)⁻¹`, the variance of weighted least squares when the
+weights are inverse error variances. Kernel weights are not. The local
+estimator is `Cy`, `C = (X'WX)⁻¹X'W`, with variance `σ²CC'`, which is what
+mgwr and GWmodel report. On Columbus (bisquare, `k = 30`) ours were 8–82%
+too large, median 30%, so local significance was understated. The
+approximate `se_local` of `fit_mgwr` (`inference = false`, `:stochastic`, or
+`N > max_inference_n`) had the one-column form of the same error; its exact
+path did not. Testset 33f asserted the wrong formula. Now equal to mgwr's to
+7e-15; GWmodel's differ by one constant factor because its `σ²` has another
+denominator.
+
+### 44. `fit_sac`'s default fit stopped at the Chebyshev optimum — FIXED
+
+Left open by finding 33c. On the 278 Portuguese municipalities
+(`ρ̂ = −0.49`, `λ̂ = 0.79`) the default fit reported a log-likelihood of
+−1028.4362 where the exact value at its own estimates is −1028.4719, and
+missed the maximum by 0.018 standard errors in `λ`. The pattern search now
+runs again on the exact log-determinants from the Chebyshev optimum, one
+sparse LU per distinct parameter value. The default then equals
+`spatialreg::sacsarlm` to 7e-11 in log-likelihood (**testset 15**).
+
+Two differences are not faults here. `sphet::spreg(model = "error")`
+instruments the filtered `X` with the unfiltered `X` in its second step, a
+different estimator; `spreg`'s `GM_Error_Het` runs our algorithm and agrees.
+And `spreg`'s `method = "ord"` builds the information matrix from the
+symmetrised `W`, so its standard error for `ρ` or `λ` is 2–3% off its own
+`"full"` and `"LU"` values, which agree with ours and with R's.

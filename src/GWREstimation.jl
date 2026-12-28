@@ -122,6 +122,17 @@ end
     return exp(-d / h)
 end
 
+"""
+    _has_cutoff(kernel)
+
+Whether `kernel` is exactly zero beyond the bandwidth, so that a local fit
+may skip the observations outside it. `false` unless a kernel says so: for
+one that does have a cut-off that is only slower, while a wrong `true`
+changes the estimates.
+"""
+_has_cutoff(::KernelFunction) = false
+_has_cutoff(::BisquareKernel) = true
+
 # ─── GWR result type ─────────────────────────────────────────────────
 
 """
@@ -307,6 +318,12 @@ _local_bandwidth(tree::KDTree, coords::AbstractMatrix{T}, i::Int,
 
 The kernel's support at observation `i`, written into caller-owned buffers.
 
+The support is the `inrange` ball of radius `h_i` only for a kernel that is
+zero outside it ([`_has_cutoff`](@ref)). The Gaussian and exponential
+kernels never reach zero, so theirs is every observation. Until 2026-12-28
+the ball was used for them too, which silently cut them at the bandwidth
+(AUDIT finding 42).
+
 Returns `(n, h_i, w_self)`: `idx[1:n]` are the neighbour indices in
 **ascending order** and `wv[1:n]` their kernel weights, `h_i` is the
 bandwidth in distance units, and `w_self` is the weight `i` gives itself.
@@ -341,8 +358,13 @@ function _local_support!(sc, tree::KDTree, coords::AbstractMatrix{T}, i::Int,
     idx = sc.idx
     wv = sc.wv
     h_i = _local_bandwidth(tree, coords, i, bw, sc)
-    empty!(idx)
-    inrange!(idx, tree, @view(coords[i, :]), h_i, true)
+    if _has_cutoff(kernel)
+        empty!(idx)
+        inrange!(idx, tree, @view(coords[i, :]), h_i, true)
+    else
+        resize!(idx, size(coords, 1))
+        idx .= 1:size(coords, 1)
+    end
     n = length(idx)
     length(wv) < n && resize!(wv, n)
     @inbounds for t in 1:n
@@ -742,12 +764,23 @@ function fit_gwr(
             n, _, _ = _local_support!(sc, tree, coords_mat, i, bw, kernel)
             Xc, _ = _fill_local!(sc, X_aug, yv, sc.idx, sc.wv, n)
 
-            # Xc'Xc is X'W_i X. The rows outside the support contributed
-            # exactly zero to that product. Dropping them changes the matrix
-            # not at all, beyond the order of the summation.
+            # The local estimator is C y with C = (X'W_i X)⁻¹X'W_i, so its
+            # variance is σ² CC' (Fotheringham, Brunsdon & Charlton 2002).
+            # That is not σ²(X'W_i X)⁻¹, reported here until 2026-12-28: the
+            # kernel weights are not inverse error variances, and the two
+            # agree only when every weight is 0 or 1 (AUDIT finding 43).
+            # Xc = √W_i X, so row t of C' is √w_t (X'W_i X)⁻¹ Xc[t, :].
             XwXw_inv = inv(Symmetric(Xc' * Xc))
             @inbounds for k in 1:K
-                se_local[i, k] = sqrt(max(zero(T), sigma2 * XwXw_inv[k, k]))
+                cc = zero(T)
+                for t in 1:n
+                    c = zero(T)
+                    for l in 1:K
+                        c += XwXw_inv[k, l] * Xc[t, l]
+                    end
+                    cc += sc.wv[t] * c * c
+                end
+                se_local[i, k] = sqrt(sigma2 * cc)
             end
 
             tss_i = zero(T)
@@ -807,17 +840,17 @@ function _mgwr_se_approx(X_aug::Matrix{T}, coords::Matrix{T}, tree::KDTree,
             idx = sc.idx
             wv = sc.wv
             for i in rows
-                n, _, w_self = _local_support!(sc, tree, coords, i, bw_k, kernel)
-                # Written as the square of `x * sqrt(w)`, not as
-                # `x^2 * w`. The two are the same quantity, but not the
-                # same rounding, and the dense form this replaced took the
-                # first.
+                n, _, _ = _local_support!(sc, tree, coords, i, bw_k, kernel)
+                # The estimator is Σ w x r / Σ w x², so its variance is
+                # σ² Σ w²x² / (Σ w x²)², as in `fit_gwr` (AUDIT finding 43).
                 denom = zero(T)
+                num = zero(T)
                 @inbounds for t in 1:n
-                    v = xk[idx[t]] * sqrt(wv[t])
-                    denom += v * v
+                    v = wv[t] * xk[idx[t]]
+                    denom += v * xk[idx[t]]
+                    num += v * v
                 end
-                se[i, k] = denom > T(1e-12) ? sqrt(sigma2 * w_self / denom) : zero(T)
+                se[i, k] = denom > T(1e-12) ? sqrt(sigma2 * num) / denom : zero(T)
             end
         end
     end

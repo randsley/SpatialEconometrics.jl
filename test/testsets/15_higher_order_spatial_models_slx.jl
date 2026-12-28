@@ -35,6 +35,27 @@
     @test isfinite(loglikelihood(m_sdem))
     @test isapprox(m_sdem.lambda, λ_sdem; atol=0.20)
 
+    # The default fit is refined on the exact log-determinants, so it is the
+    # ExactLU fit, and its log-likelihood is the exact one (AUDIT 44). On the
+    # 278 Portuguese municipalities the Chebyshev optimum was 0.036 too high
+    # in log-likelihood. Reference: spatialreg 1.4-3's `sacsarlm`, recorded
+    # 2026-12-28 by benchmark/crosslang.
+    let data = joinpath(@__DIR__, "..", "..", "notebooks", "data")
+        Wm, ids = read_gal(joinpath(data, "portugal_municipalities_queen.gal"))
+        lines = readlines(joinpath(data, "portugal_municipalities.csv"))
+        head = split(strip(lines[1]), ',')
+        rows = Dict(r[1] => r for r in split.(strip.(lines[2:end]), ','))
+        col(c) = [parse(Float64, rows[id][findfirst(==(c), head)]) for id in ids]
+        ym = col("purchasing_power"); Xm = hcat(log.(col("density")), col("ageing_ratio"))
+        d = fit_sac(Wm, Wm, Xm, ym)
+        e = fit_sac(Wm, Wm, Xm, ym; method = ExactLU())
+        @test loglikelihood(d) ≈ -1028.4717170414926 atol = 1e-7
+        @test loglikelihood(d) ≈ loglikelihood(e) atol = 1e-8
+        @test d.rho ≈ -0.48973866068521732 atol = 1e-5
+        @test d.lambda ≈ 0.79155147128321635 atol = 1e-5
+        @test coef(d) ≈ coef(e) rtol = 1e-5
+    end
+
     # StatsAPI interface completeness
     for m in (m_slx, m_sac, m_sdem)
         @test length(stderror(m)) == length(coef(m))

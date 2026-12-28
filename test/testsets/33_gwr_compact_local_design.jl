@@ -101,8 +101,12 @@
     @testset "33c. the bandwidth search still picks the same k" begin
         # The one discrete risk: `_select_bandwidth_aicc` compares AICc
         # with `<`, so a near-tie could flip the chosen bandwidth. The
-        # margin to the runner-up is ~0.04 AICc units, about 1e11 eps,
-        # which no roundoff can cross -- this pins that it does not.
+        # margin to the runner-up is 0.37 AICc units or more, which no
+        # roundoff can cross -- this pins that it does not. Bisquare,
+        # because only a kernel with a cut-off has a compact path. (Above 48
+        # candidates the search is coarse-then-local and need not reach the
+        # grid minimum: a Gaussian on the 8 x 8 grid gives k = 61 where 63
+        # is best, 0.005 AICc units worse.)
         for side in (8, 11)
             N = side^2
             coords = grid(side)
@@ -117,13 +121,13 @@
             tree = GW._build_tree(coords)
 
             bw = GW._select_bandwidth_aicc(Xa, y, coords, tree,
-                                           GaussianKernel(), AdaptiveBandwidth)
+                                           BisquareKernel(), AdaptiveBandwidth)
             # Rebuild the AICc curve from the dense arithmetic and check
             # the argmin agrees exactly, not approximately.
             kmin = clamp(max(4, 3 + 2), 1, N - 1)
             kmax = clamp(min(N - 1, 500), kmin, N - 1)
             aiccs = [GW._gwr_fit_at_bandwidth(Xa, y, coords, tree,
-                         AdaptiveBandwidth(k), GaussianKernel())[8]
+                         AdaptiveBandwidth(k), BisquareKernel())[8]
                      for k in kmin:kmax]
             best = (kmin:kmax)[argmin(aiccs)]
             @test bw.k == best
@@ -215,7 +219,7 @@
         @test all(isfinite, m.local_R2)
         @test 0 < m.hat_trace < N
 
-        # se_local against the dense form it replaced.
+        # se_local against σ² diag(CC'), C = (X'WX)⁻¹X'W, from a dense W.
         tree = GW._build_tree(coords)
         Xa = hcat(ones(N), X)
         for i in (1, 50, N)
@@ -223,8 +227,8 @@
             Xw = Diagonal(sqrt.(w)) * Xa
             inv_k = inv(Symmetric(Xw' * Xw))
             for k in 1:3
-                @test m.se_local[i, k] ≈
-                      sqrt(max(0.0, m.sigma2 * inv_k[k, k])) rtol = 1e-9
+                c = inv_k[k:k, :] * Xa' * Diagonal(w)
+                @test m.se_local[i, k] ≈ sqrt(m.sigma2 * sum(abs2, c)) rtol = 1e-9
             end
             # and local R², which sums over the support
             tss = dot(w, (y .- mean(y)) .^ 2)
@@ -238,15 +242,49 @@
         @test all(isfinite, mm.se_local)
         @test length(mm.bandwidths) == 3
 
-        # `_mgwr_se_approx` replaced two byte-identical blocks; check it
-        # against the formula those blocks computed.
+        # `_mgwr_se_approx`: the same variance for a one-column regression.
         for i in (1, 37), k in (1, 3)
             bw_k = AdaptiveBandwidth(round(Int, mm.bandwidths[k]))
             w = GW._get_weights(tree, coords, i, bw_k, BisquareKernel())
             xw = Xa[:, k] .* sqrt.(w)
             denom = dot(xw, xw)
-            want = denom > 1e-12 ? sqrt(mm.sigma2 * w[i] / denom) : 0.0
+            want = denom > 1e-12 ? sqrt(mm.sigma2) * norm(w .* Xa[:, k]) / denom : 0.0
             @test mm.se_local[i, k] ≈ want rtol = 1e-9
         end
+    end
+
+    @testset "33g. against GWmodel and mgwr on Columbus" begin
+        # Everything above compares this package with itself, which is how a
+        # Gaussian kernel cut at the bandwidth and a wrong variance both
+        # passed (AUDIT 42, 43). These values were recorded on 2026-12-28 by
+        # benchmark/crosslang: coefficients from R's GWmodel 2.4-1, standard
+        # errors, tr(S) and sigma2 from Python's mgwr 2.2.1.
+        # CRIME ~ INC + HOVAL, 49 districts.
+        lines = readlines(joinpath(@__DIR__, "..", "..", "notebooks", "data", "columbus.csv"))
+        names = split(strip(lines[1]), ',')
+        rows = [parse.(Float64, split(strip(l), ',')) for l in lines[2:end] if !isempty(strip(l))]
+        col(c) = [r[findfirst(==(c), names)] for r in rows]
+        yc = col("CRIME"); Xc = hcat(col("INC"), col("HOVAL")); cc = hcat(col("X"), col("Y"))
+        at = [1, 25, 49]
+
+        g = fit_gwr(Xc, yc, cc; bandwidth = FixedBandwidth(10.0), kernel = GaussianKernel())
+        @test g.coef_local[at, :] ≈ [68.918995675839696 -1.2957661933915352 -0.37040379581896765
+                                     70.245932194936671 -1.5875351517225873 -0.28803767855737483
+                                     69.121755230006883 -1.7795452264868192 -0.18481080358552315] rtol = 1e-10
+        @test g.se_local[at, :] ≈ [5.137655535348159 0.3855771928792793 0.10962922194969751
+                                   4.623571625445208 0.32823646652789534 0.10223462946444155
+                                   4.813646242028183 0.3452505924202309 0.10796507907529894] rtol = 1e-10
+        @test g.hat_trace ≈ 5.173657342236774 rtol = 1e-10
+        @test g.sigma2 ≈ 120.92768779095648 rtol = 1e-10
+
+        # k = 30 here is a bandwidth of 31 there, which counts the unit
+        # itself; mgwr widens an adaptive bandwidth by a factor 1 + 1e-7.
+        b = fit_gwr(Xc, yc, cc; bandwidth = AdaptiveBandwidth(30))
+        @test b.coef_local[at, :] ≈ [66.910030582768115 -0.96102064830114298 -0.45550496728115286
+                                     69.737404751036692 -1.2652607871533021 -0.19947414639853456
+                                     66.728626892930393 -2.3898676160388987 0.15688465315633593] rtol = 1e-10
+        @test b.se_local[at, :] ≈ [7.003048050220905 0.5773604295158952 0.12528000241083626
+                                   7.984059954875652 0.8776719201552284 0.21425607180880404
+                                   5.681573669368532 0.713696085136709 0.29279282144466273] rtol = 1e-5
     end
 end

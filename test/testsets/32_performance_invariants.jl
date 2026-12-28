@@ -153,15 +153,12 @@
         # Row 7 of coef_local, rebuilt serially from the definition.
         i = 7
         Xa = hcat(ones(N), X)
-        # Note the truncation: `_get_weights` evaluates the kernel only
-        # at the points `inrange` returns, so a Gaussian kernel is cut
-        # off hard at one bandwidth rather than decaying over all N. The
-        # reference has to do the same or it is weighting a different
-        # neighbourhood. That cut-off is the estimator's own existing
-        # choice, not something this pass introduced.
+        # Every observation counts: a Gaussian kernel never reaches zero.
+        # This reference used to cut it at one bandwidth, to match an
+        # estimator that did so against its own docstring (AUDIT 42).
         dist = [sqrt(sum((coords[i, :] .- coords[j, :]) .^ 2)) for j in 1:N]
-        w = [d <= 4.0 ? exp(-0.5 * (d / 4.0)^2) : 0.0 for d in dist]
-        @test count(!iszero, w) < N
+        w = [exp(-0.5 * (d / 4.0)^2) for d in dist]
+        @test all(>(0.0), w)
         Wh = Diagonal(sqrt.(w))
         beta = qr(Wh * Xa) \ (Wh * y)
         @test m.coef_local[i, :] ≈ beta rtol = 1e-10
