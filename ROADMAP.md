@@ -1,7 +1,14 @@
 # SpatialEconometrics.jl — Development Roadmap
 
-> **Current version:** 0.9.1, tagged `v0.9.1` on 2026-12-02. It changes no
-> source: it adds to `v0.9.0` notebooks 18–19 and 21–25 (reruns of Furková
+> **Current version:** 0.9.2, tagged `v0.9.2` on 2026-12-28. It corrects
+> GWR: the Gaussian and exponential kernels are no longer cut at the
+> bandwidth (AUDIT 42), and local standard errors use the right variance
+> (AUDIT 43), so results that used either change. `fit_sac` is refined on the
+> exact log-determinants (AUDIT 44). It adds `root_rho`'s smoother pilot with a
+> reference basis, the cross-language benchmarks against R and PySAL that
+> found the three faults, and moves every notebook's `REV` pin to `v0.9.2`.
+>
+> `v0.9.1` (tagged 2026-12-02) changed no source: it added to `v0.9.0` notebooks 18–19 and 21–25 (reruns of Furková
 > 2020, Szysz & Torój 2023 and Zelinsky 2014 on open data, and the
 > Portuguese municipal poverty panel over 2015–2021 and 2015–2024, static and
 > dynamic), their data in `notebooks/data`, and every notebook's `REV` pin
@@ -19,7 +26,7 @@
 >
 > 33 submodules, 4,586 test assertions in 71 top-level testsets with both
 > package extensions installed and 4,551 (plus 2 broken markers) without
-> them, measured on `master` on 2026-12-28 on Julia 1.13.5, and without them on 1.10.14.
+> them, measured on 2026-12-28 on Julia 1.13.5, and without them on 1.10.14.
 > 34 examples, 31 notebooks, 2 package extensions, CI/CD and
 > 68 Documenter.jl pages. **Phases 4, 5, 6, 6B, 6C and 7A are complete.** Item #10 (Performance) closed on 2026-10-30 with its scope
 > reduced on measured grounds and may be revisited. Phase 6C, the GWR
@@ -1826,7 +1833,7 @@ crossed the rule: it is not a projection any more but a tagged release
 | **master** (+ the smoother's units-free positive-definiteness check, AUDIT 38) | 33 | 4,488 ¶¹⁸ | 30,514 |
 | **v0.9.0** (tagged 2026-12-01; + `minmax_standardize` corrected, AUDIT 40–41, notebooks 14–17) | 33 | 4,495 ¶¹⁹ | 30,593 |
 | **v0.9.1** (tagged 2026-12-02; notebooks 18–19 and 21–25, no source change) | 33 | 4,495 ¶²⁰ | 30,593 |
-| **master** (+ the smoother pilot with a reference basis; GWR kernels and local SEs, `fit_sac` polish, AUDIT 42–44) | 33 | 4,586 ¶²¹ | 30,657 |
+| **v0.9.2** (tagged 2026-12-28; + the smoother pilot with a reference basis; GWR kernels and local SEs, `fit_sac` polish, AUDIT 42–44) | 33 | 4,586 ¶²¹ | 30,657 |
 | — | | | |
 | **v1.0.0** (Phases 6C–8) | 29–31 | ~4,100 | ~26,500 |
 
@@ -2043,12 +2050,12 @@ with both extensions, and 4,460 plus 2 broken on 1.10.14 without them, the
 same as ¶¹⁹. `src/`, `test/` and `ext/` are byte-identical to `v0.9.0`, so
 the counts are a re-run, not a change.
 
-¶²¹ Measured locally on 2026-12-28: 4,586 passed on Julia 1.13.5 with both
+¶²¹ Measured locally on 2026-12-28 for `v0.9.2`: 4,586 passed on Julia 1.13.5 with both
 extensions, and 4,551 plus 2 broken on 1.10.14 without them. The suite ran in
 four shards; testset 33 was then corrected (33c) and rerun on both versions.
 
-Measured on `v0.9.1`: 33 submodules plus the umbrella across 30,593 lines of
-`src/`, 12,498 lines of tests, 5,496 lines of examples across 34 scripts,
+Measured on `v0.9.2`: 33 submodules plus the umbrella across 30,657 lines of
+`src/`, 12,673 lines of tests, 5,496 lines of examples across 34 scripts,
 398 lines of package extensions, 68 documentation pages and 31 notebooks
 (24 Jupyter, 7 Pluto).
 
