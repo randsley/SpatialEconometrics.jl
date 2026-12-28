@@ -24,8 +24,8 @@
 > design, choosing `W`, beyond the linear SAR), with the 2018–2023 parish
 > panel and the EU NUTS 3 regions in `notebooks/data`. No tag is registered.
 >
-> 33 submodules, 4,586 test assertions in 71 top-level testsets with both
-> package extensions installed and 4,551 (plus 2 broken markers) without
+> 33 submodules, 4,611 test assertions in 71 top-level testsets with both
+> package extensions installed and 4,576 (plus 2 broken markers) without
 > them, measured on 2026-12-28 on Julia 1.13.5, and without them on 1.10.14.
 > 34 examples, 31 notebooks, 2 package extensions, CI/CD and
 > 68 Documenter.jl pages. **Phases 4, 5, 6, 6B, 6C and 7A are complete.** Item #10 (Performance) closed on 2026-10-30 with its scope
@@ -40,7 +40,7 @@
 > published method belongs; #13 remains (pass 2 on hold since 2026-11-18; a research item on a projection-corrected closed-form `ρ` was opened the same day and built as `root_rho` on 2026-11-20), and #16 (spatial log-GARCH) was
 > built on 2026-11-16. Tier 3 is otherwise untouched,
 > and the correctness audit in `docs/AUDIT.md` is closed — findings 1–25,
-> with 29–32 added afterwards from the benchmark suite and Phase 6C, and 33–44 since.
+> with 29–32 added afterwards from the benchmark suite and Phase 6C, and 33–45 since.
 >
 > Items #15 and #16, and every block marked **Planned additions**, were added
 > after that audit closed. They are the extend half of clean → fix → extend.
@@ -824,7 +824,7 @@ precompute nor the per-evaluation cost matters. 71–92% of a fit is
 |---|---|
 | `row_standardize!` was O(N · nnz), not O(nnz) — 1,677× at `N = 8100`, output bit-identical | ✅ Fixed, testset 32, finding 29 |
 | `spatial_trace_powers` is 71–92% of `fit_spatial` | ✅ Fixed, testset 32b — 3.4–12.2× on the probe branch, 1.8–2.7× on `fit_spatial` at `N ≥ 3600` |
-| `max_exact_n = 1000` picks the dense `eigvals` branch, now **51×** slower than probes at `N = 900` (0.3 s against 6.0 ms) and O(N³)/O(N²)-memory above it | ✅ Decided — default kept, exactness preferred; the 51× is documented in the docstring |
+| `max_exact_n = 1000` picks the dense `eigvals` branch, **51×** slower than probes at `N = 900` (0.3 s against 6.0 ms) and O(N³)/O(N²)-memory above it | ✅ Decided — default kept, exactness preferred. Since 2026-12-28 a `W` similar to a symmetric matrix takes the symmetric eigenproblem, about 5× faster (0.04 s), after every entry is checked; testset 13d |
 | ~~The default `ChebyshevApprox(n_probes = 0)` densifies: 461 MiB at `N = 8100, q = 12`~~ — **461 MiB was cumulative allocation; peak fill is 18.9 MiB.** The `Θ(N²)` ceiling is real but arrives later (90 MiB at knn `k = 24, N = 3600`) | ✅ Bounded by `max_fill_bytes`, 128 MiB default, blocked fallback, finding 31 |
 | No `Threads` call anywhere in `src/` — GWR's local regressions are embarrassingly parallel; the probe loop is now threaded but is bandwidth-bound, so it gained 4% at `N = 14400` | ✅ `fit_gwr` threaded: 4.0–6.3× at 16 threads, 1.6–2.0× at one, bit-identical, testset 32c |
 | ~~`log_marginal_likelihood` makes the same `max_exact_n` mistake~~ — the 200 LUs are 97–99% of the call, but the fix is not to drop exactness: the pattern of `I − ρW` is fixed, so the symbolic factorisation is reused | ✅ 1.4–1.5×, all 200 log-determinants bit-identical, testset 32e |
@@ -1776,7 +1776,7 @@ reopened and re-sourced rather than executed from its own summary.
 | Priority | Item | Est. Lines | Rationale |
 |---|---|---|---|
 | 22 | Full documentation & paper (#14) | ~2,000 | JSS paper, tutorials, benchmarks |
-| 23 | ✅ Cross-language benchmarks | ~400 | Built 2026-12-28 in `benchmark/crosslang`: `spatialreg`, `spdep`, `sphet`, `GWmodel`, `spreg` and `mgwr`, accuracy and timing. Found AUDIT 42–44. Stata, panels and gravity are not covered |
+| 23 | ✅ Cross-language benchmarks | ~400 | Built 2026-12-28 in `benchmark/crosslang`: `spatialreg`, `spdep`, `sphet`, `GWmodel`, `spreg` and `mgwr`, accuracy and timing. Found AUDIT 42–45. Static fixed-effects panels and gravity added the same day; Stata, dynamic panels, GS2SLS and MGWR are not covered |
 | | **Phase 8 total** | **~2,400** | |
 
 ### Size: Actuals and Projections
@@ -1834,6 +1834,7 @@ crossed the rule: it is not a projection any more but a tagged release
 | **v0.9.0** (tagged 2026-12-01; + `minmax_standardize` corrected, AUDIT 40–41, notebooks 14–17) | 33 | 4,495 ¶¹⁹ | 30,593 |
 | **v0.9.1** (tagged 2026-12-02; notebooks 18–19 and 21–25, no source change) | 33 | 4,495 ¶²⁰ | 30,593 |
 | **v0.9.2** (tagged 2026-12-28; + the smoother pilot with a reference basis; GWR kernels and local SEs, `fit_sac` polish, AUDIT 42–44) | 33 | 4,586 ¶²¹ | 30,657 |
+| **master** (+ the symmetric eigenvalue route, the precompile workload, NB2 gravity standard errors, AUDIT 45) | 33 | 4,611 ¶²² | 30,733 |
 | — | | | |
 | **v1.0.0** (Phases 6C–8) | 29–31 | ~4,100 | ~26,500 |
 
@@ -2053,6 +2054,9 @@ the counts are a re-run, not a change.
 ¶²¹ Measured locally on 2026-12-28 for `v0.9.2`: 4,586 passed on Julia 1.13.5 with both
 extensions, and 4,551 plus 2 broken on 1.10.14 without them. The suite ran in
 four shards; testset 33 was then corrected (33c) and rerun on both versions.
+
+¶²² Measured locally on 2026-12-28: 4,611 passed on Julia 1.13.5 with both
+extensions, and 4,576 plus 2 broken on 1.10.14 without them, in four shards.
 
 Measured on `v0.9.2`: 33 submodules plus the umbrella across 30,657 lines of
 `src/`, 12,673 lines of tests, 5,496 lines of examples across 34 scripts,

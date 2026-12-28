@@ -8,10 +8,11 @@ BLAS.set_num_threads(1)
 
 d, h = readdlm(joinpath(@__DIR__, "input", case * ".csv"), ','; header = true)
 d = Matrix{Float64}(d)
-y, X, xy = d[:, 1], d[:, 2:end-2], d[:, end-1:end]
-N, K = size(X)
+# const, so that a first call compiles for these types and not for Any.
+const y = d[:, 1]; const X = d[:, 2:end-2]; const xy = d[:, end-1:end]
+const N, K = size(X)
 e, _ = readdlm(joinpath(@__DIR__, "input", case * "_W.csv"), ','; header = true)
-W = sparse(Int.(e[:, 1]), Int.(e[:, 2]), Float64.(e[:, 3]), N, N)
+const W = sparse(Int.(e[:, 1]), Int.(e[:, 2]), Float64.(e[:, 3]), N, N)
 
 mkpath(joinpath(@__DIR__, "results"))
 io = open(joinpath(@__DIR__, "results", "$(mode)_$(case)_julia.csv"), "w")

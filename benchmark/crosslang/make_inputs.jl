@@ -69,3 +69,51 @@ for side in (30, 80)
     xy = hcat(repeat(1.0:side, side), repeat(1.0:side; inner = side))
     write_case("lattice$N", y, X, xy, W)
 end
+
+# A panel: the municipalities, 2015-2019, stacked by period with the units in
+# the order of W. y: people on unemployment benefit, per cent of those aged
+# 15-64; x: people on the minimum income and people aged 15-24, per cent of
+# population. (Income is the natural y, but it is not published for some small
+# municipalities in the early years.)
+q = table("portugal_municipalities_panel_2024.csv")
+g = table("portugal_municipalities_panel_2024_centroids.csv")
+W, _ = read_gal(joinpath(DATA, "portugal_municipalities_panel_2024_queen.gal"); ids = g["dico"])
+N = length(g["dico"]); years = string.(2015:2019)
+at = Dict((d, t) => i for (i, (d, t)) in enumerate(zip(q["dico"], q["period"])))
+keep = [at[(d, t)] for t in years for d in g["dico"]]
+v(name) = num(q[name][keep])
+y = 100 .* v("ub") ./ (v("pop15_24") .+ v("pop25_64"))
+X = 100 .* hcat(v("rsi_n") ./ v("pop"), v("pop15_24") ./ v("pop"))
+all(isfinite, y) && all(isfinite, X) && all(≈(1), sum(W; dims = 2)) || error("panel: bad input")
+f(x) = @sprintf("%.17g", x)
+open(joinpath(OUT, "panel.csv"), "w") do io
+    println(io, "unit,period,y,x1,x2")
+    for i in eachindex(y)
+        println(io, mod1(i, N), ",", years[cld(i, N)], ",", join(f.([y[i], X[i, 1], X[i, 2]]), ","))
+    end
+end
+open(joinpath(OUT, "panel_W.csv"), "w") do io
+    println(io, "i,j,w")
+    for (i, j, w) in sort(collect(zip(findnz(W)...)))
+        println(io, i, ",", j, ",", f(w))
+    end
+end
+println(rpad("panel", 16), "N = ", N, ", T = ", length(years))
+
+# Simulated flows, 40 origins by 35 destinations with a tenth of the pairs
+# missing: NB2 with alpha = 0.5, drawn as a Poisson whose mean carries a
+# Gamma(2, 1/2) factor, the average of two exponentials.
+rng = MersenneTwister(2026)
+poisson(m) = (k = 0; s = randexp(rng); while s < m; k += 1; s += randexp(rng); end; k)
+O, D = 40, 35
+po, pd = 10 .* rand(rng, O, 2), 10 .* rand(rng, D, 2)
+a, b = 0.6 .* randn(rng, O), 0.6 .* randn(rng, D)
+open(joinpath(OUT, "gravity.csv"), "w") do io
+    println(io, "o,d,y,x1,x2")
+    for o in 1:O, d in 1:D
+        rand(rng) < 0.1 && continue
+        x1 = log(hypot(po[o, 1] - pd[d, 1], po[o, 2] - pd[d, 2]) + 0.1); x2 = Float64(rand(rng) < 0.3)
+        mu = exp(3.5 - 0.9 * x1 + 0.4 * x2 + a[o] + b[d]) * (randexp(rng) + randexp(rng)) / 2
+        println(io, o, ",", d, ",", poisson(mu), ",", f(x1), ",", f(x2))
+    end
+end

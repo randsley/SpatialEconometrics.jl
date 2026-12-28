@@ -143,20 +143,73 @@
 | parishes | SEM-GMM | gmm_est | PySAL | 5 | lambda | 5.9e-04 | 1e-02 | ok |
 | parishes | SEM-GMM | gmm_se | PySAL | 5 | const | 8.6e-03 | 1e-02 | ok |
 | parishes | SLX | stat | PySAL | 14 | W_x2 | 5.6e-11 | 1e-08 | ok |
+| panel | PSAR-LY-twoway | est | R | 3 | rho | 7.0e-08 | 1e-03 | ok |
+| panel | PSAR-LY-twoway | loglik | R | 1 | loglik | 1.1e-13 | 1e-04 | ok |
+| panel | PSAR-LY-twoway | s2 | R | 1 | s2 | 3.9e-10 | 1e-04 | ok |
+| panel | PSAR-LY-twoway | se | R | 3 | rho | 2.0e-09 | 1e-03 | ok |
+| panel | PSAR-LY-unit | est | R | 3 | rho | 1.9e-07 | 1e-03 | ok |
+| panel | PSAR-LY-unit | loglik | R | 1 | loglik | 4.5e-13 | 1e-04 | ok |
+| panel | PSAR-LY-unit | s2 | R | 1 | s2 | 2.4e-09 | 1e-04 | ok |
+| panel | PSAR-LY-unit | se | R | 3 | rho | 1.4e-08 | 1e-03 | ok |
+| panel | PSDM-LY-twoway | est | R | 5 | rho | 1.7e-07 | 1e-03 | ok |
+| panel | PSDM-LY-twoway | loglik | R | 1 | loglik | 1.1e-13 | 1e-04 | ok |
+| panel | PSDM-LY-twoway | s2 | R | 1 | s2 | 8.1e-10 | 1e-04 | ok |
+| panel | PSDM-LY-twoway | se | R | 5 | rho | 4.5e-09 | 1e-03 | ok |
+| panel | PSDM-LY-unit | est | R | 5 | rho | 6.6e-08 | 1e-03 | ok |
+| panel | PSDM-LY-unit | loglik | R | 1 | loglik | 4.7e-12 | 1e-04 | ok |
+| panel | PSDM-LY-unit | s2 | R | 1 | s2 | 8.2e-10 | 1e-04 | ok |
+| panel | PSDM-LY-unit | se | R | 5 | rho | 4.4e-09 | 1e-03 | ok |
+| panel | PSEM-LY-twoway | est | R | 3 | lambda | 3.7e-07 | 1e-03 | ok |
+| panel | PSEM-LY-twoway | loglik | R | 1 | loglik | 2.3e-13 | 1e-04 | ok |
+| panel | PSEM-LY-twoway | s2 | R | 1 | s2 | 2.1e-09 | 1e-04 | ok |
+| panel | PSEM-LY-twoway | se | R | 3 | lambda | 1.1e-08 | 1e-03 | ok |
+| panel | PSEM-LY-unit | est | R | 3 | lambda | 1.1e-06 | 1e-03 | ok |
+| panel | PSEM-LY-unit | loglik | R | 1 | loglik | 1.1e-13 | 1e-04 | ok |
+| panel | PSEM-LY-unit | s2 | R | 1 | s2 | 1.3e-08 | 1e-04 | ok |
+| panel | PSEM-LY-unit | se | R | 3 | lambda | 8.2e-08 | 1e-03 | ok |
+| panel | PSAR-direct | est | PySAL | 3 | rho | 9.7e-07 | 1e-03 | ok |
+| panel | PSAR-direct | loglik | PySAL | 1 | loglik | 5.0e+03 | 1e-04 | **FAIL** spreg omits a constant |
+| panel | PSAR-direct | s2 | PySAL | 1 | s2 | 1.1e-08 | 1e-04 | ok |
+| panel | PSAR-direct | se | PySAL | 3 | rho | 1.2e-01 | 1e-03 | **FAIL** T against T - 1 periods in the trace terms |
+| panel | PSDM-direct | est | PySAL | 5 | rho | 8.1e-07 | 1e-03 | ok |
+| panel | PSDM-direct | loglik | PySAL | 1 | loglik | 5.0e+03 | 1e-04 | **FAIL** spreg omits a constant |
+| panel | PSDM-direct | s2 | PySAL | 1 | s2 | 9.1e-09 | 1e-04 | ok |
+| panel | PSDM-direct | se | PySAL | 5 | rho | 1.1e-01 | 1e-03 | **FAIL** T against T - 1 periods in the trace terms |
+| panel | PSEM-direct | est | PySAL | 3 | lambda | 7.3e-08 | 1e-03 | ok |
+| panel | PSEM-direct | s2 | PySAL | 1 | s2 | 8.4e-10 | 1e-04 | ok |
+| panel | PSEM-direct | se | PySAL | 3 | lambda | 5.1e-09 | 1e-03 | ok |
+| gravity | NB-both | glm_est | R | 2 | x1 | 1.4e-07 | 1e-05 | ok |
+| gravity | NB-both | glm_fit | R | 3 | alpha | 7.8e-10 | 1e-05 | ok |
+| gravity | NB-both | glm_se | R | 2 | x1 | 2.1e-08 | 1e-05 | ok |
+| gravity | NB-dest | glm_est | R | 2 | x1 | 2.5e-07 | 1e-05 | ok |
+| gravity | NB-dest | glm_fit | R | 3 | alpha | 4.5e-09 | 1e-05 | ok |
+| gravity | NB-dest | glm_se | R | 2 | x1 | 3.9e-08 | 1e-05 | ok |
+| gravity | NB-origin | glm_est | R | 2 | x1 | 2.0e-07 | 1e-05 | ok |
+| gravity | NB-origin | glm_fit | R | 3 | alpha | 2.3e-11 | 1e-05 | ok |
+| gravity | NB-origin | glm_se | R | 2 | x1 | 6.0e-08 | 1e-05 | ok |
+| gravity | PPML-both | glm_est | R | 2 | x1 | 1.4e-14 | 1e-05 | ok |
+| gravity | PPML-both | glm_fit | R | 2 | loglik | 7.2e-15 | 1e-05 | ok |
+| gravity | PPML-both | glm_se | R | 2 | x1 | 2.4e-09 | 1e-05 | ok |
+| gravity | PPML-dest | glm_est | R | 2 | x2 | 7.0e-15 | 1e-05 | ok |
+| gravity | PPML-dest | glm_fit | R | 2 | loglik | 5.0e-15 | 1e-05 | ok |
+| gravity | PPML-dest | glm_se | R | 2 | x1 | 2.5e-11 | 1e-05 | ok |
+| gravity | PPML-origin | glm_est | R | 2 | x1 | 3.0e-14 | 1e-05 | ok |
+| gravity | PPML-origin | glm_fit | R | 2 | loglik | 4.5e-15 | 1e-05 | ok |
+| gravity | PPML-origin | glm_se | R | 2 | x2 | 7.9e-10 | 1e-05 | ok |
 
-133 of 143 rules hold; 0 of the failures unexplained.
+182 of 196 rules hold; 0 of the failures unexplained.
 
 | case | N | model | Julia (s) | Julia, first call (s) | R (s) | PySAL (s) |
 |---|---|---|---|---|---|---|
-| lattice900 | 900 | SAR | 0.284 | 9.62 | 2.110 | 0.296 |
-| lattice900 | 900 | SDM | 0.287 | 0.61 | 2.080 | 0.277 |
-| lattice900 | 900 | SEM | 0.036 | 6.14 | 1.390 | 0.225 |
-| lattice900 | 900 | GWR | 0.028 | 2.70 | 0.090 | 0.162 |
-| parishes | 2882 | SAR | 0.243 | 9.43 | 6.700 | 3.043 |
-| parishes | 2882 | SDM | 0.235 | 0.57 | 6.720 | 3.569 |
-| parishes | 2882 | SEM | 0.216 | 6.44 | 7.060 | 3.418 |
-| parishes | 2882 | GWR | 0.097 | 2.73 | 1.730 | 0.329 |
-| lattice6400 | 6400 | SAR | 0.424 | 9.63 | 2.970 | 22.246 |
-| lattice6400 | 6400 | SDM | 0.429 | 0.74 | 2.950 | 22.392 |
-| lattice6400 | 6400 | SEM | 0.422 | 6.29 | 3.170 | 21.654 |
-| lattice6400 | 6400 | GWR | 0.198 | 2.70 | 7.030 | 0.879 |
+| lattice900 | 900 | SAR | 0.082 | 0.94 | 2.110 | 0.296 |
+| lattice900 | 900 | SDM | 0.084 | 0.25 | 2.080 | 0.277 |
+| lattice900 | 900 | SEM | 0.039 | 0.81 | 1.390 | 0.225 |
+| lattice900 | 900 | GWR | 0.026 | 0.06 | 0.090 | 0.162 |
+| parishes | 2882 | SAR | 0.273 | 1.18 | 6.700 | 3.043 |
+| parishes | 2882 | SDM | 0.242 | 0.45 | 6.720 | 3.569 |
+| parishes | 2882 | SEM | 0.221 | 1.06 | 7.060 | 3.418 |
+| parishes | 2882 | GWR | 0.107 | 0.13 | 1.730 | 0.329 |
+| lattice6400 | 6400 | SAR | 0.477 | 1.44 | 2.970 | 22.246 |
+| lattice6400 | 6400 | SDM | 0.429 | 0.68 | 2.950 | 22.392 |
+| lattice6400 | 6400 | SEM | 0.422 | 1.25 | 3.170 | 21.654 |
+| lattice6400 | 6400 | GWR | 0.199 | 0.23 | 7.030 | 0.879 |

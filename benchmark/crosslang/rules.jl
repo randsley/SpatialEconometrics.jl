@@ -36,6 +36,25 @@
 #   - our AdaptiveBandwidth(k) does not count the unit itself, so it is
 #     bandwidth k + 1 in GWmodel and mgwr.
 
+# ---------------------------------------------------------------------------
+# Panels and gravity, added 2026-12-28 after the rules above had been run and
+# before the first run of these two cases. The panel uses est, loglik, s2 and se
+# as above, with N = 278 (exact traces).
+#
+#   glm_est   |ours - theirs| / their standard error        1e-5
+#   glm_se    relative, sandwich (HC0)                      1e-5
+#   glm_fit   relative; log-likelihood, deviance, alpha     1e-5
+#
+# Mismatch EXPECTED from reading the source, before running:
+#
+#   glm_se    for the negative binomial. The NB2 score is
+#             x (y - mu) / (1 + alpha*mu); our sandwich's middle matrix
+#             uses x (y - mu). If so, it is an error on our side.
+#
+# Convention aligned by the scripts: spreg's panel error model divides by
+# N*T, ours by the N*(T-1) that the unit effects leave, so the PSEM-direct
+# standard errors and s2 are rescaled by sqrt((T-1)/T) and (T-1)/T.
+
 function tolerance(class, model, N)
     adaptive = occursin("adaptive", model)
     class == "est"     && return 1e-3
@@ -46,5 +65,6 @@ function tolerance(class, model, N)
     class == "stat"    && return 1e-8
     class in ("gwr_b", "gwr_se", "gwr_fit") && return adaptive ? 1e-5 : 1e-8
     class in ("gmm_est", "gmm_se") && return 1e-2
+    class in ("glm_est", "glm_se", "glm_fit") && return 1e-5
     error("no rule for class $class")
 end
