@@ -1,12 +1,18 @@
 # SpatialEconometrics.jl — Development Roadmap
 
-> **Current version:** 0.9.2, tagged `v0.9.2` on 2026-12-28. It corrects
+> **Current version:** 0.9.3, tagged `v0.9.3` on 2026-12-28. It corrects the
+> negative binomial gravity standard errors, which were hundreds of times too
+> large (AUDIT 45), compiles the common fits at install, computes the traces
+> of `N ≤ 1000` fits faster, and compares panels and gravity with R and PySAL.
+> Every notebook's `REV` pin moves to `v0.9.3`.
+>
+> `v0.9.2` (tagged 2026-12-28) corrected
 > GWR: the Gaussian and exponential kernels are no longer cut at the
 > bandwidth (AUDIT 42), and local standard errors use the right variance
 > (AUDIT 43), so results that used either change. `fit_sac` is refined on the
 > exact log-determinants (AUDIT 44). It adds `root_rho`'s smoother pilot with a
 > reference basis, the cross-language benchmarks against R and PySAL that
-> found the three faults, and moves every notebook's `REV` pin to `v0.9.2`.
+> found the three faults, and moved every notebook's `REV` pin to `v0.9.2`.
 >
 > `v0.9.1` (tagged 2026-12-02) changed no source: it added to `v0.9.0` notebooks 18–19 and 21–25 (reruns of Furková
 > 2020, Szysz & Torój 2023 and Zelinsky 2014 on open data, and the
@@ -1834,7 +1840,7 @@ crossed the rule: it is not a projection any more but a tagged release
 | **v0.9.0** (tagged 2026-12-01; + `minmax_standardize` corrected, AUDIT 40–41, notebooks 14–17) | 33 | 4,495 ¶¹⁹ | 30,593 |
 | **v0.9.1** (tagged 2026-12-02; notebooks 18–19 and 21–25, no source change) | 33 | 4,495 ¶²⁰ | 30,593 |
 | **v0.9.2** (tagged 2026-12-28; + the smoother pilot with a reference basis; GWR kernels and local SEs, `fit_sac` polish, AUDIT 42–44) | 33 | 4,586 ¶²¹ | 30,657 |
-| **master** (+ the symmetric eigenvalue route, the precompile workload, NB2 gravity standard errors, AUDIT 45) | 33 | 4,611 ¶²² | 30,733 |
+| **v0.9.3** (tagged 2026-12-28; + the symmetric eigenvalue route, the precompile workload, NB2 gravity standard errors, AUDIT 45) | 33 | 4,611 ¶²² | 30,733 |
 | — | | | |
 | **v1.0.0** (Phases 6C–8) | 29–31 | ~4,100 | ~26,500 |
 
@@ -2055,11 +2061,11 @@ the counts are a re-run, not a change.
 extensions, and 4,551 plus 2 broken on 1.10.14 without them. The suite ran in
 four shards; testset 33 was then corrected (33c) and rerun on both versions.
 
-¶²² Measured locally on 2026-12-28: 4,611 passed on Julia 1.13.5 with both
+¶²² Measured locally on 2026-12-28 for `v0.9.3`: 4,611 passed on Julia 1.13.5 with both
 extensions, and 4,576 plus 2 broken on 1.10.14 without them, in four shards.
 
-Measured on `v0.9.2`: 33 submodules plus the umbrella across 30,657 lines of
-`src/`, 12,673 lines of tests, 5,496 lines of examples across 34 scripts,
+Measured on `v0.9.3`: 33 submodules plus the umbrella across 30,733 lines of
+`src/`, 12,737 lines of tests, 5,496 lines of examples across 34 scripts,
 398 lines of package extensions, 68 documentation pages and 31 notebooks
 (24 Jupyter, 7 Pluto).
 
