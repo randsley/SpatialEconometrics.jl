@@ -23,6 +23,30 @@
         @test isapprox(mu[m + 1], tr(Pm) / N; atol = 1e-12)
     end
 
+    # The eigenvalues come from a symmetric matrix when W is similar to one,
+    # and from W itself otherwise. Both routes have to give the traces, and
+    # the symmetric one must refuse every W it does not apply to.
+    pw(A) = (P = Matrix(A); [tr(P^m) / size(P, 1) for m in 0:12])
+    tp(A) = SU.spatial_trace_powers(A; max_power = 12, max_exact_n = 10_000)
+    S = SU._similar_symmetric(W)
+    @test S isa Symmetric
+    @test isapprox(sort(eigvals(S)), sort(real.(eigvals(Wd))); atol = 1e-12)
+    islands = blockdiag(W, spzeros(2, 2), W)       # components and empty rows
+    @test SU._similar_symmetric(islands) isa Symmetric
+    @test isapprox(tp(islands), pw(islands); atol = 1e-12)
+    B = sparse(Float64.(Wd .> 0))                  # negative links, symmetric
+    B[1, 2] = B[2, 1] = -1.0
+    @test SU._similar_symmetric(B) isa Symmetric
+    @test isapprox(tp(B), pw(B); rtol = 1e-10)
+    knn = knn_weights(randn(MersenneTwister(5), 60, 2), 4)
+    cycle = sparse([0 1 2.0; 1 0 1; 1 1 0])        # symmetric pattern, no D
+    signs = sparse([0 1.0; -1 0])                  # eigenvalues are ±i
+    near = copy(W); near[1, 2] *= 1 + 1e-9         # off by more than rounding
+    for A in (knn, cycle, signs, near)
+        @test isnothing(SU._similar_symmetric(A))
+        @test isapprox(tp(A), pw(A); atol = 1e-12, rtol = 1e-12)
+    end
+
     # The three G traces against a dense G = W(I - rho*W)^-1, in both the
     # plain and the constant-projected form the panel estimators need.
     for rho in (-0.6, 0.3, 0.8), pc in (false, true)

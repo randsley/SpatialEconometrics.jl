@@ -605,4 +605,6 @@ export
     plot_coefficients, plot_moran_scatter, plot_local_moran,
     plot_gwr_coefficients, plot_spatial_effects
 
+include("precompile.jl")
+
 end # module

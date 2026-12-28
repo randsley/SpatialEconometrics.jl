@@ -664,6 +664,51 @@ function precompute_neumann_traces(
 end
 
 """
+    _similar_symmetric(W) -> Union{Symmetric, Nothing}
+
+The symmetric matrix `D^(1/2) W D^(-1/2)`, `D` diagonal and positive, when
+one exists; `nothing` otherwise. The two have the same eigenvalues.
+
+`D` has to satisfy `dᵢ W[i,j] = dⱼ W[j,i]`. It is propagated along the links
+from one unit of each component, and then **every** entry is checked against
+it, so a `W` that fails anywhere on a cycle is refused, not approximated.
+"""
+function _similar_symmetric(W::AbstractSparseMatrix{T}) where {T<:AbstractFloat}
+    N = size(W, 1)
+    A = dropzeros(sparse(W))
+    B = sparse(transpose(A))                       # B[j, i] = W[i, j]
+    (A.colptr == B.colptr && A.rowval == B.rowval) || return nothing
+    a, b, rows = nonzeros(A), nonzeros(B), rowvals(A)
+    d = zeros(T, N)                                # 0 marks a unit not reached
+    stack = Int[]
+    for root in 1:N
+        d[root] > 0 && continue
+        d[root] = one(T)
+        push!(stack, root)
+        while !isempty(stack)
+            j = pop!(stack)
+            for p in nzrange(A, j)
+                i = rows[p]
+                d[i] > 0 && continue
+                d[i] = d[j] * b[p] / a[p]          # dⱼ W[j,i] / W[i,j]
+                (isfinite(d[i]) && d[i] > 0) || return nothing
+                push!(stack, i)
+            end
+        end
+    end
+    # Rounding along a path grows with its length; anything above that is real.
+    tol = 8 * max(N, 100) * eps(T)
+    S = zeros(T, N, N)
+    for j in 1:N, p in nzrange(A, j)
+        i = rows[p]
+        l, r = d[i] * a[p], d[j] * b[p]
+        abs(l - r) <= tol * abs(r) || return nothing
+        S[i, j] = sign(a[p]) * sqrt(abs(a[p])) * sqrt(abs(b[p]))
+    end
+    return Symmetric(S)
+end
+
+"""
     spatial_trace_powers(W; max_power, max_exact_n, n_probes, rng)
 
 Traces of powers of `W`, normalised: entry `m + 1` is `tr(Wᵐ) / N`.
@@ -680,29 +725,20 @@ them by unseeded random probes made the reported impacts, and the
 standard errors built from the same traces, differ from one run to the
 next on identical data.
 
-!!! note "The exact branch is the expensive one, deliberately"
-    `max_exact_n = 1000` is not a performance default. The exact branch
-    is a dense non-symmetric eigendecomposition: at `N = 900` it takes
-    about 0.3 s against 6 ms for 250 probes, so the default costs **51×**
-    at its own boundary, and it is `O(N³)` in time and `O(N²)` in memory
-    — 1.7 GB at `N = 14400` — so above the threshold it is not merely
-    slower but infeasible.
+!!! note "The exact branch is the default, deliberately"
+    What `max_exact_n = 1000` buys is that two runs on the same data report
+    the same impacts. The probe branch has a Hutchinson standard error of
+    order `1 / sqrt(n_probes)`, about 6% at the default 250, and
+    `spatial_effects` and its standard errors inherit it. Pass
+    `max_exact_n = 0` to take the speed instead; pass a larger `n_probes`
+    to buy the accuracy back at `sqrt` cost.
 
-    It is the default anyway because what it buys is that two runs on the
-    same data report the same impacts. The probe branch has a Hutchinson
-    standard error of order `1 / sqrt(n_probes)`, about 6% at the default
-    250, and `spatial_effects` and its standard errors inherit it. Pass
-    `max_exact_n = 0` to take the speed instead; pass a larger
-    `n_probes` to buy the accuracy back at `sqrt` cost.
-
-    There is no third option here. The eigendecomposition could be made
-    3–4× faster and real-arithmetic by symmetrising `W` to
-    `D^(1/2) W D^(-1/2)`, which is similar to `W` and symmetric when `W`
-    is a row-standardised symmetric adjacency — but that needs the
-    unstandardised adjacency and its degrees, and this function only ever
-    receives the standardised `W`. Recovering the degrees from `W` alone
-    means solving `dᵢ W[i,j] = dⱼ W[j,i]` across the graph, which is
-    possible and was judged not worth the failure modes.
+    The exact branch is dense, `O(N³)` in time and `O(N²)` in memory. When
+    `W` is similar to a symmetric matrix, as a row-standardised symmetric
+    adjacency is, the eigenvalues come from that symmetric matrix: 0.04 s
+    at `N = 900` on one thread, against 0.23 s for the general problem and
+    6 ms for the probes. Every entry of `W` is checked first, and any other
+    `W` (nearest neighbours, say) takes the general route.
 """
 function spatial_trace_powers(
     W::AbstractSparseMatrix{T};
@@ -716,9 +752,11 @@ function spatial_trace_powers(
         return precompute_neumann_traces(W; max_power=max_power,
                                          n_probes=n_probes, rng=rng)
     end
-    λ = eigvals(Matrix{T}(W))          # generally complex: W need not be symmetric
+    S = _similar_symmetric(W)
+    # Without S the eigenvalues are generally complex: W need not be symmetric.
+    λ = isnothing(S) ? eigvals(Matrix{T}(W)) : eigvals(S)
     μ = zeros(T, max_power + 1)
-    pow = ones(complex(T), N)
+    pow = ones(eltype(λ), N)
     μ[1] = one(T)
     @inbounds for m in 1:max_power
         pow .*= λ
