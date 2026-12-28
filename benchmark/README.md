@@ -19,6 +19,13 @@ julia --project=benchmark -t auto benchmark/run.jl fit --compare before
 which adds a speedup column. A speedup claim without a before and an after
 measured the same way is not a claim, which is what `--compare` is for.
 
+[`crosslang/`](crosslang/README.md) compares results and speed with R and
+PySAL.
+
+The Gaussian-kernel `gwr` timings below predate 2026-12-28, when that kernel
+was still cut at the bandwidth (AUDIT finding 42). It now uses every
+observation and costs more.
+
 Groups: `logdet`, `traces`, `fit`, `gwr`, `weights`, `selection`, `stpca`.
 
 ## What the first run found

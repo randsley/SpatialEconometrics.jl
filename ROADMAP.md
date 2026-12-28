@@ -17,9 +17,9 @@
 > design, choosing `W`, beyond the linear SAR), with the 2018–2023 parish
 > panel and the EU NUTS 3 regions in `notebooks/data`. No tag is registered.
 >
-> 33 submodules, 4,495 test assertions in 70 top-level testsets with both
-> package extensions installed and 4,460 (plus 2 broken markers) without
-> them, measured again on 2026-12-02 on Julia 1.13.4, and without them on 1.10.14.
+> 33 submodules, 4,586 test assertions in 71 top-level testsets with both
+> package extensions installed and 4,551 (plus 2 broken markers) without
+> them, measured on `master` on 2026-12-28 on Julia 1.13.5, and without them on 1.10.14.
 > 34 examples, 31 notebooks, 2 package extensions, CI/CD and
 > 68 Documenter.jl pages. **Phases 4, 5, 6, 6B, 6C and 7A are complete.** Item #10 (Performance) closed on 2026-10-30 with its scope
 > reduced on measured grounds and may be revisited. Phase 6C, the GWR
@@ -33,7 +33,7 @@
 > published method belongs; #13 remains (pass 2 on hold since 2026-11-18; a research item on a projection-corrected closed-form `ρ` was opened the same day and built as `root_rho` on 2026-11-20), and #16 (spatial log-GARCH) was
 > built on 2026-11-16. Tier 3 is otherwise untouched,
 > and the correctness audit in `docs/AUDIT.md` is closed — findings 1–25,
-> with 29–32 added afterwards from the benchmark suite and Phase 6C, and 33–41 since.
+> with 29–32 added afterwards from the benchmark suite and Phase 6C, and 33–44 since.
 >
 > Items #15 and #16, and every block marked **Planned additions**, were added
 > after that audit closed. They are the extend half of clean → fix → extend.
@@ -1764,12 +1764,12 @@ the package would have shipped an invented method. The reference column
 being empty was the signal, and it was only read because the row was
 reopened and re-sourced rather than executed from its own summary.
 
-### Phase 8 — ⬜ Ecosystem, benchmarks & JSS submission
+### Phase 8 — 🔶 Ecosystem, benchmarks & JSS submission
 
 | Priority | Item | Est. Lines | Rationale |
 |---|---|---|---|
 | 22 | Full documentation & paper (#14) | ~2,000 | JSS paper, tutorials, benchmarks |
-| 23 | Cross-language benchmarks | ~400 | Against R `spatialreg` and Python `PySAL/spreg` |
+| 23 | ✅ Cross-language benchmarks | ~400 | Built 2026-12-28 in `benchmark/crosslang`: `spatialreg`, `spdep`, `sphet`, `GWmodel`, `spreg` and `mgwr`, accuracy and timing. Found AUDIT 42–44. Stata, panels and gravity are not covered |
 | | **Phase 8 total** | **~2,400** | |
 
 ### Size: Actuals and Projections
@@ -1826,6 +1826,7 @@ crossed the rule: it is not a projection any more but a tagged release
 | **master** (+ the smoother's units-free positive-definiteness check, AUDIT 38) | 33 | 4,488 ¶¹⁸ | 30,514 |
 | **v0.9.0** (tagged 2026-12-01; + `minmax_standardize` corrected, AUDIT 40–41, notebooks 14–17) | 33 | 4,495 ¶¹⁹ | 30,593 |
 | **v0.9.1** (tagged 2026-12-02; notebooks 18–19 and 21–25, no source change) | 33 | 4,495 ¶²⁰ | 30,593 |
+| **master** (+ the smoother pilot with a reference basis; GWR kernels and local SEs, `fit_sac` polish, AUDIT 42–44) | 33 | 4,586 ¶²¹ | 30,657 |
 | — | | | |
 | **v1.0.0** (Phases 6C–8) | 29–31 | ~4,100 | ~26,500 |
 
@@ -2041,6 +2042,10 @@ docstrings).
 with both extensions, and 4,460 plus 2 broken on 1.10.14 without them, the
 same as ¶¹⁹. `src/`, `test/` and `ext/` are byte-identical to `v0.9.0`, so
 the counts are a re-run, not a change.
+
+¶²¹ Measured locally on 2026-12-28: 4,586 passed on Julia 1.13.5 with both
+extensions, and 4,551 plus 2 broken on 1.10.14 without them. The suite ran in
+four shards; testset 33 was then corrected (33c) and rerun on both versions.
 
 Measured on `v0.9.1`: 33 submodules plus the umbrella across 30,593 lines of
 `src/`, 12,498 lines of tests, 5,496 lines of examples across 34 scripts,
