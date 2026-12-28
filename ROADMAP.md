@@ -1,15 +1,16 @@
 # SpatialEconometrics.jl — Development Roadmap
 
-> **Current version:** 0.9.3, tagged `v0.9.3` on 2026-12-28. It corrects the
-> negative binomial gravity standard errors, which were hundreds of times too
-> large (AUDIT 45), compiles the common fits at install, computes the traces
-> of `N ≤ 1000` fits faster, and compares panels and gravity with R and PySAL.
-> Every notebook's `REV` pin moves to `v0.9.3`.
+> **Current version:** 0.9.4, tagged `v0.9.4` on 2026-12-28. It corrects the
+> dynamic spatial panel's bias correction (AUDIT 47, which changes the `ρ` and
+> `γ` of every such fit and one reading in notebook 25) and the Arellano–Bond
+> test variance (AUDIT 46), and adds the comparison of GS2SLS and dynamic
+> panels with R and PySAL that found them. Every notebook's `REV` pin moves to
+> `v0.9.4`.
 >
-> **On master since:** the dynamic spatial panel's bias correction (AUDIT 47,
-> which changes the `ρ` and `γ` of every such fit and one reading in notebook 25), the
-> Arellano–Bond test variance (AUDIT 46), and the comparison of GS2SLS and
-> dynamic panels with R and PySAL that found them.
+> `v0.9.3` (tagged 2026-12-28) corrected the
+> negative binomial gravity standard errors, which were hundreds of times too
+> large (AUDIT 45), compiled the common fits at install, computed the traces
+> of `N ≤ 1000` fits faster, and compared panels and gravity with R and PySAL.
 >
 > `v0.9.2` (tagged 2026-12-28) corrected
 > GWR: the Gaussian and exponential kernels are no longer cut at the
@@ -1846,6 +1847,7 @@ crossed the rule: it is not a projection any more but a tagged release
 | **v0.9.1** (tagged 2026-12-02; notebooks 18–19 and 21–25, no source change) | 33 | 4,495 ¶²⁰ | 30,593 |
 | **v0.9.2** (tagged 2026-12-28; + the smoother pilot with a reference basis; GWR kernels and local SEs, `fit_sac` polish, AUDIT 42–44) | 33 | 4,586 ¶²¹ | 30,657 |
 | **v0.9.3** (tagged 2026-12-28; + the symmetric eigenvalue route, the precompile workload, NB2 gravity standard errors, AUDIT 45) | 33 | 4,611 ¶²² | 30,733 |
+| **v0.9.4** (tagged 2026-12-28; + the dynamic panel bias correction and the Arellano–Bond test variance, AUDIT 46–47) | 33 | 4,630 ¶²³ | 30,732 |
 | — | | | |
 | **v1.0.0** (Phases 6C–8) | 29–31 | ~4,100 | ~26,500 |
 
@@ -2069,8 +2071,11 @@ four shards; testset 33 was then corrected (33c) and rerun on both versions.
 ¶²² Measured locally on 2026-12-28 for `v0.9.3`: 4,611 passed on Julia 1.13.5 with both
 extensions, and 4,576 plus 2 broken on 1.10.14 without them, in four shards.
 
-Measured on `v0.9.3`: 33 submodules plus the umbrella across 30,733 lines of
-`src/`, 12,737 lines of tests, 5,496 lines of examples across 34 scripts,
+¶²³ Measured locally on 2026-12-28 for `v0.9.4`: 4,630 passed on Julia 1.13.5 with both
+extensions, and 4,595 plus 2 broken on 1.10.14 without them, in four shards.
+
+Measured on `v0.9.4`: 33 submodules plus the umbrella across 30,732 lines of
+`src/`, 12,791 lines of tests, 5,496 lines of examples across 34 scripts,
 398 lines of package extensions, 68 documentation pages and 31 notebooks
 (24 Jupyter, 7 Pluto).
 
