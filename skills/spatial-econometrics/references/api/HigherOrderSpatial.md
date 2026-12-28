@@ -63,7 +63,7 @@ Kelejian & Prucha (1998).
 With `method = ChebyshevApprox()` (the default) the search runs on the
 approximate log-determinants and is then refined on the exact ones, so the
 estimates and the log-likelihood reported are the exact ones, as in
-[`fit_spatial`](@ref) (AUDIT finding 44).
+`fit_spatial` (AUDIT finding 44).
 
 !!! note "Identification"
     The design has to have full column rank. `X` goes in without an
