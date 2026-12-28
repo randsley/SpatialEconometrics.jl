@@ -169,9 +169,11 @@ https://doi.org/10.1162/rest.88.4.641
 Fit the same gravity model with an NB2 variance, `V(mu) = mu + alpha*mu^2`.
 
 Use this when the flows are overdispersed beyond what Poisson allows. PPML
-stays consistent under overdispersion, so the coefficients usually move
-little; what changes is the weighting and, more to the point, the standard
-errors, which Poisson understates in exactly this situation.
+stays consistent under overdispersion, and its standard errors here are
+robust to it, so the coefficients usually move little. What changes is the
+weighting: PPML gives large flows more weight than an NB2 variance warrants,
+so the negative binomial is more precise when that variance is right.
+Up to v0.9.2 the reported standard errors were far too large (AUDIT 45).
 
 `alpha` is estimated by alternating: given `alpha`, IRLS for `beta`; given the
 fit, the Pearson moment condition for `alpha`. Read it off `m.alpha`, where

@@ -122,8 +122,9 @@
     @test m_nb.alpha > 0.0
     @test isfinite(m_nb.alpha)
     @test m_nb.vcov != m_p.vcov
-    # Overdispersion is what Poisson understates, so NB errors are wider.
-    @test all(diag(m_nb.vcov) .>= diag(m_p.vcov) .- 1e-12)
+    # This used to assert that NB's errors are wider than Poisson's. Both
+    # are sandwiches, so neither has to be; it held because NB's score was
+    # missing its 1/(1 + alpha*mu) (AUDIT finding 45).
     # PPML stays consistent under overdispersion, so the coefficients
     # should agree even though the weights and errors do not.
     @test isapprox(m_nb.coef, m_p.coef; rtol = 0.25)
@@ -140,4 +141,21 @@
                      (yg[n] - m_p.fitted[n]) : m_p.fitted[n]
                      for n in 1:N)
     @test isapprox(m_p.deviance, dev_cf; rtol = 1e-10)
+
+    # Values recorded from R 4.6.2 on 2026-12-28: glm with a dummy per origin
+    # and destination, MASS 7.3-66 (theta.mm alternated with
+    # negative.binomial to convergence), HC0 sandwich from the full design.
+    # The data are arithmetic, so no random stream is involved.
+    oi = repeat(1:8; inner = 7); di = repeat(1:7, 8)
+    XR = hcat(log.(1 .+ mod.(3 .* oi .+ 5 .* di, 11)), Float64.(mod.(oi .* di, 3) .== 0))
+    yR = floor.(exp.(3 .- 0.8 .* XR[:, 1] .+ 0.4 .* XR[:, 2] .+ 0.2 .* mod.(oi, 3) .+
+                     0.3 .* mod.(di, 2)) .* (0.4 .+ 0.3 .* mod.(7 .* oi .+ 3 .* di, 5)))
+    @test sum(yR) == 671
+    r_p = fit_gravity(PoissonGravity(), yR, XR, oi, di; maxiter = 300, tol = 1e-11)
+    @test r_p.coef ≈ [-0.81013861622897620, 0.70644462124368856] rtol = 1e-7
+    @test sqrt.(diag(r_p.vcov)) ≈ [0.06913276101195609, 0.35534747712752623] rtol = 1e-7
+    r_n = fit_gravity(NegBinGravity(), yR, XR, oi, di; maxiter = 300, tol = 1e-11)
+    @test r_n.coef ≈ [-0.82452501560822034, 0.85216252879008658] rtol = 1e-7
+    @test sqrt.(diag(r_n.vcov)) ≈ [0.081149583117347615, 0.371594322903519236] rtol = 1e-7
+    @test r_n.alpha ≈ 0.17498610607374135 rtol = 1e-7
 end

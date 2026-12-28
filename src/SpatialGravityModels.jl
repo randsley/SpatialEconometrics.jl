@@ -556,10 +556,11 @@ end
 
 HC0 sandwich variance for `beta`, built from the within-transformed design.
 
-The score of a log-link GLM is `X_dm' (y - mu)`, so the meat is
-`sum (y_n - mu_n)^2 x_n x_n'` over the demeaned rows and the bread is
-`(X_dm' W X_dm)^-1`. Both have to use `X_dm`: with the raw `X` the bread is
-the variance of a model without fixed effects.
+The bread is `(X_dm' W X_dm)^-1` and the meat `sum s_n^2 x_n x_n'`, where
+`s_n` is what multiplies `x_n` in the score. `resid` has to be that `s_n`:
+`y - mu` for Poisson, `(y - mu)/(1 + alpha*mu)` for NB2 (AUDIT finding 45).
+Both parts use `X_dm`: with the raw `X` the bread is the variance of a model
+without fixed effects.
 """
 function _sandwich_vcov(X_dm::AbstractMatrix{T}, resid::Vector{T},
                         w::Vector{T}) where {T}
@@ -699,9 +700,11 @@ end
 Fit the same gravity model with an NB2 variance, `V(mu) = mu + alpha*mu^2`.
 
 Use this when the flows are overdispersed beyond what Poisson allows. PPML
-stays consistent under overdispersion, so the coefficients usually move
-little; what changes is the weighting and, more to the point, the standard
-errors, which Poisson understates in exactly this situation.
+stays consistent under overdispersion, and its standard errors here are
+robust to it, so the coefficients usually move little. What changes is the
+weighting: PPML gives large flows more weight than an NB2 variance warrants,
+so the negative binomial is more precise when that variance is right.
+Up to v0.9.2 the reported standard errors were far too large (AUDIT 45).
 
 `alpha` is estimated by alternating: given `alpha`, IRLS for `beta`; given the
 fit, the Pearson moment condition for `alpha`. Read it off `m.alpha`, where
@@ -785,7 +788,7 @@ function fit_gravity(
     residuals = y .- μ
     deviance = _nb_deviance(y, μ, alpha)
     pseudo_R2 = one(T) - loglik / min(null_ll, -T(1e-12))
-    vcov_mat = _sandwich_vcov(X_dm, residuals, w)
+    vcov_mat = _sandwich_vcov(X_dm, residuals ./ (one(T) .+ alpha .* μ), w)
 
     return GravityModel{NegBinGravity, T}(
         NegBinGravity(), β, vcov_mat,

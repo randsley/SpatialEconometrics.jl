@@ -6186,7 +6186,8 @@ companion book, and in the sibling repositories.
 (`spatialreg` 1.4-3, `spdep` 1.4-3, `sphet` 2.1-1, `GWmodel` 2.4-1) and in
 Python (`spreg` 1.9.2, `mgwr` 2.2.1), against tolerances fixed before the
 first run (`rules.jl`). SAR, SDM, SEM, SDEM, SLX, Moran's I and the LM tests
-agreed. Three things here did not.
+agreed. Three things here did not. Panels and gravity were added the same day,
+after v0.9.2: the panels agreed, and one thing in gravity did not (45).
 
 ### 42. The Gaussian and exponential GWR kernels were cut at the bandwidth — FIXED
 
@@ -6236,3 +6237,23 @@ different estimator; `spreg`'s `GM_Error_Het` runs our algorithm and agrees.
 And `spreg`'s `method = "ord"` builds the information matrix from the
 symmetrised `W`, so its standard error for `ρ` or `λ` is 2–3% off its own
 `"full"` and `"LU"` values, which agree with ours and with R's.
+
+### 45. The negative binomial gravity standard errors were hundreds of times too large — FIXED
+
+`fit_gravity(NegBinGravity(), ...)` built its sandwich from `x(y − μ)`. The NB2
+score is `x(y − μ)/(1 + αμ)`, and the bread already had the matching weight
+`μ/(1 + αμ)`, so the variance was inflated by about `(1 + αμ)²`. On simulated
+flows (40 origins, 35 destinations, `α = 0.5`) the standard errors were 220 to
+390 times R's. Coefficients, `α`, likelihood and deviance were right, and so
+were PPML's standard errors. Now equal to R's (`glm` with
+`MASS::negative.binomial`, sandwich from the full design) to 6e-8; intervals
+cover at 0.92–0.94 (1,000 replications, 30 × 25).
+
+Testset 11d had enforced the fault: it asserted that the negative binomial's
+errors are at least Poisson's. Both are sandwiches, so neither has to be. It
+now pins both to values recorded from R.
+
+Not faults here, both in `spreg` 1.9.2's fixed-effects lag panel: its
+log-likelihood leaves out `(NT/2) log(NT)`, and its trace terms count `T`
+periods. Ours count the `T − 1` that the unit effects leave, also under
+`DirectQML(bias_correct = false)`; putting `T` there gives `spreg`'s number.
