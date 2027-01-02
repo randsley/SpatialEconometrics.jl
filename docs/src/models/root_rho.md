@@ -117,6 +117,48 @@ These intervals assume independent errors. Correlated errors can give the same r
 With one `W` for both, a lag and SAR errors can be told apart only through
 restrictions on `X` and the surface (THEORY.md, Proposition 10).
 
+### How much error correlation would explain it away?
+
+[`error_breakdown`](@ref) puts a number on that assumption. It lets the errors
+follow `u = λW_e u + ε` and reports the smallest `|λ|` at which the data accept
+`ρ = 0`:
+
+```julia
+s = error_breakdown(y, X, W; basis = B, max_error = 0.3)
+s.breakdown     # the smallest |λ| compatible with no lag
+s.lambda_set    # every λ compatible with no lag
+s.cs_allowed    # a set for ρ that holds for every |λ| ≤ 0.3
+```
+
+`λ` is the spatial error coefficient, not the correlation between neighbours.
+`max_error` is your assumption, so it has no default. `error_weights` gives the
+errors other weights than the lag's.
+
+**A large value is not evidence of a lag.** Correlated errors raise it too. In
+`validation/mc_error_breakdown.jl` (600 units), no lag with `λ = 0.6` gave a
+median of 0.48, and a lag of 0.4 with independent errors gave 0.26.
+
+| what was measured (R = 1000, MC se 0.007, four designs, `K/n` up to 0.27) | result |
+|---|---|
+| `ρ₀` accepted at the true `λ₀` | 0.932–0.964 |
+| no lag: `breakdown ≤ \|λ₀\|` | 0.947–0.988 |
+| `cs_allowed` covers `ρ₀` when the limit is `max(\|λ₀\|, 0.1)` | 0.968–0.998 |
+
+Three things can mislead:
+- **A basis too coarse for the surface raises the value.** With no lag and
+  independent errors the value should be 0. It was 0 in 0.967 of draws with 8
+  knots per side, 0.843 with 4, and in none with 3. The function projects on
+  `[Z, W_eZ]`, about twice `root_rho`'s columns, so an irregular region needs
+  more merging, which adds to this risk.
+- **Direct effects of neighbours' covariates** belong in `X`, as `WX`. The
+  projection on `[Z, W_eZ]` does not cover them.
+- **`lambda_set` can have several pieces**, so `ρ = 0` may be rejected again at
+  a `|λ|` above `breakdown`.
+
+On two real maps with log income as the outcome, `breakdown` is 0.43 to 0.49 for
+the Dutch districts and 0.52 to 0.55 for the Portuguese parishes, depending on
+`min_units` (`research/trace_cfe/tc_breakdown_maps.jl`).
+
 ### When `K/n` is not small
 
 The HC2 `V̂` is consistent only when `K/n → 0`. When `K/n → θ > 0`, its

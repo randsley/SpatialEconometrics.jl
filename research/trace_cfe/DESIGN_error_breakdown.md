@@ -1,8 +1,17 @@
 # Design: what would correlated errors do to `root_rho`'s lag?
 
 Reviewed 2027-01-02, with the three recommendations under "Decisions" accepted.
-The warning line is built first. `error_breakdown` waits for an outside check of
-Proposition 10.
+**Built 2027-01-02**, after the author's second review, which recommended going
+ahead. It is not for release until someone else has checked Proposition 10 and
+what it rests on (Theorem 1, Propositions 2 and 6).
+
+Where the function differs from this design, the function's docstring is right:
+- it also returns `lambda_set`, `rho_bounds` and `lambda_bounds`, and `cs_allowed`
+  is `nothing`, not empty, when `max_error` is not given;
+- `λ` is called a spatial error coefficient. It is not the errors' correlation,
+  and the printed result no longer says "once the correlation reaches";
+- the quantiles of the throwaway prototype below are replaced by
+  `validation/mc_error_breakdown_output.txt`.
 
 ## The problem
 
@@ -69,8 +78,9 @@ Proposition 10 of `THEORY.md`, with the fixed basis `[Z, WZ]`, `Z = [X, basis]`.
   stated range. The first draft used a grid of step 0.01, which has no
   guarantee between its points.
 - **Other error weights** (`error_weights = W_e`). The symmetry is lost, but at
-  `ρ = 0` the statistic is still a ratio of polynomials in `λ`, so the same
-  code applies with `W_e` in place of the lag and `[Z, W_eZ]` as the basis.
+  `ρ = 0` the statistic is still a ratio of polynomials in `λ`. `W_ey` takes the
+  place of `Wy`, and the basis is `[Z, W_eZ]`. The moment matrix is still built
+  from the lag's `W`; building it from `W_e` would be a different test.
 - **The moment** is Jin & Lee's first step, `C = (W′ − Δ)M`. It does not
   depend on the data, as Proposition 10 requires. `root_rho`'s second step
   does, so it cannot be used.
@@ -83,8 +93,9 @@ Existing internals do nearly all of it: `_moment_matrix`, `_quadratic`,
 The filtered basis separates a lag from correlated errors better. It does so
 by assuming that neighbours' covariates have no direct effect and that the
 surface lies exactly in the basis. Propositions 11 and 12 showed how much
-rests on the first assumption. `[Z, WZ]` leaves `WX` and the lagged surface
-free. The price is a wider set, and about twice as many columns.
+rests on the first assumption. `[Z, WZ]` leaves the coefficients of the filtered
+terms free. It does not allow for direct effects `WXγ`: filtering them gives `W²X`,
+which is outside, so they must be given in `X`. The price is a wider set, and about twice as many columns.
 
 ## What a throwaway prototype showed
 
@@ -119,8 +130,7 @@ validation script.
   Passing `penalty` or `lambda` is an error that says so.
 - **Irregular maps.** `[Z, WZ]` reaches leverage near 1 sooner than `Z`. As in
   `root_rho`, leverage above 0.99 is an error, and `K/n` above 0.30 a warning.
-  The merged basis of `tc_surface.jl` solves this, but it is not in the
-  package. Without it many real maps will be refused.
+  `merge_basis` solves this, at the risk of a surface that is too coarse.
 - **A surface outside the basis** is not allowed for, and the output says so.
 - **Only SAR errors**, on weights the user names. Moving-average errors are
   left out of this version.

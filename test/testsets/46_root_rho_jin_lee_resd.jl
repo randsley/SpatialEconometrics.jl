@@ -85,7 +85,7 @@
         for t in (-0.5, 0.2, 0.3, 0.8)                   # pk = Π (ρ − t), ascending powers
             pk = vcat(0.0, pk) .- t .* vcat(pk, 0.0)
         end
-        @test RR._real_roots(pk) ≈ [-0.5, 0.2, 0.3, 0.8] atol = 1e-10
+        @test RR._real_roots(pk, -0.99, 0.99) ≈ [-0.5, 0.2, 0.3, 0.8] atol = 1e-10
         @test RR._inversion_set(0.0, 0.0, 0.0, (1.0, 0.0, 0.0, 0.0, 0.0), 1.96, (-0.99, 0.99)) ==
               [(-0.99, 0.99)]
         # A quartic that touches 0 from above keeps its single point, also beside a longer interval and at a bound.

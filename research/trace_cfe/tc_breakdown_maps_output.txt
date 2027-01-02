@@ -1,0 +1,14 @@
+nl: n = 3027, k = 16, log income on density, owner_occupied, non_western, aged_65_plus, under_15
+  min_units  2, X: 138 surface columns, K = 285, max leverage 0.860 | ρ, independent errors [0.428, 0.558] | smallest |λ| at ρ = 0: 0.428 | ρ, |λ| ≤ 0.3: [0.149, 0.754]
+  min_units  5, X: 124 surface columns, K = 257, max leverage 0.746 | ρ, independent errors [0.447, 0.570] | smallest |λ| at ρ = 0: 0.447 | ρ, |λ| ≤ 0.3: [0.171, 0.762]
+  min_units 10, X: 111 surface columns, K = 231, max leverage 0.623 | ρ, independent errors [0.447, 0.567] | smallest |λ| at ρ = 0: 0.447 | ρ, |λ| ≤ 0.3: [0.171, 0.759]
+  min_units 20, X:  86 surface columns, K = 181, max leverage 0.521 | ρ, independent errors [0.451, 0.566] | smallest |λ| at ρ = 0: 0.451 | ρ, |λ| ≤ 0.3: [0.177, 0.758]
+  min_units 40, X:  48 surface columns, K = 105, max leverage 0.421 | ρ, independent errors [0.491, 0.589] | smallest |λ| at ρ = 0: 0.491 | ρ, |λ| ≤ 0.3: [0.227, 0.771]
+  min_units  2, [X, WX]: 138 surface columns, K = 290, max leverage 0.860 | ρ, independent errors [0.418, 0.549] | smallest |λ| at ρ = 0: 0.418 | ρ, |λ| ≤ 0.3: [0.138, 0.738]
+pt: n = 2882, k = 12, log income on density, unemployment, illiteracy
+  min_units  2, X: 100 surface columns, K = 205, max leverage 0.713 | ρ, independent errors [0.553, 0.707] | smallest |λ| at ρ = 0: 0.553 | ρ, |λ| ≤ 0.3: [0.302, 0.853]
+  min_units  5, X:  92 surface columns, K = 189, max leverage 0.689 | ρ, independent errors [0.523, 0.684] | smallest |λ| at ρ = 0: 0.523 | ρ, |λ| ≤ 0.3: [0.264, 0.840]
+  min_units 10, X:  76 surface columns, K = 157, max leverage 0.582 | ρ, independent errors [0.531, 0.675] | smallest |λ| at ρ = 0: 0.531 | ρ, |λ| ≤ 0.3: [0.274, 0.833]
+  min_units 20, X:  54 surface columns, K = 113, max leverage 0.437 | ρ, independent errors [0.540, 0.657] | smallest |λ| at ρ = 0: 0.540 | ρ, |λ| ≤ 0.3: [0.288, 0.820]
+  min_units 40, X:  38 surface columns, K = 81, max leverage 0.297 | ρ, independent errors [0.550, 0.651] | smallest |λ| at ρ = 0: 0.550 | ρ, |λ| ≤ 0.3: [0.303, 0.814]
+  min_units  2, [X, WX]: 100 surface columns, K = 208, max leverage 0.713 | ρ, independent errors [0.549, 0.701] | smallest |λ| at ρ = 0: 0.549 | ρ, |λ| ≤ 0.3: [0.299, 0.842]

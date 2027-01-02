@@ -17,6 +17,13 @@ RootRhoResult
 root_rho
 ```
 
+## Correlated errors
+
+```@docs
+ErrorBreakdown
+error_breakdown
+```
+
 ## Basis and penalty
 
 ```@docs

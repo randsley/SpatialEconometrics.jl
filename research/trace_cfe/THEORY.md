@@ -4479,7 +4479,33 @@ interval by definition, a continuous function attains its minimum there, and
 `W_e` need not equal `W`. `root_rho`'s `_inversion_set`, with
 `(I − ρW)y` and `W_e(I − ρW)y` in place of `y` and `Wy`, answers the
 question for one `ρ`: the set is non-empty. The values of `ρ` still need a
-search.
+search. `error_breakdown` does it on the 5 × 5 coefficients of `F_ρ(λ)` as a polynomial in
+both: it halves intervals of `ρ`, and leaves one out only when the smallest
+Bernstein coefficient shows `F > 0` on all of it, so no narrow piece is lost.
+
+Two points about the fixed basis when `W_e ≠ W` or covariates have spillovers:
+- The moment matrix is built from the lag's `W`, `C = (W′ − Δ)M` with
+  `M = I − P_{[Z, W_eZ]}`. Only the data are filtered with `W_e`. Building `C`
+  from `W_e` gives a different test: on the Columbus data the smallest `|λ|` that
+  accepts `ρ = 0` is 0.524 with the first and 0.256 with the second.
+- `[Z, W_eZ]` covers the filter, not direct effects. If `f = Zψ + W_eZγ`, then
+  `(I − λW_e)f = Zψ + W_eZ(γ − λψ) − λW_e²Zγ`, and the last term is in general
+  outside the basis. Such effects must be in `Z` themselves.
+
+Both are from the author's second review (2027-01-02). The function is measured in
+`validation/mc_error_breakdown.jl`: its four rules, fixed before the run, passed
+in all 36 cells. With `λ₀` between grid points, a fixed grid of step 0.5 covers
+0.947, 0.183, 0.000 and 0.000 at n = 300, 600, 1200 and 2400, and the whole interval
+covers in every draw.
+
+**Two real maps (`tc_breakdown_maps.jl`; an illustration, not a test).** Log income,
+the covariates and weights of `tc_surface.jl`, the same weights for the errors.
+On the Dutch districts the smallest `|λ|` that accepts `ρ = 0` is 0.428, 0.447,
+0.447, 0.451 and 0.491 at `min_units` 2, 5, 10, 20 and 40. On the Portuguese
+parishes it is 0.553, 0.523, 0.531, 0.540 and 0.550. With `WX` added at
+`min_units` = 2 it is 0.418 and 0.549. So error dependence of that size would
+be enough to do without a lag on these maps, and nothing here says whether it
+is there.
 
 **Corollary 10″ (when the swap cannot be detected; proved).** Take (d) with
 `Σ` known, normal errors, `λ₀ = 0`, `ρ₀ ≠ 0` and `f ∈ span(B)`, and let

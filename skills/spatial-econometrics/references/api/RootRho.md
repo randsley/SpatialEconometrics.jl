@@ -2,6 +2,32 @@
 
 # RootRho
 
+## `ErrorBreakdown`
+
+    ErrorBreakdown
+
+Result of [`error_breakdown`](@ref). `λ` is the spatial error coefficient in
+`u = λW_e u + ε`. It is not the correlation between neighbours' errors.
+
+### Fields
+
+- `breakdown` — the smallest `|λ|` at which the data accept `ρ = 0`; 0 if they
+  accept it with independent errors, and `Inf` if they accept it at no `λ` in
+  `lambda_bounds`.
+- `lambda_set` — every `λ` in `lambda_bounds` at which `ρ = 0` is accepted, as
+  intervals. It can have several pieces, so `ρ = 0` may be rejected again at a
+  `|λ|` above `breakdown`.
+- `cs_independent` — the set for `ρ` if the errors are independent (`λ = 0`).
+- `cs_allowed` — the set for `ρ` over all `|λ| ≤ max_error`; `nothing` if
+  `max_error` was not given. Its ends are at most 1e-9 too wide.
+- `max_error` — as given, or `NaN`.
+- `level`, `n`, `K` — the level, units, and columns of `[Z, W_eZ]` after
+  dependent ones are dropped.
+- `max_leverage` — the largest leverage in the projection on `[Z, W_eZ]`.
+- `same_weights` — whether `W_e = W`. Then `lambda_set` and `cs_independent`
+  are the same set (Proposition 10(c)), where the bounds agree.
+- `rho_bounds`, `lambda_bounds` — the values searched.
+
 ## `RootRhoResult`
 
     RootRhoResult
@@ -101,6 +127,70 @@ not defined. As `k` grows, `(k − 1)·ℛ` settles (to within 2% between
 `k` = 15 and 40 in `tc_refbasis.jl`), so the class does not depend on the
 reference grid once it is fine. Unpenalised functions (bilinear surfaces,
 for `order = 2`) give 0.
+
+## `error_breakdown`
+
+    error_breakdown(y, X, W; basis = nothing, error_weights = nothing, max_error = nothing,
+                    level = 0.95, rho_bounds = (-0.99, 0.99),
+                    lambda_bounds = (-0.99, 0.99), max_dense_n = 4000)
+
+How much spatial correlation in the errors would be enough to explain the data
+without a spatial lag? [`root_rho`](@ref) assumes independent errors and reads
+correlated ones as a lag. Here the model is
+
+    y = ρWy + f + u,   u = λW_e u + ε,   f ∈ span(Z),   Z = [X, basis],
+
+with independent `ε` of unequal variances. `λ` is the spatial error
+coefficient, not the correlation between neighbours.
+
+Returns an [`ErrorBreakdown`](@ref):
+- **`breakdown`**: the smallest `|λ|` at which the data accept `ρ = 0`. If there is no lag, it
+  exceeds the true `|λ|` with probability at most `1 − level` in large samples.
+- **`lambda_set`**: every `λ` at which `ρ = 0` is accepted.
+- **`cs_allowed`**, if `max_error` is given: a set for `ρ` that holds for every
+  `|λ| ≤ max_error`. `max_error` has no default, because it is your assumption.
+
+```julia
+s = error_breakdown(y, X, W; basis = B)
+s.breakdown, s.lambda_set
+s = error_breakdown(y, X, W; basis = B, max_error = 0.3)
+s.cs_allowed
+```
+
+**A large value is not evidence of a lag.** Correlated errors raise it just as a lag
+does. With the same weights for both, `ρ` and `λ` can be exchanged without
+changing the statistic, so nothing computed from it can tell them apart
+(THEORY.md, Proposition 10). The value says what you must be willing to rule out.
+
+### Method
+
+For each `(ρ, λ)` the statistic is [`root_rho`](@ref)'s first-step moment, over its HC2
+variance, at `(I − λW_e)(I − ρW)y`. The projection is on `[Z, W_eZ]`, which contains
+`(I − λW_e)f` for every `λ`. The moment matrix uses `W` even when `error_weights`
+differ. The statistic is a polynomial in `ρ` and `λ`, so no grid is used: the ends of
+`lambda_set` and `cs_independent` are roots of a quartic, and `cs_allowed` is found by
+halving intervals, leaving one out only when it is certain to be rejected.
+
+`cs_independent` is not `root_rho`'s set: the basis is larger and the moment is the
+first step's.
+
+### What the guarantee needs
+
+- **Errors of this form, on these weights.** Other forms are not covered.
+- **`f` in the span of `Z`.** What a coarse basis leaves out is read as dependence, and
+  raises `breakdown`. `[Z, W_eZ]` has about twice `root_rho`'s columns, so an irregular
+  region needs more merging ([`merge_basis`](@ref)), and that makes this risk larger.
+- **Neighbours' covariates.** If they affect `y` directly, put `WX` in `X`. The `W_eZ` part of
+  the basis is there for the filter and does not cover them: with `f = Zψ + W_eZγ`, the
+  filter leaves `−λW_e²Zγ` outside.
+- **`K/n` small.** With `K/n` well above 0 the sets cover somewhat less than `level`, as
+  `root_rho`'s do.
+- A penalised smoother is not covered, and `penalty` or `lambda` is an error.
+
+!!! warning "Proved, but not checked by anyone else"
+    The coverage is Proposition 10 and Corollary 10′ of `research/trace_cfe/THEORY.md`,
+    which rest on Theorem 1 and Propositions 2 and 6 there. Nobody but the author has checked
+    them. They are measured in `validation/mc_error_breakdown.jl`.
 
 ## `merge_basis`
 

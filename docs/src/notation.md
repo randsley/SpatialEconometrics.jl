@@ -57,7 +57,8 @@ Three symbols mean different things on different pages, by design:
 
 - `λ`: the spatial error coefficient (the core meaning), Li & Yang's lag
   coefficients, factor loadings, eigenvalues in spatial filtering, and the
-  smoothing penalty of `root_rho`. Each page defines it where it uses it.
+  smoothing penalty of `root_rho`. On that page it is the error coefficient again
+  in `error_breakdown`. Each page defines it where it uses it.
 - `G`: `W(I − ρW)⁻¹` in the root estimator, `R(λ)⁻¹W` in the log-GARCH
   scores, and the network itself on the networks page.
 - `Ω`: the penalty of a smoother, `MWᵤM` in spatial filtering, and the

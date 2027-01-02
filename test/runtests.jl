@@ -181,6 +181,7 @@ const _TESTSET_FILES = [
     "53_root_rho_smoother_pilot.jl",
     "54_root_rho_pilot_reference.jl",
     "55_merge_basis.jl",
+    "56_error_breakdown.jl",
 ]
 
 @testset "SpatialEconometrics.jl Full Suite Verification" begin

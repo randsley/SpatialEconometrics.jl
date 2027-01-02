@@ -73,7 +73,8 @@ using Printf
 
 import ..SpatialUtils: check_design_rank, _check_spatial_bounds, ExactLU, _normcdf, _norminv
 
-export RootRhoResult, root_rho, tensor_pspline, merge_basis, basis_roughness
+export RootRhoResult, root_rho, tensor_pspline, merge_basis, basis_roughness,
+       ErrorBreakdown, error_breakdown
 
 """
     RootRhoResult
@@ -262,7 +263,8 @@ function Base.show(io::IO, r::RootRhoResult)
                 100 * r.vhat_worst_bias, law, 100 * _coverage_given_bias(r.vhat_worst_bias, r.level))
     end
     _rejects_zero(r) && println(io,
-        "These intervals assume independent errors. Correlated errors can give the same result with no lag.")
+        "These intervals assume independent errors. Correlated errors can give the same result with no lag.\n" *
+        "error_breakdown shows how much correlation that would take.")
     if !isempty(r.beta)
         println(io, "β (point estimates only; no standard errors):")
         for (nm, b) in zip(r.varnames, r.beta)
@@ -826,44 +828,52 @@ end
 
 _polyval(p, t) = foldr((ck, acc) -> ck + t * acc, p; init = zero(t))
 
-# Real roots of the polynomial Σₖ p[k+1]tᵏ, from the eigenvalues of its
-# companion matrix. Leading coefficients that are negligible against the
-# largest one are dropped.
-function _real_roots(p::Vector{T}) where {T}
-    scale = maximum(abs, p)
-    iszero(scale) && return T[]
-    q = copy(p)
-    while length(q) > 1 && abs(q[end]) <= 1e-13 * scale
-        pop!(q)
+# The points of [lo, hi] where the polynomial Σₖ p[k+1]tᵏ changes sign or is
+# exactly 0. Between the real roots of its derivative it is monotone, so each
+# sign change is bracketed and bisected; no eigenvalues, so a repeated root
+# does no harm. A root where the polynomial only touches 0 is a root of the
+# derivative: `_nonpositive_set` tests those points itself.
+function _real_roots(p::AbstractVector{T}, lo::T, hi::T) where {T}
+    d = findlast(!iszero, p)
+    (d === nothing || d == 1) && return T[]
+    f(t) = _polyval(view(p, 1:d), t)
+    pts = vcat(lo, _real_roots(T[k * p[k + 1] for k in 1:(d - 1)], lo, hi), hi)
+    out = T[]
+    for k in eachindex(pts)
+        fk = f(pts[k])
+        iszero(fk) && push!(out, pts[k])
+        k == length(pts) && break
+        sign(fk) * sign(f(pts[k + 1])) < 0 || continue
+        a, b = pts[k], pts[k + 1]
+        for _ in 1:200
+            m = (a + b) / 2
+            a < m < b || break
+            if iszero(f(m))
+                a = b = m
+                break
+            end
+            sign(f(m)) == sign(fk) ? (a = m) : (b = m)
+            b - a <= eps(T) * max(abs(a), abs(b)) && break
+        end
+        push!(out, (a + b) / 2)
     end
-    d = length(q) - 1
-    d == 0 && return T[]
-    d == 1 && return [-q[1] / q[2]]
-    Cm = zeros(T, d, d)
-    for i in 2:d
-        Cm[i, i - 1] = one(T)
-    end
-    Cm[:, d] .= -q[1:d] ./ q[end]
-    λ = eigvals(Cm)
-    return sort!([real(z) for z in λ if abs(imag(z)) <= 1e-8 * (1 + abs(z))])
+    return sort!(unique!(out))
 end
 
-# The set {ρ ∈ bounds : g(ρ)² − z²V̂(ρ) ≤ 0} as closed intervals. A point where
-# the quartic touches 0 from above is an interval of length 0.
-function _inversion_set(a::T, b::T, c::T, vp::NTuple{5, T}, z::T, bounds) where {T}
-    g = (c, -b, a)
-    g2 = zeros(T, 5)
-    for i in 0:2, j in 0:2
-        g2[i + j + 1] += g[i + 1] * g[j + 1]
-    end
-    q = g2 .- z^2 .* collect(vp)
-    lo, hi = T(bounds[1]), T(bounds[2])
-    roots = _real_roots(q)
-    pts = vcat(lo, filter(t -> lo < t < hi, roots), hi)
+# {t ∈ [lo, hi] : q(t) ≤ 0} as closed intervals, for a polynomial q of low
+# degree. `size[k+1]` is the size of the terms that q's coefficient k was
+# formed from, before they cancelled. At a stationary point or an end, q counts
+# as 0 when it is within rounding of 0 on that scale: a quartic that touches
+# 0 there cannot be told from one that just misses, and the point is kept.
+function _nonpositive_set(q::AbstractVector{T}, size::AbstractVector{T}, lo::T, hi::T) where {T}
+    # Split at the stationary points too: on each piece q is then monotone with no
+    # sign change, so its sign at the midpoint is its sign throughout.
+    crit = _real_roots(T[k * q[k + 1] for k in 1:(length(q) - 1)], lo, hi)
+    inner = filter(t -> lo < t < hi, vcat(_real_roots(q, lo, hi), crit))
+    pts = vcat(lo, sort!(unique!(inner)), hi)
     out = Tuple{T, T}[]
     for k in 1:(length(pts) - 1)
         u, v = pts[k], pts[k + 1]
-        u == v && continue
         _polyval(q, (u + v) / 2) <= 0 || continue
         if !isempty(out) && out[end][2] == u
             out[end] = (out[end][1], v)
@@ -871,10 +881,24 @@ function _inversion_set(a::T, b::T, c::T, vp::NTuple{5, T}, z::T, bounds) where 
             push!(out, (u, v))
         end
     end
-    for t in roots
-        lo <= t <= hi && !any(u <= t <= v for (u, v) in out) && push!(out, (t, t))
+    for t in vcat(lo, crit, hi)
+        _polyval(q, t) <= 32 * eps(T) * _polyval(size, abs(t)) || continue
+        any(u <= t <= v for (u, v) in out) || push!(out, (t, t))
     end
     return sort!(out)
+end
+
+# The set {ρ ∈ bounds : g(ρ)² − z²V̂(ρ) ≤ 0} as closed intervals. A point where
+# the quartic touches 0 from above is an interval of length 0.
+function _inversion_set(a::T, b::T, c::T, vp::NTuple{5, T}, z::T, bounds) where {T}
+    g = (c, -b, a)
+    q = [-z^2 * v for v in vp]
+    sz = [z^2 * abs(v) for v in vp]
+    for i in 0:2, j in 0:2
+        q[i + j + 1] += g[i + 1] * g[j + 1]
+        sz[i + j + 1] += abs(g[i + 1] * g[j + 1])
+    end
+    return _nonpositive_set(q, sz, T(bounds[1]), T(bounds[2]))
 end
 
 """
@@ -1578,6 +1602,318 @@ function _root_rho_penalised(y::Vector{T}, Z::Matrix{T}, Ws::SparseMatrixCSC{T},
     bbar = bias.ℛ * lin + bias.ℛ^2 * χ
     return _with_bias(r, bias.ℛ, bbar, _bias_ci(ρ, se, V, bbar, bias.α), T[], T[];
                       refK = bias.refK, pil = bias.pilot.info)
+end
+
+# ---------------------------------------------------------------------------
+# error_breakdown: correlated errors instead of a lag (THEORY.md, Proposition 10)
+# ---------------------------------------------------------------------------
+
+"""
+    ErrorBreakdown
+
+Result of [`error_breakdown`](@ref). `λ` is the spatial error coefficient in
+`u = λW_e u + ε`. It is not the correlation between neighbours' errors.
+
+# Fields
+
+- `breakdown` — the smallest `|λ|` at which the data accept `ρ = 0`; 0 if they
+  accept it with independent errors, and `Inf` if they accept it at no `λ` in
+  `lambda_bounds`.
+- `lambda_set` — every `λ` in `lambda_bounds` at which `ρ = 0` is accepted, as
+  intervals. It can have several pieces, so `ρ = 0` may be rejected again at a
+  `|λ|` above `breakdown`.
+- `cs_independent` — the set for `ρ` if the errors are independent (`λ = 0`).
+- `cs_allowed` — the set for `ρ` over all `|λ| ≤ max_error`; `nothing` if
+  `max_error` was not given. Its ends are at most 1e-9 too wide.
+- `max_error` — as given, or `NaN`.
+- `level`, `n`, `K` — the level, units, and columns of `[Z, W_eZ]` after
+  dependent ones are dropped.
+- `max_leverage` — the largest leverage in the projection on `[Z, W_eZ]`.
+- `same_weights` — whether `W_e = W`. Then `lambda_set` and `cs_independent`
+  are the same set (Proposition 10(c)), where the bounds agree.
+- `rho_bounds`, `lambda_bounds` — the values searched.
+"""
+struct ErrorBreakdown{T<:AbstractFloat}
+    breakdown::T
+    lambda_set::Vector{Tuple{T, T}}
+    cs_independent::Vector{Tuple{T, T}}
+    cs_allowed::Union{Nothing, Vector{Tuple{T, T}}}
+    max_error::T
+    level::T
+    n::Int
+    K::Int
+    max_leverage::T
+    same_weights::Bool
+    rho_bounds::Tuple{T, T}
+    lambda_bounds::Tuple{T, T}
+end
+
+_show_set(s) = isempty(s) ? "empty" :
+    join((@sprintf("[%.4f, %.4f]", lo, hi) for (lo, hi) in s), " ∪ ")
+
+function Base.show(io::IO, r::ErrorBreakdown)
+    pct = round(100 * r.level; digits = 1)
+    println(io, "Spatial error sensitivity for ρ")
+    println(io, "───────────────────────────────")
+    @printf(io, "n = %d, K = %d (K/n = %.3f), max leverage %.3f, %g%% sets\n", r.n, r.K,
+            r.K / r.n, r.max_leverage, pct)
+    println(io, "ρ with independent errors:        ", _show_set(r.cs_independent))
+    println(io, "λ compatible with ρ = 0:          ", _show_set(r.lambda_set))
+    @printf(io, "Smallest |λ| among these:         %s\n",
+            isfinite(r.breakdown) ? @sprintf("%.4f", r.breakdown) : "none")
+    r.cs_allowed === nothing || @printf(io, "ρ allowing |λ| ≤ %-5.4g            %s\n", r.max_error,
+                                        _show_set(r.cs_allowed))
+    if r.breakdown == 0
+        println(io, "Zero spatial lag is compatible with the data even with independent errors.")
+    elseif isfinite(r.breakdown)
+        @printf(io, "A spatial error coefficient of size %.4f is enough to make zero spatial lag\ncompatible with the data.\n", r.breakdown)
+    else
+        @printf(io, "No spatial error coefficient in [%.2f, %.2f] makes zero spatial lag compatible\nwith the data.\n", r.lambda_bounds...)
+    end
+    println(io, "This cannot tell a spatial lag from spatially correlated errors: both raise it.")
+end
+
+# What does not depend on y: the basis Q of [Z, W_eZ], C = (W′ − Δ)M, and the two
+# matrices V̂ needs. C uses the lag's W whatever W_e is.
+function _eb_design(Z::Matrix{T}, Ws::SparseMatrixCSC{T}, We::SparseMatrixCSC{T}) where {T}
+    n, k = size(Z)
+    Q1 = Matrix(qr(Z).Q)[:, 1:k]
+    L = We * Z
+    nrm = vec(sqrt.(sum(abs2, L; dims = 1)))
+    L = L[:, nrm .> 0] ./ nrm[nrm .> 0]'
+    for _ in 1:2
+        L .-= Q1 * (Q1' * L)
+    end
+    Q = Q1
+    if size(L, 2) > 0
+        F = qr(L, ColumnNorm())
+        r = count(>(1e-8), abs.(diag(F.R)))      # columns of W_eZ already in span Z, such as W1, are dropped
+        Q2 = Matrix(F.Q)[:, 1:r]
+        Q2 .-= Q1 * (Q1' * Q2)
+        Q = Matrix(qr(hcat(Q1, Q2)).Q)[:, 1:(k + r)]
+    end
+    Mii = 1 .- vec(sum(abs2, Q; dims = 2))
+    nbad = count(<(0.01), Mii)
+    nbad > 0 && throw(ArgumentError(
+        "error_breakdown: $nbad unit(s) have leverage above 0.99 in the projection on [Z, WₑZ], " *
+        "Z = [X, basis] (max $(round(1 - minimum(Mii); digits = 4))). This basis has about twice " *
+        "root_rho's columns, so it needs a coarser one where the data are sparse: merge more " *
+        "with merge_basis, or use a smaller k"))
+    C = _moment_matrix(Matrix(Ws'), Q, Mii)
+    Csum = C .+ C'
+    return (; Q, Mii, C, Ω = (Csum ./ 2) .^ 2, H2 = ((Csum * Q) * Q') .^ 2, Csum)
+end
+
+# g and V̂ at η(ρ, λ) = (I − λW_e)(I − ρW)y as polynomials in both: F[i+1, j+1] is the
+# coefficient of ρⁱλʲ in g² − z²V̂, and the second matrix the size of its terms.
+function _eb_surface(d, y::Vector{T}, Ws, We, z::T) where {T}
+    Wy = Ws * y
+    V = hcat(y, -Wy, -(We * y), We * Wy)
+    pw = ((0, 0), (1, 0), (0, 1), (1, 1))        # the power of (ρ, λ) on each column
+    E = V .- d.Q * (d.Q' * V)
+    A = d.Csum * (V .- E)
+    G0 = V' * (d.C * V)
+    G = zeros(T, 3, 3); S = zeros(T, length(y), 9); N = zeros(T, length(y), 9)
+    at(a, b) = a + 3b + 1                        # the column of ρᵃλᵇ
+    for k in 1:4, l in 1:4
+        a, b = pw[k] .+ pw[l]
+        G[a + 1, b + 1] += G0[k, l]
+        @views S[:, at(a, b)] .+= E[:, k] .* E[:, l] ./ d.Mii
+        @views N[:, at(a, b)] .+= A[:, k] .* A[:, l]
+    end
+    D = S' * (2 .* (d.Ω * S) .+ N .- d.H2 * S)   # V̂ = Σᵢ sᵢ[2(Ωs)ᵢ + âᵢ² − (H∘H s)ᵢ]
+    F = zeros(T, 5, 5); sz = zeros(T, 5, 5)
+    for a in 0:2, b in 0:2, c in 0:2, e in 0:2
+        g2 = G[a + 1, b + 1] * G[c + 1, e + 1]
+        v = z^2 * D[at(a, b), at(c, e)]
+        F[a + c + 1, b + e + 1] += g2 - v
+        sz[a + c + 1, b + e + 1] += abs(g2) + abs(v)
+    end
+    return F, sz
+end
+
+# Bernstein coefficients on [a, b] of 1, t, …, t⁴ (column k + 1 for tᵏ). A
+# polynomial lies between its smallest and largest Bernstein coefficient.
+function _bernstein4(a::T, b::T) where {T}
+    return T[sum(binomial(4 - i, k - j) * binomial(i, j) * a^(k - j) * b^j
+                 for j in max(0, k - 4 + i):min(i, k)) / binomial(4, k) for i in 0:4, k in 0:4]
+end
+
+# Whether F > 0 is certain on [a, b] × [l, u]. `false` means not shown.
+function _strip_positive(F::Matrix{T}, sz::Matrix{T}, a::T, b::T, l::T, u::T) where {T}
+    R = _bernstein4(a, b) * F
+    szr = [max(abs(a), abs(b))^k for k in 0:4]' * sz
+    stack = [(l, u)]
+    for _ in 1:20_000
+        isempty(stack) && return true
+        l1, u1 = pop!(stack)
+        P = R * _bernstein4(l1, u1)'
+        tol = 32 * eps(T) * sum(szr[k + 1] * max(abs(l1), abs(u1))^k for k in 0:4)
+        minimum(P) > tol && continue
+        # The corner coefficients are values of F.
+        min(P[1, 1], P[1, 5], P[5, 1], P[5, 5]) <= tol && return false
+        u1 - l1 <= (b - a) / 64 && return false
+        m = (l1 + u1) / 2
+        push!(stack, (l1, m), (m, u1))
+    end
+    return false
+end
+
+# {ρ ∈ [lo, hi] : min over |λ| ≤ L of F(ρ, λ) ≤ 0} (Corollary 10′), by halving intervals
+# of ρ. An interval is left out only when F > 0 is certain on all of it, and a
+# piece that is still undecided at length `tol` is kept, so no part of the set is lost.
+function _projected_set(F::Matrix{T}, sz::Matrix{T}, lo::T, hi::T, L::T; tol::T = T(1e-9)) where {T}
+    out = Tuple{T, T}[]
+    add(a, b) = !isempty(out) && out[end][2] == a ? (out[end] = (out[end][1], b)) : push!(out, (a, b))
+    stack = [(lo, hi)]
+    while !isempty(stack)
+        a, b = pop!(stack)
+        m = (a + b) / 2
+        q = [_polyval(view(F, :, j), m) for j in 1:5]
+        cand = vcat(-L, _real_roots(T[k * q[k + 1] for k in 1:4], -L, L), L)
+        λm = cand[argmin([_polyval(q, t) for t in cand])]
+        if _polyval(q, λm) <= 0
+            line = [_polyval(view(F, i, :), λm) for i in 1:5]
+            if maximum(_bernstein4(a, b) * line) <= 0
+                add(a, b)
+                continue
+            end
+        elseif _strip_positive(F, sz, a, b, -L, L)
+            continue
+        end
+        if b - a <= tol
+            add(a, b)
+        else
+            push!(stack, (m, b), (a, m))         # the left half is taken first
+        end
+    end
+    return out
+end
+
+# The distance from 0 to the nearest point of a set of intervals; Inf if it is empty.
+_distance_from_zero(s::Vector{Tuple{T, T}}) where {T} =
+    minimum((lo <= 0 <= hi ? zero(T) : min(abs(lo), abs(hi)) for (lo, hi) in s); init = T(Inf))
+
+"""
+    error_breakdown(y, X, W; basis = nothing, error_weights = nothing, max_error = nothing,
+                    level = 0.95, rho_bounds = (-0.99, 0.99),
+                    lambda_bounds = (-0.99, 0.99), max_dense_n = 4000)
+
+How much spatial correlation in the errors would be enough to explain the data
+without a spatial lag? [`root_rho`](@ref) assumes independent errors and reads
+correlated ones as a lag. Here the model is
+
+    y = ρWy + f + u,   u = λW_e u + ε,   f ∈ span(Z),   Z = [X, basis],
+
+with independent `ε` of unequal variances. `λ` is the spatial error
+coefficient, not the correlation between neighbours.
+
+Returns an [`ErrorBreakdown`](@ref):
+- **`breakdown`**: the smallest `|λ|` at which the data accept `ρ = 0`. If there is no lag, it
+  exceeds the true `|λ|` with probability at most `1 − level` in large samples.
+- **`lambda_set`**: every `λ` at which `ρ = 0` is accepted.
+- **`cs_allowed`**, if `max_error` is given: a set for `ρ` that holds for every
+  `|λ| ≤ max_error`. `max_error` has no default, because it is your assumption.
+
+```julia
+s = error_breakdown(y, X, W; basis = B)
+s.breakdown, s.lambda_set
+s = error_breakdown(y, X, W; basis = B, max_error = 0.3)
+s.cs_allowed
+```
+
+**A large value is not evidence of a lag.** Correlated errors raise it just as a lag
+does. With the same weights for both, `ρ` and `λ` can be exchanged without
+changing the statistic, so nothing computed from it can tell them apart
+(THEORY.md, Proposition 10). The value says what you must be willing to rule out.
+
+# Method
+
+For each `(ρ, λ)` the statistic is [`root_rho`](@ref)'s first-step moment, over its HC2
+variance, at `(I − λW_e)(I − ρW)y`. The projection is on `[Z, W_eZ]`, which contains
+`(I − λW_e)f` for every `λ`. The moment matrix uses `W` even when `error_weights`
+differ. The statistic is a polynomial in `ρ` and `λ`, so no grid is used: the ends of
+`lambda_set` and `cs_independent` are roots of a quartic, and `cs_allowed` is found by
+halving intervals, leaving one out only when it is certain to be rejected.
+
+`cs_independent` is not `root_rho`'s set: the basis is larger and the moment is the
+first step's.
+
+# What the guarantee needs
+
+- **Errors of this form, on these weights.** Other forms are not covered.
+- **`f` in the span of `Z`.** What a coarse basis leaves out is read as dependence, and
+  raises `breakdown`. `[Z, W_eZ]` has about twice `root_rho`'s columns, so an irregular
+  region needs more merging ([`merge_basis`](@ref)), and that makes this risk larger.
+- **Neighbours' covariates.** If they affect `y` directly, put `WX` in `X`. The `W_eZ` part of
+  the basis is there for the filter and does not cover them: with `f = Zψ + W_eZγ`, the
+  filter leaves `−λW_e²Zγ` outside.
+- **`K/n` small.** With `K/n` well above 0 the sets cover somewhat less than `level`, as
+  `root_rho`'s do.
+- A penalised smoother is not covered, and `penalty` or `lambda` is an error.
+
+!!! warning "Proved, but not checked by anyone else"
+    The coverage is Proposition 10 and Corollary 10′ of `research/trace_cfe/THEORY.md`,
+    which rest on Theorem 1 and Propositions 2 and 6 there. Nobody but the author has checked
+    them. They are measured in `validation/mc_error_breakdown.jl`.
+"""
+function error_breakdown(y::AbstractVector{<:Real}, X::AbstractMatrix{<:Real},
+                         W::AbstractMatrix{<:Real};
+                         basis::Union{Nothing, AbstractMatrix{<:Real}} = nothing,
+                         error_weights::Union{Nothing, AbstractMatrix{<:Real}} = nothing,
+                         max_error::Union{Nothing, Real} = nothing, level::Real = 0.95,
+                         rho_bounds = (-0.99, 0.99), lambda_bounds = (-0.99, 0.99),
+                         max_dense_n::Integer = 4000, penalty = nothing, lambda = nothing)
+    T = Float64
+    n = length(y)
+    (penalty === nothing && lambda === nothing) || throw(ArgumentError(
+        "error_breakdown: a penalised smoother is not supported, because Proposition 10 does not " *
+        "cover its bias. Give a `basis` alone (merge_basis helps on an irregular region)"))
+    size(X, 1) == n || throw(DimensionMismatch("error_breakdown: y has $n rows, X has $(size(X, 1))"))
+    size(W) == (n, n) || throw(DimensionMismatch("error_breakdown: W is $(size(W)), expected ($n, $n)"))
+    basis === nothing || size(basis, 1) == n || throw(DimensionMismatch(
+        "error_breakdown: y has $n rows, basis has $(size(basis, 1))"))
+    error_weights === nothing || size(error_weights) == (n, n) || throw(DimensionMismatch(
+        "error_breakdown: error_weights is $(size(error_weights)), expected ($n, $n)"))
+    all(isfinite, y) || throw(ArgumentError("error_breakdown: y has a value that is not finite"))
+    0 < level < 1 || throw(ArgumentError("error_breakdown: level must be in (0, 1), got $level"))
+    n <= max_dense_n || throw(ArgumentError(
+        "error_breakdown: n = $n exceeds max_dense_n = $max_dense_n. It holds about five dense " *
+        "n × n matrices ($(round(5 * 8 * n^2 / 2^30; digits = 1)) GiB here); raise max_dense_n " *
+        "if that fits in memory"))
+    any(!iszero, diag(W)) && throw(ArgumentError("error_breakdown: W must have a zero diagonal"))
+    Ws = sparse(T.(W))
+    We = error_weights === nothing ? Ws : sparse(T.(error_weights))
+    any(!iszero, diag(We)) && throw(ArgumentError(
+        "error_breakdown: error_weights must have a zero diagonal"))
+    _check_spatial_bounds(Ws, rho_bounds, ExactLU(); caller = "error_breakdown")
+    _check_spatial_bounds(We, lambda_bounds, ExactLU(); caller = "error_breakdown (lambda_bounds)")
+    ρb = (T(rho_bounds[1]), T(rho_bounds[2])); λb = (T(lambda_bounds[1]), T(lambda_bounds[2]))
+    (ρb[1] <= 0 <= ρb[2] && λb[1] <= 0 <= λb[2]) || throw(ArgumentError(
+        "error_breakdown: rho_bounds and lambda_bounds must contain 0, got $ρb and $λb"))
+    max_error === nothing || 0 <= max_error <= min(-λb[1], λb[2]) || throw(ArgumentError(
+        "error_breakdown: max_error = $max_error must be at least 0, and ±max_error must lie in " *
+        "lambda_bounds = $λb"))
+    Xm = Matrix{T}(X)
+    Z = basis === nothing ? Xm : hcat(Xm, Matrix{T}(basis))
+    k = size(Z, 2)
+    k > 0 || throw(ArgumentError("error_breakdown: X and basis together have no columns"))
+    check_design_rank(Z, vcat(["x$j" for j in 1:size(Xm, 2)], ["basis$j" for j in 1:(k - size(Xm, 2))]),
+        "error_breakdown"; context = "A hat or B-spline basis sums to one, so it is collinear with " *
+        "an intercept in X: drop one of them. On an irregular region, merge the columns that few " *
+        "units touch with merge_basis.")
+    d = _eb_design(Z, Ws, We)
+    K = size(d.Q, 2)
+    K / n > 0.30 && @warn "error_breakdown: [Z, WₑZ] has K/n = $(round(K / n; digits = 3)), above 0.30, " *
+        "beyond the range where the sets' coverage was measured"
+    F, sz = _eb_surface(d, Vector{T}(y), Ws, We, T(_norminv(1 - (1 - level) / 2)))
+    cs0 = _nonpositive_set(F[:, 1], sz[:, 1], ρb...)
+    λset = _nonpositive_set(F[1, :], sz[1, :], λb...)
+    bd = _distance_from_zero(λset)
+    allowed = max_error === nothing ? nothing :
+              max_error == 0 ? copy(cs0) : _projected_set(F, sz, ρb..., T(max_error))
+    return ErrorBreakdown{T}(bd, λset, cs0, allowed, max_error === nothing ? T(NaN) : T(max_error),
+                             T(level), n, K, 1 - minimum(d.Mii), We == Ws, ρb, λb)
 end
 
 end # module

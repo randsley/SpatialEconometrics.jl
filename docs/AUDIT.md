@@ -6335,7 +6335,10 @@ running both cases.
   negligible `a` this loses every digit: `a` = 1e-18, `b` = 1, `c` = 0.4 gave 0
   instead of 0.4. It now uses `2c/(b + √(b² − 4ac))`.
 - `_inversion_set` looked only between consecutive roots, so a quartic that
-  touches 0 at one point gave an empty set. That point is now returned.
+  touches 0 at one point gave an empty set. The first fix, in `439224c2`, still
+  took the roots from eigenvalues and lost some of these points (`t` = 0.875 in
+  `[1 + (t − 0.875)²]² ≤ 1`). The roots are now bracketed between stationary points,
+  which are tested themselves. **Testset 56a** covers it.
 
 Both need a coincidence that real data are not expected to produce. The
 pinned results in testsets 46 to 55 did not change. **Testset 46** checks
