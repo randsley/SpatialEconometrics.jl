@@ -47,12 +47,11 @@ through `(I - rho*W)^{-1}`. The reported effects average over both.
 
     SpatialProbitModel
 
-A spatial probit fitted by linearized GMM, returned by
-[`fit_spatial_probit`](@ref).
+A spatial probit fitted by GMM, returned by [`fit_spatial_probit`](@ref). The
+field `method` is `:linearized` (one step) or `:gmm` (iterated).
 
-Fast, because it avoids the `N`-dimensional integral the exact likelihood
-needs, but less precise in small samples than the Gibbs sampler — see
-[`fit_bayesian_spatial_probit`](@ref) when precision on `rho` matters.
+GMM avoids the `N`-dimensional integral the exact likelihood needs. The Gibbs
+sampler is [`fit_bayesian_spatial_probit`](@ref).
 
 Use [`marginal_effects`](@ref) to interpret the fit: as in any probit the
 coefficients are not marginal effects, and the spatial lag adds feedback on
@@ -102,9 +101,9 @@ in one chain's summaries — at the defaults the effective sample size for ρ is
 only about 100, so `vcov` and the posterior mean carry a few percent of noise
 — but read a small-`N` ρ as biased toward zero whatever the chain length.
 Check `accept_rate` sits in 0.2–0.5. When `N` is small and ρ is the quantity of
-interest, [`fit_spatial_probit`](@ref) is the better choice: its ρ bias runs
-the other way and is smaller from `N = 64` up (+0.044 at 64, +0.008 at 144,
-against −0.112 and −0.058 here on the same data).
+interest, [`fit_spatial_probit`](@ref) is the better choice: at
+a true ρ of 0.4 its median ρ̂ was 0.39 with 100 units and 0.40 with 300
+(`validation/mc_spatial_probit_gmm.jl`).
 
 !!! note "Identification"
     The design has to have full column rank. `X` goes in without an
@@ -152,17 +151,40 @@ in every draw by construction.
 
 ## `fit_spatial_probit`
 
-    fit_spatial_probit(W, X, y; varnames=nothing, instrument_lags=2)
+    fit_spatial_probit(W, X, y; method=:gmm, varnames=nothing,
+                       instrument_lags=2, maxiter=100)
 
 Fit the spatial autoregressive probit model
 
     y* = ρWy* + Xβ + ε,    y = 1(y* > 0)
 
-by the linearized GMM estimator of Klier & McMillen (2008). A standard probit
-supplies the ρ = 0 starting value; the moment conditions are then linearized
-around it and estimated by 2SLS with instruments `[X, WX, W²X]`.
+by GMM. `y` must be coded 0/1. Returns a `SpatialProbitModel`.
 
-`y` must be coded 0/1. Returns a `SpatialProbitModel`.
+Both methods make the generalized residuals `(y - Φ)φ/(Φ(1 - Φ))` orthogonal to the
+instruments `[X, WX, W²X]`, after Pinkse & Slade (1998).
+
+- `method = :gmm` (the default) iterates to the minimum, with the exact derivative of
+  the index in ρ. Its standard errors use the covariance that the fitted model implies
+  between units. It needs a dense inverse for each iteration: about 3 s for 2,000 units.
+- `method = :linearized` takes one 2SLS step from a standard probit
+  at ρ = 0, as Klier & McMillen (2008) do for the logit and McMillen's R function
+  `spprobit` does for the probit. It needs one dense inverse. It was the only method, and
+  so the default, up to version 0.9.5.
+
+**The one step is good only when ρ is small.** Median estimates with 300 units and a true slope
+of 1.5 (`validation/mc_spatial_probit_gmm.jl`):
+
+| true ρ | one step: slope, ρ̂ | iterated: slope, ρ̂ |
+|---|---|---|
+| 0 | 1.49, 0.00 | 1.50, 0.00 |
+| 0.4 | 1.40, 0.48 | 1.51, 0.40 |
+| 0.6 | 1.22, 0.83 | 1.52, 0.60 |
+| 0.8 | 0.86, 1.45 | 1.58, 0.80 |
+
+The iterated fit's 95% intervals for ρ covered 0.93 to 0.96 there. At ρ = −0.4 the one
+step is the more precise of the two, though biased towards 0. `:gmm` throws an
+`ArgumentError` if it reaches no minimum inside (−1, 1), which happened in 3 of 200
+samples whose covariates had no effect.
 
 Fitted probabilities use the heteroskedastic latent form
 `Φ(((I-ρW)⁻¹Xβ)ᵢ / √[(I-ρW)⁻¹(I-ρW)⁻ᵀ]ᵢᵢ)`, which needs a dense inverse of
@@ -172,31 +194,22 @@ Fitted probabilities use the heteroskedastic latent form
 It is a pseudo-likelihood — the estimator is GMM, not ML — so it is comparable
 across specifications fit the same way, but is not an ML criterion.
 
-Linearizing around ρ = 0 buys speed at a real cost in efficiency. Over 8
-replications at ρ = 0.4 this estimator had a standard deviation of about 0.25 at
-N = 196 and 0.18 at N = 400 — roughly 2.5× that of
-[`fit_bayesian_spatial_probit`](@ref) on the same data. It also overstates a
-positive ρ, and the more so the larger it is: with 800
-units, a true ρ of 0, 0.2, 0.4, 0.6 and 0.8 gave a median ρ̂ of −0.01, 0.22, 0.48,
-0.86 and 1.50, and at 0.8 no fit had a ρ̂ inside (−1, 1)
-(`validation/mc_spatial_probit_outlier.jl`).
-Treat ρ̂ as a coarse reading, and prefer the Gibbs sampler when ρ matters.
-
-!!! warning "One strong outlier breaks this estimator"
-    An observation whose outcome its covariates make very unlikely gets a very
-    large weight in the GMM step. With 300 units and a slope of 1.5, one such point at
-    `x = 5` gave a median slope near −60. So the function throws an
-    `ArgumentError` naming the observation when a standard probit gives its
+!!! warning "Outliers pull the slopes towards zero"
+    With 300 units and a slope of 1.5, one observation at `x = 5` with the unlikely
+    outcome gives a slope near 1, with either method and with
+    [`fit_bayesian_spatial_probit`](@ref). So the function warns,
+    naming the observation, when a standard probit gives its
     outcome a probability below `0.05/N`, or when it alone moves a slope by 5 of
-    that probit's standard errors. Milder outliers pass, and many similar ones
-    can hide each other: ten at `x = 5` among 300 units were never refused. Both
-    can still ruin the fit. If the data are right, use
-    [`fit_bayesian_spatial_probit`](@ref).
+    that probit's standard errors in the linearized step. Milder outliers pass, and
+    many similar ones can hide each other: ten at `x = 5` among 300 units give no
+    warning, and the slope is then about 0.3.
 
-Separated data, where a covariate predicts some outcomes perfectly, also throw an
-`ArgumentError`, naming the covariate: its coefficient has no finite estimate.
+Separated data, where a covariate predicts some outcomes perfectly, throw an
+`ArgumentError`, naming the covariate: its coefficient has no finite estimate. The
+check is exact up to rounding, and near-collinear covariates do not trigger it. Data
+that carry no information about ρ are refused with a message of their own.
 
-If `ρ̂` falls outside (−1, 1) without such an observation, the fit
+If the one-step `ρ̂` falls outside (−1, 1), the fit
 is returned with a warning and `m.converged == false`. `coef(m)` keeps the value
 estimated, while `m.rho`, the fitted probabilities and the marginal effects use ±0.99.
 

@@ -199,7 +199,7 @@ want an internal helper:
 | `SpatialPanelDiagnostics` | Spatial Hausman, Chow, joint panel LM, panel Moran | Baltagi, Song & Koh (2003) |
 | `HigherOrderSpatial` | SLX, SAC/SARAR, SDEM | Halleck Vega & Elhorst (2015) |
 | `SpatialRegimeModels` | Regime models with SKATER regionalization | Assuncao et al. (2006) |
-| `SpatialDiscreteChoice` | Spatial probit — linearized GMM and Albert-Chib Gibbs | Klier & McMillen (2008) |
+| `SpatialDiscreteChoice` | Spatial probit — one-step and iterated GMM, and Albert-Chib Gibbs | Klier & McMillen (2008); Pinkse & Slade (1998) |
 | `SpatialFiltering` | Eigenvector spatial filtering (ESF) and RE-ESF | Griffith (2003) |
 | `SpatialCausal` | Exposure mapping, spatial DiD, synthetic control | Abadie, Diamond & Hainmueller (2010) |
 | `SpatialShiftShare` | Shift-share designs and the AKM standard error | Adao, Kolesar & Morales (2019) |
@@ -279,7 +279,7 @@ SpatialEconometrics/
 | Higher-Order (SLX/SAC/SDEM) | ✓ | Coefficient recovery on matching DGPs |
 | Spatial Regimes | ✓ | SKATER contiguity and balance; Chow test size and power |
 | Simulation / Monte Carlo | ✓ | **Yes** (β bias 0.0004 / −0.0029, ρ bias −0.0081) |
-| Spatial Discrete Choice | ✓ | **Yes** (GMM: SD ≈ 0.25 at N=196; median `ρ̂` 0.48, 0.86 and 1.50 at ρ = 0.4, 0.6 and 0.8, N=800; single outliers refused, `validation/mc_spatial_probit_outlier_output.txt`; Gibbs posterior mean 0.374 at ρ=0.4) |
+| Spatial Discrete Choice | ✓ | **Yes** (iterated GMM: median `ρ̂` within 0.01 of ρ = −0.4 to 0.8 at N=300, and 95% intervals that cover 0.93–0.96; one-step GMM: median `ρ̂` 0.48, 0.83 and 1.45 at ρ = 0.4, 0.6 and 0.8; the one step reproduces McMillen's R code, and the iterated fit does once his derivative in `ρ` is made exact; `validation/mc_spatial_probit_gmm_output.txt`; Gibbs posterior mean 0.374 at ρ=0.4) |
 | Spatial Filtering | ✓ | **Yes** (E'E = I exactly; RE-ESF β and σ² recovery; closed-form Moran reference matches the full spectrum) |
 | Output & Tables | ✓ | LaTeX / CSV / Markdown round-trips, Tables.jl interface |
 | Spatial Causal Inference | ✓ | Two-period DiD exact; staggered rollout exact under homogeneity; synthetic control against the exact optimum |

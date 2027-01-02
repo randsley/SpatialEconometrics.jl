@@ -3,7 +3,7 @@
 # ═══════════════════════════════════════════════════════════════════════
 #
 # Demonstrates:
-#   - Linearized GMM spatial probit (Klier & McMillen) — fast, no MCMC
+#   - GMM spatial probit, one linearized step or iterated — fast, no MCMC
 #   - Bayesian spatial probit via Albert-Chib Gibbs sampling
 #   - Spatial ordered probit
 #   - Marginal effects decomposed into direct / indirect / total
@@ -34,14 +34,22 @@ println()
 # are linearized around it and estimated by 2SLS with [X, WX, W²X]
 # instruments. Fast, but linearization costs precision on ρ.
 
-println("═══ Linearized GMM Probit (Klier & McMillen) ═══")
-m_gmm = fit_spatial_probit(W, X, y; varnames = ["x1", "x2"])
+println("═══ Linearized GMM Probit ═══")
+m_gmm = fit_spatial_probit(W, X, y; method = :linearized, varnames = ["x1", "x2"])
 println(m_gmm)
 println("true ρ = $(ρ_true), true β = $(β_true)")
 println()
-println("NOTE: at N=$N this estimator's ρ̂ has a standard deviation of roughly")
-println("0.25, so a single small-sample estimate is a coarse reading. It is")
-println("approximately unbiased — do not over-interpret one draw.")
+println("NOTE: the one step tends to overstate a positive ρ, the more so the larger it is.")
+println()
+
+# ─── Iterated GMM ────────────────────────────────────────────────────
+# The default. The same moments, iterated to their minimum. Nearly unbiased at every ρ, at the
+# cost of a dense inverse per iteration.
+
+println("═══ Iterated GMM Probit ═══")
+m_it = fit_spatial_probit(W, X, y; method = :gmm, varnames = ["x1", "x2"])
+println(m_it)
+println("true ρ = $(ρ_true), true β = $(β_true)")
 println()
 
 # ─── Bayesian (Albert-Chib Gibbs) ────────────────────────────────────
@@ -56,8 +64,8 @@ m_bayes = fit_bayesian_spatial_probit(W, X, y;
 println(m_bayes)
 println("true ρ = $(ρ_true), true β = $(β_true)")
 println()
-println("The Gibbs sampler is roughly 2.5× more precise on ρ than the GMM")
-println("estimator on the same data — the payoff for not linearizing.")
+println("In small samples the Gibbs sampler pulls ρ towards zero, and the one-step")
+println("GMM away from it. The iterated GMM does neither.")
 println("Watch the Metropolis acceptance rate: aim for 0.2-0.5. Tune it with")
 println("the rho_proposal_sd keyword (default 0.2).")
 println()

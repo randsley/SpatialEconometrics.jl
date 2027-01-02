@@ -223,7 +223,8 @@ research notes and its roadmap. Each entry says where it is used.
   *Used in:* `SpatialErrorModel.jl`; `SpatialGS2SLSPanel.jl`;
   `SpatialCausal.jl`.
 - Klier, T., & McMillen, D. P. (2008). Clustering of auto supplier plants
-  in the United States. *Journal of Business & Economic Statistics*, 26(4),
+  in the United States: Generalized method of moments spatial logit for large
+  samples. *Journal of Business & Economic Statistics*, 26(4),
   460–471.
   *Used in:* `SpatialDiscreteChoice.jl`; `models/discrete_choice.md`.
 - Koley, M., & Bera, A. K. (2024). To use, or not to use the spatial Durbin
@@ -319,6 +320,10 @@ research notes and its roadmap. Each entry says where it is used.
 - Pfeifer, P. E., & Deutsch, S. J. (1980). A three-stage iterative
   procedure for space-time modeling. *Technometrics*, 22(1), 35–47.
   *Used in:* `SpatioTemporalModels.jl`; `models/common_factors.md`.
+- Pinkse, J., & Slade, M. E. (1998). Contracting in space: An application of
+  spatial statistics to discrete-choice models. *Journal of Econometrics*,
+  85(1), 125–154. https://doi.org/10.1016/S0304-4076(97)00097-3
+  *Used in:* `SpatialDiscreteChoice.jl`; `models/discrete_choice.md`.
 - Roodman, D. (2009). How to do xtabond2: An introduction to difference and
   system GMM in Stata. *Stata Journal*, 9(1), 86–136.
   https://doi.org/10.1177/1536867X0900900106

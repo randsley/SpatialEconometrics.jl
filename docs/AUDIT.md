@@ -6375,3 +6375,39 @@ of 1.5, one unit at `x` = 5 with the unlikely outcome gave a median slope near
   0.6 and 1.50 at 0.8.
 
 **Testset 19d** covers the refusals and the warning.
+
+**Later the same day (finding 50):** the cause was this package's own residual, not
+the method. The numbers above are those of v0.9.5.
+
+### 50. `fit_spatial_probit` used the wrong residual, and called near-collinearity separation — FIXED
+
+Found on 2027-01-02, after v0.9.5: the first when comparing the function with its
+source, the second in the author's review of v0.9.5.
+
+- **The residual.** The function divided `y − Φ` by `√(Φ(1 − Φ))`. Pinkse & Slade's (1998)
+  generalized residual, which McMillen's R function `spprobit` uses, is `(y − Φ)φ/(Φ(1 − Φ))`. For
+  a badly misclassified point the first grows like `exp(η²/4)` and the second like `|η|`.
+  That growth is what ruined the fits of finding 49.
+- **The credit.** Klier & McMillen (2008) is a logit paper; the probit version is in
+  McMillen's package McSpatial. The documentation now says so.
+- **Now** the one step reproduces `spprobit` on the Columbus data to 2e-6, the
+  precision of R's starting probit. Estimates differ a little from v0.9.5's: the median slope at
+  `ρ` = 0.8 is 0.86 and not 0.82.
+- **New: `method = :gmm`** iterates to the minimum. It removes the bias at a large `ρ`, and
+  agrees with McSpatial's `gmmprobit` to 1e-7 once that function's approximate derivative
+  in `ρ` is replaced by the exact one (2e-3 as published). Measured in
+  `validation/mc_spatial_probit_gmm.jl`.
+- **Separation** was read off a large standard error, which near-collinear covariates
+  also give. In the review's example every covariate row occurs once with each outcome, so separation
+  is impossible, and the function reported it. It now looks for a separating direction,
+  which settles the question exactly up to rounding. That example is refused
+  for what is wrong with it: the covariates have no effect, so `ρ` is not identified.
+- **`:gmm` is the default, and an outlier is a warning** (the author's decisions, 2027-01-02). The
+  one step stays as `method = :linearized`. With the corrected residual a single outlier
+  moves a slope of 1.5 to about 1, as in the Gibbs sampler, and no longer ruins the fit, so the
+  function names the observation in a warning and returns the fit, where v0.9.5 threw an error.
+  Separated data, and data that do not identify `ρ`, are still refused.
+- **Still open.** An outlier pulls the slopes towards zero, as it does in any probit, and a group of
+  similar ones gives no warning.
+
+**Testsets 19d and 19e.**

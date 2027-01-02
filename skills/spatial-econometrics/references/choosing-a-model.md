@@ -60,7 +60,8 @@ One observation per unit. Run the LM battery first (SKILL.md, step 2).
 
 ## Cross-section, other outcomes
 
-- **Binary:** `fit_spatial_probit(W, X, y)` (GMM), or
+- **Binary:** `fit_spatial_probit(W, X, y)` (iterated GMM, nearly unbiased;
+  `method = :linearized` is faster but overstates a large `ρ`), or
   `fit_bayesian_spatial_probit` (Gibbs). `marginal_effects` gives the
   effects; probit coefficients are on the latent scale.
 - **Ordered:** `fit_spatial_ordered_probit(W, X, y)`.

@@ -12,41 +12,48 @@ y^* = \rho W y^* + X\beta + \varepsilon, \qquad \varepsilon \sim N(0, I)
 
 with `σ² = 1` fixed for identification.
 
-## Linearized GMM
+## GMM
 
-Fast, no MCMC. A standard probit supplies the `ρ = 0` starting value; the moment
-conditions are linearized around it and estimated by 2SLS with instruments
-`[X, WX, W²X]` (Klier & McMillen, 2008).
+Both methods make the generalized residuals `(y − Φ)φ/(Φ(1 − Φ))` orthogonal to
+the instruments `[X, WX, W²X]` (Pinkse & Slade, 1998).
 
 ```julia
-m = fit_spatial_probit(W, X, y; varnames=["gdp", "pop"])
+m = fit_spatial_probit(W, X, y; varnames=["gdp", "pop"])   # iterated to the minimum
+m = fit_spatial_probit(W, X, y; method=:linearized)        # one step
 ```
 
-`y` must be coded 0/1. Standard errors use a heteroskedasticity-robust 2SLS
-sandwich.
+`y` must be coded 0/1. The one step starts from a standard probit at `ρ = 0`, as
+Klier & McMillen (2008) do for the logit and McMillen's R function `spprobit` does
+for the probit; its standard errors are a heteroskedasticity-robust 2SLS sandwich. The iterated
+method's standard errors use the covariance between units that the fitted model implies.
 
-!!! warning "Efficiency cost"
-    Linearizing around `ρ = 0` trades precision for speed. Over 8 replications at
-    `ρ = 0.4` this estimator had a standard deviation of roughly 0.25 at `N = 196`
-    and 0.18 at `N = 400` — about 2.5× that of the Gibbs sampler on the same data.
-    It also overstates a positive `ρ`, and the more so the larger it is: with 800
-    units, a true `ρ` of 0.2, 0.4, 0.6 and 0.8 gave a median `ρ̂` of 0.22, 0.48, 0.86
-    and 1.50. A `ρ̂` outside (−1, 1) comes with a warning and `converged == false`.
-    Prefer the Gibbs sampler when `ρ` matters.
+!!! tip "The one step is good only when ρ is small"
+    Linearizing around `ρ = 0` overstates a positive `ρ` and shrinks the slopes, the
+    more so the larger `ρ` is. Median estimates with 300 units and a true slope of 1.5
+    (`validation/mc_spatial_probit_gmm.jl`):
+
+    | true `ρ` | one step: slope, `ρ̂` | iterated: slope, `ρ̂` |
+    |---|---|---|
+    | 0 | 1.49, 0.00 | 1.50, 0.00 |
+    | 0.4 | 1.40, 0.48 | 1.51, 0.40 |
+    | 0.6 | 1.22, 0.83 | 1.52, 0.60 |
+    | 0.8 | 0.86, 1.45 | 1.58, 0.80 |
+
+    The iterated fit takes longer, about 3 s for 2,000 units, and throws an
+    `ArgumentError` if it reaches no minimum inside (−1, 1). At `ρ = −0.4` the one step is
+    the more precise, though biased towards 0. A one-step `ρ̂` outside (−1, 1) comes with a warning
+    and `converged == false`.
 
 !!! warning "Outliers"
-    One observation whose outcome its covariates make very unlikely can ruin this
-    fit: with 300 units and a slope of 1.5, a single one at `x = 5` gave a median
-    slope near −60. `fit_spatial_probit` throws an `ArgumentError` naming such an
-    observation. In `validation/mc_spatial_probit_outlier.jl` it refused at most 1%
-    of clean samples in any design, and no single outlier got through to a
-    slope of the wrong sign. It does not find everything: ten identical outliers
-    among 300 units were never refused, and milder ones pass. The Gibbs sampler
-    does not break down on the same data, though an outlier still pulls its slope
-    towards zero (0.97 in place of about 1.5).
+    An observation whose outcome its covariates make very unlikely pulls the slopes
+    towards zero: with 300 units and a slope of 1.5, a single one at `x = 5` gives a
+    slope near 1 with either method and with the Gibbs sampler. `fit_spatial_probit` warns,
+    naming the observation. In `validation/mc_spatial_probit_outlier.jl` it did so in at
+    most 0.4% of clean samples in any design. It does not find
+    everything: ten identical outliers among 300 units give no warning, and neither do milder ones.
 
     Separated data, such as a dummy variable with the same `y` wherever it is 1, are
-    refused too, naming the covariate: its coefficient has no finite estimate.
+    refused with an `ArgumentError` naming the covariate: its coefficient has no finite estimate.
 
 ## Bayesian (Albert–Chib)
 

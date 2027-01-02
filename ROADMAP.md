@@ -306,15 +306,18 @@ normal estimates again. The function now refuses, naming the observation, and it
 refuses separated data, naming the covariate
 (`validation/mc_spatial_probit_outlier.jl`).
 
+**After `v0.9.5`, not yet released** (AUDIT 50): the cause was the package's own scaling of
+the residual, now corrected to match McMillen's R code. The new default, `method = :gmm`, iterates to the
+minimum and is nearly unbiased from `ρ` = −0.4 to 0.8 (`validation/mc_spatial_probit_gmm.jl`).
+Separation is now checked exactly, so near-collinear covariates are no longer mistaken for it. An outlier now gives a warning that names it, not an error. **For the release
+notes:** the default method changes, so every probit estimate changes, most at a large `ρ`. When
+`interactive_probit_explorer.jl`'s `REV` moves, its "Linearized GMM" section needs rewriting or `method = :linearized`.
+
 To do:
-- **Choose a robust estimator** from the literature (for example a bounded
-  weight, or the full iterated GMM). The refusal misses groups of similar
-  outliers (ten in 300 units), and says nothing about milder ones.
-- **The bias at a large `ρ`.** With clean data and 800 units the median `ρ̂` is 0.48
-  at `ρ` = 0.4, 0.86 at 0.6 and 1.50 at 0.8, where every fit is outside (−1, 1) and
-  flagged. Full iterated GMM is the natural thing to try.
-- **Compare the probit estimators with R**, which Phase 8's cross-language
-  benchmarks do not cover.
+- **A weight on the covariates** (`w(X)`, which keeps the moments valid) for data
+  with outliers. In a first look the slope with ten outliers in 300 units rose from 0.3 to
+  0.8, against a true 1.5. It needs a distance that works for yes/no covariates.
+- **Larger samples.** Every iteration inverts `I − ρW` densely: 3 s at 2,000 units.
 
 **Key types:**
 ```julia
@@ -330,7 +333,7 @@ end
 ```
 
 **Key functions:**
-- `fit_spatial_probit(W, X, y; instrument_lags=2)` → `SpatialProbitModel` (linearized GMM)
+- `fit_spatial_probit(W, X, y; method=:gmm, instrument_lags=2)` → `SpatialProbitModel` (iterated GMM, or one step with `:linearized`)
 - `fit_bayesian_spatial_probit(W, X, y; n_samples=2000, burnin=500)` — Albert–Chib Gibbs, no weak dependency
 - `fit_spatial_ordered_probit(W, X, y_ordered; ...)` → `SpatialOrderedProbitModel`
 - `marginal_effects(m::SpatialProbitModel)` → direct/indirect/total
@@ -2362,7 +2365,7 @@ development line rather than across three releases.
 - Jin, F., & Lee, L.-F. (2012). Approximated likelihood and root estimators for spatial interaction in spatial autoregressive models. *Regional Science and Urban Economics*, 42(3), 446–458. doi:10.1016/j.regsciurbeco.2011.12.004. **Read** (§§2–3, Propositions 1, 2 and 5) 2026-11-18. Held in `ExtRef/`.
 - Kelejian, H. H., & Piras, G. (2014). Estimation of spatial models with endogenous weighting matrices, and an application to a demand model for cigarettes. *Regional Science and Urban Economics*, 46, 140–149. **Read in part** in the accepted manuscript.
 - Kelejian, H. H., & Prucha, I. R. (2010). Specification and estimation of spatial autoregressive models with autoregressive and heteroskedastic disturbances. *Journal of Econometrics*, 157(1), 53–67. doi:10.1016/j.jeconom.2009.10.025
-- Klier, T., & McMillen, D. P. (2008). Clustering of auto supplier plants in the United States. *Journal of Business & Economic Statistics*, 26(4), 460–471.
+- Klier, T., & McMillen, D. P. (2008). Clustering of auto supplier plants in the United States: Generalized method of moments spatial logit for large samples. *Journal of Business & Economic Statistics*, 26(4), 460–471.
 - Koley, M., & Bera, A. (2024). To use, or not to use the spatial Durbin model? — that is the question. *Spatial Economic Analysis*, 19(1), 30–56.
 - Kopczewska, K., & Elhorst, J. P. (2024). New developments in spatial econometric modelling. *Spatial Economic Analysis*, 19(1), 1–7.
 - Kostov, P. (2009). A spatial quantile regression hedonic model of agricultural land prices. *Spatial Economic Analysis*, 4(1), 53–72.

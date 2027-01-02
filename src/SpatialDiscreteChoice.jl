@@ -18,11 +18,7 @@ export SpatialProbitModel, fit_spatial_probit,
        SpatialOrderedProbitModel, fit_spatial_ordered_probit,
        SpatialProbitEffects, marginal_effects
 
-# Floor on Φ and 1 - Φ in the linearized GMM only, where it bounds the weight
-# 1/√(Φ(1 - Φ)) that one badly misclassified observation can carry.
-const _EPS_P = 1e-10
-
-# When the linearized GMM refuses to fit because of single observations. Either
+# When fit_spatial_probit warns about a single observation. Either
 # is enough. Chosen on, and measured in, validation/mc_spatial_probit_outlier.jl.
 # - N·p below this, where p is the starting probit's probability of the outcome
 #   observed. Under that probit P(p ≤ c) ≤ c, so this is a Bonferroni test.
@@ -31,9 +27,9 @@ const _EPS_P = 1e-10
 #   unit of clean data can move it by 10.)
 const _OUTLIER_LEVEL = 0.05
 const _OUTLIER_SHIFT = 5.0
-# A starting probit whose standard error for a slope, times that covariate's
-# standard deviation, passes this has no finite maximum: the data are separated.
-const _SEPARATED_SE = 1e3
+# ρ is on (-1, 1), so a linearized step whose standard error for it would pass
+# this says nothing about ρ.
+const _UNIDENTIFIED_SE = 1e3
 
 # ═══════════════════════════════════════════════════════════════════════
 # Normal distribution helpers (no Distributions.jl dependency)
@@ -123,17 +119,61 @@ function _fit_probit(X::AbstractMatrix{T}, y::AbstractVector{T};
     return β
 end
 
-function _refuse_probit_outlier(bad::Vector{Int}, X, y, vnames, reason::String)
+# A direction δ with (2yᵢ - 1)xᵢ'δ ≥ 0 for every i and > 0 for some, or `nothing`.
+# Such a δ exists exactly when the probit likelihood has no maximum: moving along
+# it never lowers the likelihood and always raises it.
+#
+# With A the rows (2yᵢ - 1)xᵢ', exactly one of two things holds (Stiemke's lemma):
+# there is a δ as above, or A'v = 0 for some v with every vᵢ > 0. So minimize
+# ‖A'v‖ over v ≥ 1, here by Lawson and Hanson's active-set method in w = v - 1. If
+# the minimum is 0 the data overlap. If not, the residual A'v is itself a δ, by the
+# optimality conditions. Large standard errors do not enter, so near-collinear
+# covariates are not mistaken for separation.
+function _separating_direction(X::AbstractMatrix, y::AbstractVector)
+    N, P = size(X)
+    F = qr(Matrix{Float64}(X))
+    A = (2 .* y .- 1) .* (Matrix(F.Q) .* sqrt(N))      # orthogonal columns, unit mean square
+    c = vec(sum(A, dims=1))
+    rows = sqrt.(vec(sum(abs2, A, dims=2)))
+    w = zeros(N)
+    active = Int[]                                     # the i with wᵢ > 0
+    resid = c
+    for _ in 1:(100P + 100)
+        norm(resid) <= 1e-9 * N && return nothing
+        g = (A * resid) ./ rows
+        i = argmin(g)
+        if g[i] >= -1e-9 * norm(resid) || i in active
+            return F.R \ resid
+        end
+        push!(active, i)
+        while true
+            B = A[active, :]'
+            z = B \ -c
+            if all(>(0), z)
+                w[active] = z
+                resid = c + B * z
+                break
+            end
+            a = minimum(w[j] / (w[j] - zj) for (j, zj) in zip(active, z) if zj <= 0)
+            w[active] .+= a .* (z .- w[active])
+            keep = [!(zj <= 0 && w[j] <= 1e-12 * (1 + maximum(w))) for (j, zj) in zip(active, z)]
+            w[active[.!keep]] .= 0
+            active = active[keep]
+            isempty(active) && (resid = c; break)
+        end
+    end
+    return nothing                                     # undecided: do not accuse the data
+end
+
+function _warn_probit_outlier(bad::Vector{Int}, X, y, vnames, reason::String)
     shown = first(bad, 5)
     which = join(["$i (y = $(Int(y[i])), " *
                   join(["$(vnames[k]) = $(round(X[i, k]; sigdigits=4))" for k in axes(X, 2)], ", ") *
                   ")" for i in shown], "; ")
     more = length(bad) > 5 ? " and $(length(bad) - 5) more" : ""
-    throw(ArgumentError(
-        "fit_spatial_probit: observation$(length(bad) > 1 ? "s" : "") $which$more: $reason. " *
-        "The linearized GMM step gives such an observation so much weight that the " *
-        "estimates are not usable. Check the data for a coding error. If they are " *
-        "right, use fit_bayesian_spatial_probit, which does not use this weight."))
+    @warn "fit_spatial_probit: observation$(length(bad) > 1 ? "s" : "") $which$more: $reason. " *
+          "Such an observation pulls the slopes towards zero and distorts ρ. Check the data for a " *
+          "coding error, and compare the fit without it. fit_bayesian_spatial_probit is affected too."
 end
 
 function _probit_loglik(η::AbstractVector{T}, y::AbstractVector{T}) where {T}
@@ -141,18 +181,150 @@ function _probit_loglik(η::AbstractVector{T}, y::AbstractVector{T}) where {T}
 end
 
 # ═══════════════════════════════════════════════════════════════════════
-# SpatialProbitModel — linearized GMM (Klier & McMillen 2008)
+# The iterated GMM: minimize ‖Z'u(β, ρ)‖², Z orthonormal
+# ═══════════════════════════════════════════════════════════════════════
+
+# The generalized residual u = (y - Φ)φ/(Φ(1 - Φ)) at index η, and -du/dη. In
+# terms of the inverse Mills ratio, so neither overflows nor loses its tail. |u|
+# grows only as fast as |η|. Dividing by √(Φ(1 - Φ)) instead, as versions up to
+# 0.9.5 did, grows like exp(η²/4).
+function _generalized_residual(η::AbstractVector, y::AbstractVector)
+    q = 2 .* y .- 1
+    h = q .* η
+    r = _normpdf_over_cdf.(h)
+    return q .* r, max.(r .* (r .+ h), 0)
+end
+
+# (I - ρW)⁻¹ and the standard deviations of the latent y*, or `nothing` where ρ
+# is outside (-1, 1) or past a singular point of I - ρW, which a `W` that is not
+# row-standardized can have inside that interval.
+function _latent_inverse(W, ρ::Float64)
+    abs(ρ) < 1 || return nothing
+    F = lu(Matrix{Float64}(I - ρ * W); check=false)
+    issuccess(F) && last(logabsdet(F)) > 0 || return nothing
+    S = inv(F)
+    return S, sqrt.(vec(sum(abs2, S, dims=2)))
+end
+
+# The index (Sx'β)/sd and its exact derivative in (β, ρ). Both S and sd depend on ρ.
+function _latent_index(W, X, β, S, sd)
+    SX = S * X
+    raw = SX * β
+    dS = S * (W * S)
+    half_dvar = vec(sum(S .* dS, dims=2))
+    D = hcat(SX ./ sd, (dS * (X * β)) ./ sd .- raw .* half_dvar ./ sd .^ 3)
+    return raw ./ sd, D
+end
+
+function _iterated_probit_gmm(W, X::Matrix{Float64}, y::Vector{Float64},
+                              Z::Matrix{Float64}, β0::Vector{Float64}, maxiter::Int;
+                              ρ0::Float64=0.0)
+    P = length(β0)
+    θ = vcat(β0, ρ0)
+    # Gradient of ½‖Z'u‖², with the pieces the Gauss-Newton step needs.
+    function slope(θ, lat)
+        η, D = _latent_index(W, X, θ[1:P], lat...)
+        u, g = _generalized_residual(η, y)
+        m = Z' * u
+        G = Z' * (g .* D)
+        return (; η, u, m, G, grad = -(G' * m))
+    end
+    function newton_step(θ, lat, now)
+        H = zeros(P + 1, P + 1)
+        for j in 1:P+1
+            h = 1e-5 * max(1.0, abs(θ[j]))
+            j == P + 1 && (h = min(1e-5, (1 - abs(θ[j])) / 2))
+            up = copy(θ); up[j] += h
+            dn = copy(θ); dn[j] -= h
+            lu_, ld_ = j <= P ? (lat, lat) : (_latent_inverse(W, up[j]), _latent_inverse(W, dn[j]))
+            (lu_ === nothing || ld_ === nothing) && return nothing
+            H[:, j] = (slope(up, lu_).grad .- slope(dn, ld_).grad) ./ 2h
+        end
+        C = cholesky(Symmetric((H .+ H') ./ 2); check=false)
+        return issuccess(C) ? -(C \ now.grad) : nothing
+    end
+
+    lat = _latent_inverse(W, ρ0)
+    now = slope(θ, lat)
+    for it in 1:maxiter
+        # Gauss-Newton gets close in a few steps. With a strong signal it then
+        # converges slowly, since it leaves out the curvature of u.
+        step = it > 8 ? newton_step(θ, lat, now) : nothing
+        if step === nothing
+            F = qr(now.G, ColumnNorm())
+            abs(F.R[end, end]) > 1e-10 * abs(F.R[1, 1]) || return (; θ, lat, now, reason = :unidentified)
+            step = F \ now.m
+        end
+        # In the units of the moments, whose variance is of order 1, so this is a
+        # small share of a standard error whatever the covariates' scale.
+        norm(now.G * step) < 1e-7 && return (; θ, lat, now, reason = :converged)
+        q = sum(abs2, now.m)
+        a = 1.0
+        while true
+            a < 1e-10 && return (; θ, lat, now, reason = abs(θ[end]) > 0.99 ? :edge : :stuck)
+            θn = θ .+ a .* step
+            ln = _latent_inverse(W, θn[end])
+            if ln !== nothing
+                η = (ln[1] * (X * θn[1:P])) ./ ln[2]
+                if sum(abs2, Z' * first(_generalized_residual(η, y))) <= q * (1 + 1e-12)
+                    θ, lat = θn, ln
+                    break
+                end
+            end
+            a /= 2
+        end
+        now = slope(θ, lat)
+    end
+    return (; θ, lat, now, reason = abs(θ[end]) > 0.99 ? :edge : :maxiter)
+end
+
+# Gauss-Legendre on (-1, 1), 20 points, from the eigenvalues of the Jacobi matrix.
+const _GL20 = let E = eigen(SymTridiagonal(zeros(20), [k / sqrt(4k^2 - 1) for k in 1:19]))
+    (E.values, 2 .* E.vectors[1, :] .^ 2)
+end
+
+# P(Z₁ ≤ h, Z₂ ≤ k) - Φ(h)Φ(k) for standard normals with correlation r, which is
+# the integral of the bivariate density over the correlation from 0 to r, here in
+# the angle asin(r) (Drezner & Wesolowsky 1990).
+function _binormal_excess(h::Float64, k::Float64, r::Float64)
+    a = asin(clamp(r, -1.0, 1.0)) / 2
+    x, w = _GL20
+    acc = 0.0
+    for j in eachindex(x)
+        s, c = sincos(a * (x[j] + 1))
+        acc += w[j] * exp(-(h * h + k * k - 2h * k * s) / (2c * c))
+    end
+    return a * acc / 2π
+end
+
+# Z'E[uu']Z under the fitted model. Spatial lag makes the outcomes of different
+# units dependent, and the usual Z'diag(u²)Z leaves those covariances out.
+function _model_moment_covariance(Z, S, sd, η)
+    N = length(η)
+    R = (S * S') ./ (sd .* sd')
+    w = _normpdf_over_cdf.(η) .+ _normpdf_over_cdf.(-η)      # φ/(Φ(1 - Φ))
+    C = Matrix{Float64}(undef, N, N)
+    for j in 1:N
+        for i in 1:j-1
+            C[i, j] = w[i] * w[j] * _binormal_excess(η[i], η[j], R[i, j])
+        end
+        C[j, j] = _normpdf_over_cdf(η[j]) * _normpdf_over_cdf(-η[j])
+    end
+    return Z' * (Symmetric(C, :U) * Z)
+end
+
+# ═══════════════════════════════════════════════════════════════════════
+# SpatialProbitModel — GMM, one linearized step or iterated
 # ═══════════════════════════════════════════════════════════════════════
 
 """
     SpatialProbitModel
 
-A spatial probit fitted by linearized GMM, returned by
-[`fit_spatial_probit`](@ref).
+A spatial probit fitted by GMM, returned by [`fit_spatial_probit`](@ref). The
+field `method` is `:linearized` (one step) or `:gmm` (iterated).
 
-Fast, because it avoids the `N`-dimensional integral the exact likelihood
-needs, but less precise in small samples than the Gibbs sampler — see
-[`fit_bayesian_spatial_probit`](@ref) when precision on `rho` matters.
+GMM avoids the `N`-dimensional integral the exact likelihood needs. The Gibbs
+sampler is [`fit_bayesian_spatial_probit`](@ref).
 
 Use [`marginal_effects`](@ref) to interpret the fit: as in any probit the
 coefficients are not marginal effects, and the spatial lag adds feedback on
@@ -172,20 +344,44 @@ struct SpatialProbitModel{T<:AbstractFloat, M<:AbstractSparseMatrix{T}} <: Stats
     residuals::Vector{T}
     coefnames::Vector{String}
     converged::Bool
+    method::Symbol
 end
 
 """
-    fit_spatial_probit(W, X, y; varnames=nothing, instrument_lags=2)
+    fit_spatial_probit(W, X, y; method=:gmm, varnames=nothing,
+                       instrument_lags=2, maxiter=100)
 
 Fit the spatial autoregressive probit model
 
     y* = ρWy* + Xβ + ε,    y = 1(y* > 0)
 
-by the linearized GMM estimator of Klier & McMillen (2008). A standard probit
-supplies the ρ = 0 starting value; the moment conditions are then linearized
-around it and estimated by 2SLS with instruments `[X, WX, W²X]`.
+by GMM. `y` must be coded 0/1. Returns a `SpatialProbitModel`.
 
-`y` must be coded 0/1. Returns a `SpatialProbitModel`.
+Both methods make the generalized residuals `(y - Φ)φ/(Φ(1 - Φ))` orthogonal to the
+instruments `[X, WX, W²X]`, after Pinkse & Slade (1998).
+
+- `method = :gmm` (the default) iterates to the minimum, with the exact derivative of
+  the index in ρ. Its standard errors use the covariance that the fitted model implies
+  between units. It needs a dense inverse for each iteration: about 3 s for 2,000 units.
+- `method = :linearized` takes one 2SLS step from a standard probit
+  at ρ = 0, as Klier & McMillen (2008) do for the logit and McMillen's R function
+  `spprobit` does for the probit. It needs one dense inverse. It was the only method, and
+  so the default, up to version 0.9.5.
+
+**The one step is good only when ρ is small.** Median estimates with 300 units and a true slope
+of 1.5 (`validation/mc_spatial_probit_gmm.jl`):
+
+| true ρ | one step: slope, ρ̂ | iterated: slope, ρ̂ |
+|---|---|---|
+| 0 | 1.49, 0.00 | 1.50, 0.00 |
+| 0.4 | 1.40, 0.48 | 1.51, 0.40 |
+| 0.6 | 1.22, 0.83 | 1.52, 0.60 |
+| 0.8 | 0.86, 1.45 | 1.58, 0.80 |
+
+The iterated fit's 95% intervals for ρ covered 0.93 to 0.96 there. At ρ = −0.4 the one
+step is the more precise of the two, though biased towards 0. `:gmm` throws an
+`ArgumentError` if it reaches no minimum inside (−1, 1), which happened in 3 of 200
+samples whose covariates had no effect.
 
 Fitted probabilities use the heteroskedastic latent form
 `Φ(((I-ρW)⁻¹Xβ)ᵢ / √[(I-ρW)⁻¹(I-ρW)⁻ᵀ]ᵢᵢ)`, which needs a dense inverse of
@@ -195,31 +391,22 @@ Fitted probabilities use the heteroskedastic latent form
 It is a pseudo-likelihood — the estimator is GMM, not ML — so it is comparable
 across specifications fit the same way, but is not an ML criterion.
 
-Linearizing around ρ = 0 buys speed at a real cost in efficiency. Over 8
-replications at ρ = 0.4 this estimator had a standard deviation of about 0.25 at
-N = 196 and 0.18 at N = 400 — roughly 2.5× that of
-[`fit_bayesian_spatial_probit`](@ref) on the same data. It also overstates a
-positive ρ, and the more so the larger it is: with 800
-units, a true ρ of 0, 0.2, 0.4, 0.6 and 0.8 gave a median ρ̂ of −0.01, 0.22, 0.48,
-0.86 and 1.50, and at 0.8 no fit had a ρ̂ inside (−1, 1)
-(`validation/mc_spatial_probit_outlier.jl`).
-Treat ρ̂ as a coarse reading, and prefer the Gibbs sampler when ρ matters.
-
-!!! warning "One strong outlier breaks this estimator"
-    An observation whose outcome its covariates make very unlikely gets a very
-    large weight in the GMM step. With 300 units and a slope of 1.5, one such point at
-    `x = 5` gave a median slope near −60. So the function throws an
-    `ArgumentError` naming the observation when a standard probit gives its
+!!! warning "Outliers pull the slopes towards zero"
+    With 300 units and a slope of 1.5, one observation at `x = 5` with the unlikely
+    outcome gives a slope near 1, with either method and with
+    [`fit_bayesian_spatial_probit`](@ref). So the function warns,
+    naming the observation, when a standard probit gives its
     outcome a probability below `0.05/N`, or when it alone moves a slope by 5 of
-    that probit's standard errors. Milder outliers pass, and many similar ones
-    can hide each other: ten at `x = 5` among 300 units were never refused. Both
-    can still ruin the fit. If the data are right, use
-    [`fit_bayesian_spatial_probit`](@ref).
+    that probit's standard errors in the linearized step. Milder outliers pass, and
+    many similar ones can hide each other: ten at `x = 5` among 300 units give no
+    warning, and the slope is then about 0.3.
 
-Separated data, where a covariate predicts some outcomes perfectly, also throw an
-`ArgumentError`, naming the covariate: its coefficient has no finite estimate.
+Separated data, where a covariate predicts some outcomes perfectly, throw an
+`ArgumentError`, naming the covariate: its coefficient has no finite estimate. The
+check is exact up to rounding, and near-collinear covariates do not trigger it. Data
+that carry no information about ρ are refused with a message of their own.
 
-If `ρ̂` falls outside (−1, 1) without such an observation, the fit
+If the one-step `ρ̂` falls outside (−1, 1), the fit
 is returned with a warning and `m.converged == false`. `coef(m)` keeps the value
 estimated, while `m.rho`, the fitted probabilities and the marginal effects use ±0.99.
 
@@ -237,9 +424,13 @@ function fit_spatial_probit(
     X::AbstractMatrix{T},
     y::AbstractVector{T};
     varnames::Union{Nothing, Vector{String}}=nothing,
-    instrument_lags::Int=2
+    instrument_lags::Int=2,
+    method::Symbol=:gmm,
+    maxiter::Int=100
 ) where {T<:AbstractFloat, M<:AbstractSparseMatrix{T}}
 
+    method in (:linearized, :gmm) || throw(ArgumentError(
+        "fit_spatial_probit: method must be :linearized or :gmm, not :$method"))
     N, K = size(X)
     @assert length(y) == N "y and X must have the same number of rows"
     @assert all(v -> v == zero(T) || v == one(T), y) "y must be coded 0/1"
@@ -252,42 +443,36 @@ function fit_spatial_probit(
     check_design_rank(X_aug, cnames, "fit_spatial_probit";
                       context = "`X` must not contain its own intercept, since one is added.")
 
+    allequal(y) && throw(ArgumentError(
+        "fit_spatial_probit: every `y` is $(Int(y[1])), so there is nothing to estimate."))
+    δ = _separating_direction(X_aug, y)
+    if δ !== nothing
+        size_ = [abs(δ[k+1]) * std(view(X, :, k)) for k in 1:K]
+        sep = [vnames[k] for k in 1:K if size_[k] > 1e-6 * maximum(size_; init=0.0)]
+        throw(ArgumentError(
+            "fit_spatial_probit: the covariates predict some outcomes perfectly (separation), so the " *
+            "probit coefficient of $(join(sep, ", ")) has no finite estimate. Typically a dummy " *
+            "variable has the same `y` in every unit where it is 1. Drop it or merge its category."))
+    end
+
     β0 = _fit_probit(X_aug, Vector{T}(y))
 
     η0 = X_aug * β0
 
     # The starting probit's standard errors, from the observed information.
-    h0 = (2 .* y .- 1) .* η0
-    r0 = _normpdf_over_cdf.(h0)
-    info0 = Symmetric(X_aug' * (max.(r0 .* (r0 .+ h0), 0) .* X_aug))
+    u0, g0 = _generalized_residual(η0, y)
+    info0 = Symmetric(X_aug' * (g0 .* X_aug))
     se0 = try
         sqrt.(max.(diag(inv(info0)), 0))
     catch
         fill(T(Inf), P)
     end
-    sep = [vnames[k] for k in 1:K if !(se0[k+1] * std(view(X, :, k)) < _SEPARATED_SE)]
-    isempty(sep) || throw(ArgumentError(
-        "fit_spatial_probit: the covariates predict some outcomes perfectly (separation), so the " *
-        "probit coefficient of $(join(sep, ", ")) has no finite estimate. Typically a dummy " *
-        "variable has the same `y` in every unit where it is 1. Drop it or merge its category."))
 
     p_obs = [_normcdf(y[i] == one(T) ? η0[i] : -η0[i]) for i in 1:N]
     bad = filter(i -> N * p_obs[i] < _OUTLIER_LEVEL, sortperm(p_obs))
-    isempty(bad) || _refuse_probit_outlier(bad, X, y, vnames,
+    isempty(bad) || _warn_probit_outlier(bad, X, y, vnames,
         "a standard probit gives the outcome observed a probability of " *
         "$(round(p_obs[bad[1]]; sigdigits=2))" * (length(bad) > 1 ? " or a little more" : ""))
-
-    Φ0 = clamp.(_normcdf.(η0), _EPS_P, 1 - _EPS_P)
-    φ0 = _normpdf.(η0)
-    s0 = sqrt.(Φ0 .* (one(T) .- Φ0))
-
-    # Scaled generalized residual and gradient blocks at ρ = 0.
-    u0 = (y .- Φ0) ./ s0
-    G_β = (φ0 ./ s0) .* X_aug
-    G_ρ = (φ0 ./ s0) .* (W * η0)
-
-    dep = u0 .+ G_β * β0
-    R = hcat(G_β, G_ρ)
 
     # Instruments: spatial lags of the covariates only. W*intercept equals the
     # intercept under row-standardization, so including it would be collinear.
@@ -304,8 +489,21 @@ function fit_spatial_probit(
     end
     Z = reduce(hcat, blocks)
 
+    # The generalized residual and its gradient blocks at ρ = 0.
+    G_β = g0 .* X_aug
+    G_ρ = g0 .* (W * η0)
+    dep = u0 .+ G_β * β0
+    R = hcat(G_β, G_ρ)
+
     ZtZ = Symmetric(Z' * Z)
     Rhat = Z * (ZtZ \ (Z' * R))
+
+    # What of ρ's regressor the slopes' regressors leave: one over ρ's standard error.
+    own = norm(Rhat[:, end] .- Rhat[:, 1:P] * (qr(Rhat[:, 1:P], ColumnNorm()) \ Rhat[:, end]))
+    own * _UNIDENTIFIED_SE > 1 || throw(ArgumentError(
+        "fit_spatial_probit: the data do not identify ρ. It is identified only through the spatial " *
+        "lag of the covariates' part of the index, and here that lag is constant or a combination of " *
+        "the covariates. This happens when the covariates have no effect on `y` at all."))
 
     RhRh = Symmetric(Rhat' * Rhat)
     converged = true
@@ -333,8 +531,10 @@ function fit_spatial_probit(
     lev = vec(sum(RB .* Rhat, dims=2))
     shift = abs.(RB[:, 2:P] .* e_lin ./ max.(one(T) .- lev, eps(T))) ./ se0[2:P]'
     big, at = findmax(shift)
-    big >= _OUTLIER_SHIFT && _refuse_probit_outlier([at[1]], X, y, vnames,
+    isempty(bad) && big >= _OUTLIER_SHIFT && _warn_probit_outlier([at[1]], X, y, vnames,
         "it alone moves the coefficient of $(vnames[at[2]]) by about $(round(big; sigdigits=2)) standard errors")
+
+    method === :gmm && return _fit_probit_gmm(W, X_aug, Vector{T}(y), Z, β0, cnames, maxiter)
 
     if abs(ρ_hat) >= one(T)
         converged = false
@@ -358,7 +558,42 @@ function fit_spatial_probit(
     ll = _probit_loglik(index, Vector{T}(y))
 
     return SpatialProbitModel{T, M}(θ, V, ρ_hat, σ2, ll, W, X_aug,
-        Vector{T}(y), index, probs, res, cnames, converged)
+        Vector{T}(y), index, probs, res, cnames, converged, :linearized)
+end
+
+function _fit_probit_gmm(W::M, X_aug::Matrix{T}, y::Vector{T}, Z, β0, cnames,
+                         maxiter::Int) where {T<:AbstractFloat, M<:AbstractSparseMatrix{T}}
+    N = length(y)
+    X64, y64 = Matrix{Float64}(X_aug), Vector{Float64}(y)
+    # Lags of a covariate can be collinear (W²x = x on a bipartite graph); keep a basis.
+    F = qr(Matrix{Float64}(Z), ColumnNorm())
+    rk = count(d -> abs(d) > 1e-10 * abs(F.R[1, 1]), diag(F.R))
+    rk >= size(X_aug, 2) + 1 || throw(ArgumentError(
+        "fit_spatial_probit: the instruments have rank $rk, fewer than the $(size(X_aug, 2) + 1) " *
+        "coefficients, so ρ is not identified. The spatial lags of the covariates add nothing to the covariates."))
+    Q = Matrix(F.Q)[:, 1:rk]
+
+    f = _iterated_probit_gmm(W, X64, y64, Q, Vector{Float64}(β0), maxiter)
+    if f.reason !== :converged
+        why = f.reason === :edge ? "ρ ran to the edge of (-1, 1) (ρ = $(round(f.θ[end]; sigdigits=4)))" :
+              f.reason === :unidentified ? "the moments do not identify all the coefficients" :
+              f.reason === :maxiter ? "no minimum was reached in $maxiter iterations" :
+              "no step lowers the criterion, at a point that is not a minimum"
+        throw(ArgumentError(
+            "fit_spatial_probit: the iterated GMM did not converge: $why. ρ is identified only through the " *
+            "covariates, so this happens when they have little effect, in small samples, and when they " *
+            "almost separate the outcomes. method = :linearized and fit_bayesian_spatial_probit do not need a minimum."))
+    end
+
+    S, sd = f.lat
+    η, G = f.now.η, f.now.G
+    A = (G' * G) \ G'
+    V = A * _model_moment_covariance(Q, S, sd, η) * A'
+    V = (V .+ V') ./ 2
+    probs = _normcdf.(η)
+    res = y .- probs
+    return SpatialProbitModel{T, M}(f.θ, V, f.θ[end], dot(res, res) / N,
+        _probit_loglik(η, y64), W, X_aug, y, η, probs, res, cnames, true, :gmm)
 end
 
 StatsAPI.coef(m::SpatialProbitModel) = m.coef
@@ -372,8 +607,9 @@ StatsAPI.dof_residual(m::SpatialProbitModel) = length(m.y) - length(m.coef)
 StatsAPI.predict(m::SpatialProbitModel) = m.fitted_prob
 
 function Base.show(io::IO, m::SpatialProbitModel{T}) where {T}
-    println(io, "Spatial Probit Model (linearized GMM)")
-    println(io, "═════════════════════════════════════")
+    title = "Spatial Probit Model ($(m.method === :gmm ? "iterated" : "linearized") GMM)"
+    println(io, title)
+    println(io, "═"^length(title))
     @printf(io, "  N = %d,  ρ = %.4f\n", nobs(m), m.rho)
     @printf(io, "  Pseudo Log-Lik = %.2f,  Hit rate = %.3f\n",
         m.loglik, mean((m.fitted_prob .>= T(0.5)) .== (m.y .== one(T))))
@@ -574,9 +810,9 @@ in one chain's summaries — at the defaults the effective sample size for ρ is
 only about 100, so `vcov` and the posterior mean carry a few percent of noise
 — but read a small-`N` ρ as biased toward zero whatever the chain length.
 Check `accept_rate` sits in 0.2–0.5. When `N` is small and ρ is the quantity of
-interest, [`fit_spatial_probit`](@ref) is the better choice: its ρ bias runs
-the other way and is smaller from `N = 64` up (+0.044 at 64, +0.008 at 144,
-against −0.112 and −0.058 here on the same data).
+interest, [`fit_spatial_probit`](@ref) is the better choice: at
+a true ρ of 0.4 its median ρ̂ was 0.39 with 100 units and 0.40 with 300
+(`validation/mc_spatial_probit_gmm.jl`).
 
 !!! note "Identification"
     The design has to have full column rank. `X` goes in without an
