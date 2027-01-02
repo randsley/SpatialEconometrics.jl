@@ -18,8 +18,9 @@ Result of [`error_breakdown`](@ref). `λ` is the spatial error coefficient in
   intervals. It can have several pieces, so `ρ = 0` may be rejected again at a
   `|λ|` above `breakdown`.
 - `cs_independent` — the set for `ρ` if the errors are independent (`λ = 0`).
-- `cs_allowed` — the set for `ρ` over all `|λ| ≤ max_error`; `nothing` if
-  `max_error` was not given. Its ends are at most 1e-9 too wide.
+- `cs_allowed` — every `ρ` accepted at some `|λ| ≤ max_error`; `nothing` if
+  `max_error` was not given. It is found numerically from outside: a piece still
+  undecided at length 1e-9 is kept.
 - `max_error` — as given, or `NaN`.
 - `level`, `n`, `K` — the level, units, and columns of `[Z, W_eZ]` after
   dependent ones are dropped.
@@ -145,10 +146,12 @@ coefficient, not the correlation between neighbours.
 
 Returns an [`ErrorBreakdown`](@ref):
 - **`breakdown`**: the smallest `|λ|` at which the data accept `ρ = 0`. If there is no lag, it
-  exceeds the true `|λ|` with probability at most `1 − level` in large samples.
+  exceeds the true `|λ|` with probability at most `1 − level` in large samples. So, if there is no
+  lag, it is a lower confidence bound for `|λ|`.
 - **`lambda_set`**: every `λ` at which `ρ = 0` is accepted.
-- **`cs_allowed`**, if `max_error` is given: a set for `ρ` that holds for every
-  `|λ| ≤ max_error`. `max_error` has no default, because it is your assumption.
+- **`cs_allowed`**, if `max_error` is given: every `ρ` that is compatible with the data at
+  one or more `λ` with `|λ| ≤ max_error`. Its coverage holds whenever the true `λ` is in
+  that range. `max_error` has no default, because it is your assumption.
 
 ```julia
 s = error_breakdown(y, X, W; basis = B)
@@ -169,7 +172,9 @@ variance, at `(I − λW_e)(I − ρW)y`. The projection is on `[Z, W_eZ]`, whic
 `(I − λW_e)f` for every `λ`. The moment matrix uses `W` even when `error_weights`
 differ. The statistic is a polynomial in `ρ` and `λ`, so no grid is used: the ends of
 `lambda_set` and `cs_independent` are roots of a quartic, and `cs_allowed` is found by
-halving intervals, leaving one out only when it is certain to be rejected.
+halving intervals. One is left out only when bounds on the polynomial put all of it
+above 0 by more than a rounding tolerance, and one undecided at length 1e-9 is kept. So
+the result is a conservative approximation in floating point, not a formal certificate.
 
 `cs_independent` is not `root_rho`'s set: the basis is larger and the moment is the
 first step's.
@@ -177,14 +182,14 @@ first step's.
 ### What the guarantee needs
 
 - **Errors of this form, on these weights.** Other forms are not covered.
-- **`f` in the span of `Z`.** What a coarse basis leaves out is read as dependence, and
-  raises `breakdown`. `[Z, W_eZ]` has about twice `root_rho`'s columns, so an irregular
+- **`f` in the span of `Z`.** What a coarse basis leaves out can be read as
+  dependence and move `breakdown`, usually up if the true `λ` is near 0. `[Z, W_eZ]` has about twice `root_rho`'s columns, so an irregular
   region needs more merging ([`merge_basis`](@ref)), and that makes this risk larger.
 - **Neighbours' covariates.** If they affect `y` directly, put `WX` in `X`. The `W_eZ` part of
   the basis is there for the filter and does not cover them: with `f = Zψ + W_eZγ`, the
   filter leaves `−λW_e²Zγ` outside.
-- **`K/n` small.** With `K/n` well above 0 the sets cover somewhat less than `level`, as
-  `root_rho`'s do.
+- **`K/n` small.** With `K/n` well above 0 the variance estimate may be biased, and
+  the sets may cover less than `level`.
 - A penalised smoother is not covered, and `penalty` or `lambda` is an error.
 
 !!! warning "Proved, but not checked by anyone else"

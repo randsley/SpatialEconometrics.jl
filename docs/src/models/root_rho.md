@@ -127,10 +127,12 @@ follow `u = λW_e u + ε` and reports the smallest `|λ|` at which the data acce
 s = error_breakdown(y, X, W; basis = B, max_error = 0.3)
 s.breakdown     # the smallest |λ| compatible with no lag
 s.lambda_set    # every λ compatible with no lag
-s.cs_allowed    # a set for ρ that holds for every |λ| ≤ 0.3
+s.cs_allowed    # every ρ compatible with some |λ| ≤ 0.3
 ```
 
-`λ` is the spatial error coefficient, not the correlation between neighbours.
+`λ` is the spatial error coefficient, not the correlation between neighbours. If
+there is no lag, `breakdown` is a lower confidence bound for `|λ|`. `cs_allowed`
+covers the true `ρ` at the stated level whenever the true `λ` is in the range.
 `max_error` is your assumption, so it has no default. `error_weights` gives the
 errors other weights than the lag's.
 
@@ -145,7 +147,7 @@ median of 0.48, and a lag of 0.4 with independent errors gave 0.26.
 | `cs_allowed` covers `ρ₀` when the limit is `max(\|λ₀\|, 0.1)` | 0.968–0.998 |
 
 Three things can mislead:
-- **A basis too coarse for the surface raises the value.** With no lag and
+- **A basis too coarse for the surface can move the value**, up or down. With no lag and
   independent errors the value should be 0. It was 0 in 0.967 of draws with 8
   knots per side, 0.843 with 4, and in none with 3. The function projects on
   `[Z, W_eZ]`, about twice `root_rho`'s columns, so an irregular region needs

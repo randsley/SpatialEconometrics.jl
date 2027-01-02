@@ -29,7 +29,7 @@ The note is self-contained. The one result it takes from elsewhere is a martinga
 whether it is right, wrong, or right with a repair:
 \begin{enumerate}[label=(\roman*)]
 \item Theorem~\ref{t:clt}, the central limit theorem. \emph{Is the martingale theorem applied correctly to a triangular array?}
-\item Theorem~\ref{t:var}, the variance estimator. \emph{This is the longest argument, and the likeliest place for a mistake.}
+\item Theorem~\ref{t:var}, the variance estimator. \emph{This is the main result, and the likeliest place for a mistake.}
 \item Theorem~\ref{t:set} and Proposition~\ref{p:corr}, the sets. These are short.
 \item Corollary~\ref{c:interval}, which removes the grid over $\lambda$.
 \item Whether the assumptions are consistent with each other and reasonable, and whether any is used without being stated.
@@ -73,9 +73,10 @@ At the truth, $(I-\rho_0W)y=f+u$ and $(I-\lambda_0W_e)u=\eps$, so
 \begin{equation}\label{e:truth}
 \eta(\rho_0,\lambda_0)=f^*+\eps,\qquad f^*=(I-\lambda_0W_e)f\in\Span(B).
 \end{equation}
-Write $b=C'f^*$, and $c$ for a constant that may change from line to line but depends only on the bounds below. All objects may change with $n$
+Write $b=C'f^*$, and $c$ for a constant that may change from line to line but depends only on the bounds below. A0 is assumed throughout. All objects may change with $n$
 (a triangular array), $\rho_0$ and $\lambda_0$ included. The design $(W,W_e,Z,f)$ is fixed.
-\begin{enumerate}[label=\textbf{A\arabic*}]
+\begin{enumerate}[label=\textbf{A\arabic*},start=0]
+\item $I-\rho_0W$ and $I-\lambda_0W_e$ are nonsingular, and $\rho_0$ and $\lambda_0$ belong to the ranges searched. (No uniform bound on the inverses is needed: filtering at the truth removes both.)
 \item The $\eps_i$ are independent with mean 0, variances $\sigma_i^2\in[\slo^2,\shi^2]$, $\slo>0$, and $\E\eps_i^4\le\mu_4<\infty$.
 \item $\op W\le c_W$.
 \item $\max_ih_i\le\bar h<1$, and $K/n\to0$.
@@ -83,8 +84,9 @@ Write $b=C'f^*$, and $c$ for a constant that may change from line to line but de
 \item $\norm{f^*}^2=O(n)$ and $\max_ib_i^2=o(n)$.
 \item $\sum_ib_i^2h_i=o(n)$.
 \end{enumerate}
-A4 keeps the moment from degenerating. A5 says that no single unit carries the linear part, and A6 that the linear part does not
-sit on high-leverage units; A6 holds, for example, if $\max_ih_i\to0$ or if the $b_i$ are bounded. \emph{Identification of $\rho_0$ is not assumed.}
+A4 keeps the moment from degenerating; Lemma~\ref{l:a4} derives it from $W$. A5 says that no single unit carries the linear part, and A6 that the linear part does not
+sit on high-leverage units. Only Theorem~\ref{t:var}(c) uses A6, and Theorem~\ref{t:var}(b) gives the exact condition it stands in for. A6 holds, for example, if $\max_ih_i\to0$ or if the $b_i$ are bounded. \emph{Identification of $\rho_0$ is not assumed.}
+The assumptions are consistent. For example, let the units form reciprocal pairs, $W=W_e$, $f$ be constant and $Z=\mathbf 1$: then $K=1$, $h_i=1/n$, $b=0$ and $\fro{C_s}^2$ is of order $n$.
 
 \section{Three lemmas}
 \begin{lemma}\label{l:bound}
@@ -97,11 +99,20 @@ $|\Delta_{ii}|\le c_W/\sqrt{M_{ii}}\le c_W/\sqrt{1-\bar h}$, and $\op C\le\op{W'
 rank at most $K$, so $\fro H^2\le K\op C^2$. The rest is immediate.
 \end{proof}
 
+\begin{lemma}[A4 from $W$]\label{l:a4}
+Assume A2, A3 and $\diag W=0$, and let $W_s=(W+W')/2$. Then $\fro{C_s-W_s}\le c_W\bigl(1+1/\sqrt{1-\bar h}\bigr)\sqrt K$. So A4 holds if and only if $\liminf\fro{W_s}^2/n>0$.
+\end{lemma}
+\begin{proof}
+$C-W'=-W'P_B-\Delta M$, and symmetrising does not increase the Frobenius norm. First, $\fro{W'P_B}\le c_W\sqrt K$. Next, $\diag W=0$ gives $\Delta_{ii}=-(W'P_B)_{ii}/M_{ii}$ and $|(W'P_B)_{ii}|\le c_W\sqrt{h_i}$, so
+$\fro{\Delta M}^2=\sum_i\Delta_{ii}^2M_{ii}\le c_W^2\sum_ih_i/(1-h_i)\le c_W^2K/(1-\bar h)$. As $K/n\to0$, $\fro{C_s}/\sqrt n$ and $\fro{W_s}/\sqrt n$ have the same limit points.
+\end{proof}
+If $W\ge0$, $\fro{W_s}^2\ge\frac12\fro W^2$. For row-standardised weights on $k$ nearest neighbours that is $n/(2k)$, so A4 holds when $k$ is fixed (A2 must still hold: row-standardisation does not ensure it, as hubs show).
+
 \begin{lemma}\label{l:tri}
 Let $L$ be the strictly lower triangular part of a symmetric $n\times n$ matrix $Y$. Then $\op L\le\lceil\log_2n\rceil\,\op Y$.
 \end{lemma}
 \begin{proof}
-Pad the index set to $2^m$, $m=\lceil\log_2n\rceil$. At level $k=1,\dots,m$ cut the indices into consecutive blocks of length $2^{m-k+1}$ and
+Pad $Y$ with zero rows and columns to size $2^m$, $m=\lceil\log_2n\rceil$. At level $k=1,\dots,m$ cut the indices into consecutive blocks of length $2^{m-k+1}$ and
 each block into two halves. Let $L_k$ hold the entries of $Y$ whose row is in the second half, and whose column is in the first half,
 of the same block. Each pair $i>j$ belongs to exactly one level, the finest at which $i$ and $j$ share a block. So $L=\sum_kL_k$. Within a level the
 blocks have disjoint rows and disjoint columns, so $\op{L_k}$ is the largest norm among submatrices of $Y$, and is at most $\op Y$.
@@ -132,13 +143,17 @@ Under A1--A5, $g(\rho_0,\lambda_0)/\sqrt V\to N(0,1)$ in distribution.
 \begin{proof}
 Let $\gamma_{ij}$ be the entries of $C_s$, $L$ its strictly lower part, $w=L\eps$, so $w_i=\sum_{j<i}\gamma_{ij}\eps_j$. Then $g=\sum_i\xi_i$ with
 $\xi_i=\eps_i(b_i+2w_i)$, a martingale difference array for $\mathcal F_i=\sigma(\eps_1,\dots,\eps_i)$. By Hall and Heyde (1980, Corollary~3.1) it is enough
-that (1) $\sum_i\E(\xi_i^2\mid\mathcal F_{i-1})/V\to1$ in probability and (2) $\sum_i\E\xi_i^4/V^2\to0$, which implies the conditional Lindeberg
-condition. Their nesting condition on the $\sigma$-fields is not needed when the limit in (1) is a constant (their remarks after the corollary).
+that (1) $\sum_i\E(\xi_i^2\mid\mathcal F_{i-1})/V\to1$ in probability and (2) $\sum_i\E\xi_i^4/V^2\to0$. With $X_i=\xi_i/\sqrt V$, (2) implies the conditional Lindeberg
+condition, because for every $\delta>0$
+\[
+\E\Bigl[\sum_i\E\bigl(X_i^2\mathbf 1_{\{|X_i|>\delta\}}\mid\mathcal F_{i-1}\bigr)\Bigr]\le\delta^{-2}\sum_i\E X_i^4\to0,
+\]
+and the inner sum is non-negative. Their nesting condition on the $\sigma$-fields is not needed when the limit in (1) is a constant (their remarks after the corollary).
 
 \emph{(1)} $\sum_i\E(\xi_i^2\mid\mathcal F_{i-1})=\sum_i\sigma_i^2(b_i+2w_i)^2$ has mean $V$. With $\Sigma=\Diag(\sigma_i^2)$ its deviation from $V$ is $4\mathcal A+4(\mathcal B-\E\mathcal B)$, where
 $\mathcal A=(L'\Sigma b)'\eps$ and $\mathcal B=\eps'\Phi\eps$, $\Phi=L'\Sigma L$.
 \begin{itemize}
-\item $\Var\mathcal A\le\shi^6\op L^2\norm b^2$. By \eqref{e:vlow} and $(x+y)^2\ge4xy$, $V^2\ge8\slo^6\norm b^2\fro{C_s}^2$. So, by Lemmas~\ref{l:bound} and \ref{l:tri},
+\item If $b=0$ then $\mathcal A=0$. Otherwise $\Var\mathcal A\le\shi^6\op L^2\norm b^2$. By \eqref{e:vlow} and $(x+y)^2\ge4xy$, $V^2\ge8\slo^6\norm b^2\fro{C_s}^2$. So, by Lemmas~\ref{l:bound} and \ref{l:tri},
 $\Var\mathcal A/V^2\le c\,\op L^2/\fro{C_s}^2=O(\log^2n/n)$.
 \item The off-diagonal part of $\mathcal B$ has variance at most $2\shi^4\fro\Phi^2$, and
 $\fro\Phi\le\shi^2\op L\fro L\le\shi^2\lceil\log_2n\rceil\op{C_s}\fro{C_s}$. Divided by $V^2\ge4\slo^8\fro{C_s}^4$, this is $O(\log^2n/n)$.
@@ -154,11 +169,27 @@ by A5 and Lemma~\ref{l:bound}, while $V^2\ge cn^2$.
 \end{proof}
 
 \section{The variance estimator}
+The HC2 terms have an exact mean. Since $M$ is a projection, $\sum_jM_{ij}^2=M_{ii}$, and at the truth $\uh=M\eps$, so
+\begin{equation}\label{e:mean}
+\E s_i=\sum_j\frac{M_{ij}^2}{M_{ii}}\sigma_j^2,
+\end{equation}
+a weighted average of the variances, with weight $1-h_i$ on unit $i$ itself. Define
+\begin{equation}\label{e:bias}
+\mathfrak B_n=\sum_ib_i^2(\E s_i-\sigma_i^2)=\sum_ib_i^2\sum_{j\ne i}\frac{M_{ij}^2}{M_{ii}}(\sigma_j^2-\sigma_i^2).
+\end{equation}
 \begin{theorem}\label{t:var}
-Under A1--A6, $\Vh(\rho_0,\lambda_0)/V\to1$ in probability.
+Assume A1--A5. At $(\rho_0,\lambda_0)$:
+\begin{enumerate}[label=(\alph*)]
+\item $\Vh-V=\mathfrak B_n+o_p(n)$;
+\item $\Vh/V\to1$ in probability if and only if $\mathfrak B_n=o(n)$;
+\item this holds under A6, and it holds without A6 if all the variances are equal, when $\mathfrak B_n=0$.
+\end{enumerate}
 \end{theorem}
 \begin{proof}
-By \eqref{e:vlow} it is enough that $\Vh-V=o_p(n)$. Write $\sigma^2$ and $\eps^2$ for the vectors with entries $\sigma_i^2$ and $\eps_i^2$; then $V=2\sigma^{2\prime}\Omega\sigma^2+\sum_ib_i^2\sigma_i^2$.
+(b) follows from (a), because $V$ is of exact order $n$: \eqref{e:vlow} bounds it below, and Lemma~\ref{l:bound} above. For (c), the weights on $j\ne i$ in \eqref{e:bias} sum to $h_i$, so
+$|\mathfrak B_n|\le(\shi^2-\slo^2)\sum_ib_i^2h_i$.
+
+For (a), write $\sigma^2$ and $\eps^2$ for the vectors with entries $\sigma_i^2$ and $\eps_i^2$; then $V=2\sigma^{2\prime}\Omega\sigma^2+\sum_ib_i^2\sigma_i^2$.
 
 \emph{Fact 1.} $\Omega$ has non-negative entries, a zero diagonal and row sums $\norm{C_se_i}^2\le c$. So $\op\Omega\le c$ and $\fro\Omega^2\le cn$.
 
@@ -179,43 +210,57 @@ $\op\Omega\norm\nu^2=O_p(K)$. All are $o_p(n)$, since $K/n\to0$.
 
 \emph{Linear part.} Since $Cf^*=0$ and $P_Bf^*=f^*$, $\bh=H(f^*+\eps)=b+\zeta$ with $\zeta=H\eps$. So
 \[
-\sum_i\bigl[\bh_i^2-((H\circ H)s)_i\bigr]s_i-\sum_ib_i^2\sigma_i^2
-=\underbrace{\sum b_i^2(\eps_i^2-\sigma_i^2)}_{T_1}+\underbrace{\sum b_i^2\nu_i}_{T_2}+\underbrace{2\sum b_i\zeta_is_i}_{T_3}+\underbrace{\sum\zeta_i^2s_i}_{T_4}-\underbrace{s'(H\circ H)s}_{T_5}.
+\sum_i\bigl[\bh_i^2-((H\circ H)s)_i\bigr]s_i
+=\underbrace{\sum b_i^2s_i}_{T_1}+\underbrace{2\sum b_i\zeta_is_i}_{T_2}+\underbrace{\sum\zeta_i^2s_i}_{T_3}-\underbrace{s'(H\circ H)s}_{T_4}.
 \]
 \begin{itemize}
-\item $\Var T_1\le\mu_4\sum b_i^4\le\mu_4\max_ib_i^2\norm b^2=o(n^2)$, by A5 and Lemma~\ref{l:bound}.
-\item $T_2$: by \eqref{e:nu}, the parts with $h_i\eps_i^2$ and $\vartheta_i^2/M_{ii}$ have absolute mean at most $c\sum b_i^2h_i=o(n)$, by A6. The part
-$-2\sum_ib_i^2\eps_i\vartheta_i$ is a quadratic form with zero diagonal and entries $-2b_i^2(P_B)_{ij}$. By Lemma~\ref{l:fourth} its variance is at most
-$8\shi^4\sum_ib_i^4h_i\le8\shi^4\max_ib_i^2\sum_ib_i^2h_i=o(n^2)$.
-\item $T_4$: by Lemma~\ref{l:fourth}, $\E\zeta_i^4\le c\,(\sum_jH_{ij}^2)^2$, so $\E\zeta_i^2s_i\le(\E\zeta_i^4)^{1/2}(\E s_i^2)^{1/2}\le c\sum_jH_{ij}^2$, and $\E T_4\le c\fro H^2=O(K)$.
-\item $T_5$: $\E T_5=\sum_{ij}H_{ij}^2\E s_is_j\le c\fro H^2=O(K)$, and $T_5\ge0$.
-\item $|T_3|\le2(\sum b_i^2s_i)^{1/2}\,T_4^{1/2}=O_p(\sqrt n)\,O_p(\sqrt K)=o_p(n)$, since $\E\sum b_i^2s_i\le c\norm b^2$. \qedhere
+\item $T_1=\eps'A\eps$ with $A=MD_bM$ and $D_b=\Diag(b_i^2/M_{ii})$. Its mean is $\sum_ib_i^2\sigma_i^2+\mathfrak B_n$. Its diagonal part $\sum_iA_{ii}(\eps_i^2-\sigma_i^2)$ and its off-diagonal part are uncorrelated, and
+by A1 and Lemma~\ref{l:fourth} its variance is at most $c\fro A^2\le c\fro{D_b}^2\le c\sum_ib_i^4\le c\max_ib_i^2\norm b^2=o(n^2)$, by A5. So $T_1=\sum_ib_i^2\sigma_i^2+\mathfrak B_n+o_p(n)$.
+\item $T_3$: by Lemma~\ref{l:fourth}, $\E\zeta_i^4\le c\,(\sum_jH_{ij}^2)^2$, so $\E\zeta_i^2s_i\le(\E\zeta_i^4)^{1/2}(\E s_i^2)^{1/2}\le c\sum_jH_{ij}^2$, and $\E T_3\le c\fro H^2=O(K)$.
+\item $T_4$: $\E T_4=\sum_{ij}H_{ij}^2\E s_is_j\le c\fro H^2=O(K)$, and $T_4\ge0$.
+\item $|T_2|\le2\,T_1^{1/2}T_3^{1/2}=O_p(\sqrt n)\,O_p(\sqrt K)=o_p(n)$, since $\E T_1\le c\norm b^2$. \qedhere
 \end{itemize}
+\end{proof}
+
+\paragraph{Some condition like A6 is needed.} Let $n=3m+2m^2$, with $m$ blocks of three units and $m^2$ reciprocal pairs, $W_e=W$ and $\rho_0=\lambda_0=0$. On a block let units 1, 2 and 3 have as their one neighbour units 2, 1 and 1. Let $Z$ hold the $m$ block indicators, so that $WZ$ adds
+no column. Let $f=\sqrt{n/m}$ on the blocks and 0 on the pairs, and let $\eps$ be normal with variances $(4,1,4)$ on a block and 1 on the pairs. Then A0--A5 hold, with $K/n\to0$ and $\max_ih_i=1/3$. On a block
+$b=\sqrt{n/m}\,(\tfrac12,0,-\tfrac12)'$ and $\E s=(3.5,2,3.5)'$, so $\sum_ib_i^2h_i=n/6$ and $\mathfrak B_n=-n/4$, while $V/n\to4$. Hence $\Vh/V\to15/16$, and the nominal 95\% set covers with probability tending to 0.9423. In simulation with $m=30$ ($n=1890$,
+20\,000 draws) the mean of $\Vh/V$ is 0.939 and the coverage 0.942. With equal variances it is 0.949.
+
+\begin{corollary}\label{c:simple}
+Let $\Vh_0=2s'\Omega s+\sum_i\bh_i^2s_i$ be the estimate without its noise correction. Theorem~\ref{t:var} holds for $\Vh_0$ too. For every data set and every $(\rho,\lambda)$, $\Vh_0\ge\Vh$. So the sets formed with $\Vh_0$ contain those formed with $\Vh$, and its breakdown value (Proposition~\ref{p:corr}) is no larger.
+\end{corollary}
+\begin{proof}
+$\Vh_0-\Vh=T_4$, which is non-negative and $O_p(K)=o_p(n)$ at the truth.
 \end{proof}
 
 \section{The sets}
 \begin{theorem}\label{t:set}
-Under A1--A6, $\prob(\rho_0\in CS(\lambda_0))\to1-\alpha$.
+Under A1--A5 and $\mathfrak B_n=o(n)$, in particular under A1--A6, $\prob(\rho_0\in CS(\lambda_0))\to1-\alpha$.
 \end{theorem}
 \begin{proof}
 $\rho_0\in CS(\lambda_0)$ if and only if $(g/\sqrt V)^2\le z^2\,\Vh/V$ at the truth. Theorems~\ref{t:clt} and \ref{t:var} and Slutsky's lemma give the limit $\prob(\chi^2_1\le z^2)$.
 \end{proof}
 No slope, root or derivative in $\rho$ appears, so the result holds however weakly $\rho_0$ is identified. This is the device of Anderson and Rubin (1949).
+It holds along any sequence of designs and parameters that satisfies the assumptions. It is not a claim of uniformity over a class whose rates and bounds are not themselves uniform.
 
 \begin{proposition}\label{p:corr}
-Assume A1--A6.
+Assume A1--A6, and let $\mathcal L$ be a compact set fixed in advance.
 \begin{enumerate}[label=(\alph*)]
 \item If $\lambda_0\in\mathcal L$, then $\liminf\prob(\rho_0\in CS(\mathcal L))\ge1-\alpha$, with no correction for the size of $\mathcal L$.
 \item Let $\lambda^*=\inf\{|\lambda|:\lambda\in\mathcal L,\ 0\in CS(\lambda)\}$, with $\inf\emptyset=\infty$. If $\rho_0=0$ and $\lambda_0\in\mathcal L$, then
 $\limsup\prob(\lambda^*>|\lambda_0|)\le\alpha$.
-\item If $W_e=W$, then $g$ and $\Vh$ are symmetric in $(\rho,\lambda)$. So $\rho\in CS(\lambda)$ if and only if $\lambda\in CS(\rho)$, and $0\in CS(\lambda)$ if and only if $\lambda\in CS(0)$.
+\item If $W_e=W$, then $g$ and $\Vh$ are symmetric in $(\rho,\lambda)$. So, whenever both pairs are in the ranges searched, $\rho\in CS(\lambda)$ if and only if $\lambda\in CS(\rho)$, and $0\in CS(\lambda)$ if and only if $\lambda\in CS(0)$.
+\item If $[-\ell,\ell]\subseteq\mathcal L$, then $0\in CS([-\ell,\ell])$ if and only if $\lambda^*\le\ell$.
 \end{enumerate}
 \end{proposition}
 \begin{proof}
-(a) $CS(\lambda_0)\subseteq CS(\mathcal L)$. (b) If $0=\rho_0\in CS(\lambda_0)$ then $\lambda^*\le|\lambda_0|$; apply Theorem~\ref{t:set}. (c) $(I-\lambda W)(I-\rho W)$ is symmetric in
-$(\rho,\lambda)$, and $g$ and $\Vh$ are fixed functions of $\eta$.
+(a) $CS(\lambda_0)\subseteq CS(\mathcal L)$. (b) If $0=\rho_0\in CS(\lambda_0)$ then $\lambda^*\le|\lambda_0|$. So $\prob(\lambda^*>|\lambda_0|)\le\prob(0\notin CS(\lambda_0))$ for every $n$; apply Theorem~\ref{t:set}. (c) $(I-\lambda W)(I-\rho W)$ is symmetric in
+$(\rho,\lambda)$, and $g$ and $\Vh$ are fixed functions of $\eta$. (d) $\{\lambda\in\mathcal L:0\in CS(\lambda)\}$ is closed, because $g^2-z^2\Vh$ is continuous in $\lambda$, so if it is not empty the infimum is attained.
 \end{proof}
-$\lambda^*$ is the number the function reports as \texttt{breakdown}. Part (c) shows what it cannot do: with the same weights, correlated errors and a lag have the same effect on it.
+$\lambda^*$ is the number the function reports as \texttt{breakdown}. By (b), \emph{if there is no lag, $\lambda^*$ is an asymptotic $1-\alpha$ lower confidence bound for $|\lambda_0|$.}
+Part (c) is about trial values on a fixed data set. It does not say that the two models give $y$ the same distribution: exchanging $\rho_0$ and $\lambda_0$ also changes $f$ to
+$(I-\lambda_0W)(I-\rho_0W)^{-1}f$, which may lie outside $\Span(Z)$.
 
 \begin{corollary}\label{c:interval}
 Let $\mathcal L=[\lambda_-,\lambda_+]$. For fixed $\rho$, $F_\rho(\lambda)=g(\rho,\lambda)^2-z^2\Vh(\rho,\lambda)$ is a polynomial in $\lambda$ of degree at most 4, and
@@ -225,15 +270,21 @@ $\rho\in CS(\mathcal L)$ if and only if $\min_{\lambda\in\mathcal L}F_\rho(\lamb
 $\eta(\rho,\lambda)=(I-\rho W)y-\lambda W_e(I-\rho W)y$ is affine in $\lambda$; $g$ is quadratic in $\eta$; $s$ is quadratic and $\bh$ linear in $\eta$, so $\Vh$ is quartic. A continuous function attains its
 minimum on a closed interval.
 \end{proof}
-So $\lambda_0$ need only lie in the interval. With a finite grid in place of $\mathcal L$, (a) says nothing if $\lambda_0$ is between grid points, and coverage can then tend to 0.
+So $\lambda_0$ need only lie in the interval. With a finite grid in place of $\mathcal L$, (a) says nothing if $\lambda_0$ is between grid points, and coverage can then tend to 0. For example, let $W=W_e$ pair the units, so that $W^2=I$, with $Z=\mathbf 1$, $f=0$, $\rho_0=0$, standard normal $\eps$ and $|\lambda_0|<1$. Then
+$\eta(0,\lambda)=(aI+dW)\eps$ with $a=(1-\lambda\lambda_0)/(1-\lambda_0^2)$ and $d=(\lambda_0-\lambda)/(1-\lambda_0^2)$, and $g/n\to2ad$ in probability. That is not 0 for $|\lambda|<1$, $\lambda\ne\lambda_0$, while $\Vh=O_p(n)$. So every grid point other than $\lambda_0$ is rejected with probability tending to 1. In simulation with
+$\lambda_0=0.3$, the grid $\{0,0.2,0.4,0.6\}$ covers in 0.998, 0.274 and 0.000 of draws at $n=100$, 400 and 1600, and the interval $[0,0.6]$ in all of them.
+
+\emph{Computation.} For the set of all $\rho$, the code treats $F$ as a polynomial in both variables and halves intervals of $\rho$. It drops an interval only when the Bernstein coefficients of $F$ are all above a rounding
+tolerance, and keeps one that is undecided at length $10^{-9}$. The result is a conservative numerical approximation from outside. It uses ordinary floating-point arithmetic, so it is not a formal interval-arithmetic certificate.
 
 \section{What is not claimed}\label{s:limits}
 \begin{itemize}
-\item \textbf{$K/n\to\theta>0$} is outside Theorem~\ref{t:var}: $\sum_i\sqrt{h_i}$ is then of order $n$, and $\Vh$ has a bias that does not vanish.
-\item \textbf{A surface outside $\Span(Z)$.} What the basis misses biases $g$ and raises $\lambda^*$. In one simulated design with no lag and independent errors, $\lambda^*$ should have been 0. It was 0 in 97\% of draws with 8 knots per side, and in none with 3.
+\item \textbf{$K/n\to\theta>0$} is outside Theorem~\ref{t:var}: $\sum_i\sqrt{h_i}$ can then be of order $n$, and $\Vh$ may have a relative bias that does not vanish.
+\item \textbf{A surface outside $\Span(Z)$.} What the basis misses can bias $g$, and so move $\lambda^*$ either way. With no lag, independent errors and $f\in\Span(Z)$, $\lambda^*=0$ with probability tending to $1-\alpha$. In one simulated design it was 0 in 97\% of draws with 8 knots per side, and in none with 3.
 \item \textbf{Direct effects of neighbours' covariates.} If $f=Z\psi+W_eZ\gamma$, then $f^*$ contains $-\lambda_0W_e^2Z\gamma$, which is in general outside $\Span(B)$. Such columns must be in $Z$.
 \item \textbf{Other forms of error correlation}, or other weights than $W_e$.
-\item \textbf{A4} is assumed here and not derived from $W$.
+\item \textbf{Dense weights.} If $\fro{W_s}^2/n\to0$, A4 fails (Lemma~\ref{l:a4}).
+\item \textbf{Numerical rank.} The code drops columns of $W_eZ$ that lie in $\Span(Z)$ up to a relative $10^{-8}$, so $f^*\in\Span(B)$ holds to that precision.
 \item \textbf{A data-driven choice of $Z$}, or of $W_e$.
 \end{itemize}
 
@@ -249,14 +300,32 @@ Proposition~\ref{p:corr}(a): $\mathcal L=[-\ell,\ell]$, $\ell=\max(|\lambda_0|,0
 \end{tabular}
 \end{center}
 
+\section{Earlier work}
+\textbf{Theorem~\ref{t:clt} is not new in substance.} Kline, Saggio and S\o lvsten (2020, Lemma~C.6 of the appendix) prove joint asymptotic normality of a weighted sum and a zero-diagonal quadratic form in independent, non-identically
+distributed variables with bounded fourth moments, and say that it extends S\o lvsten (2019). Their conditions are that the largest squared normalised weight and the largest eigenvalue of the squared normalised matrix tend to 0. Here the second is
+$\op{C_s}^2/V_Q=O(1/n)$, where $V_Q$ is the variance of the quadratic part, and the first follows from A5 when the linear part's share of $V$ stays away from 0. When that share tends to 0 the linear part drops out, and subsequences cover the rest, as in the
+proof of their Theorem~C.2. The proof above is kept so that the note can be checked on its own.
+
+Other related work, which I have not compared in the same detail: the heteroskedasticity-robust linear-quadratic moments of Kelejian and Prucha (2010) for models with a spatial lag and spatial errors; the semiparametric GMM of Su (2012); inversion of moment
+tests under weak identification (Stock and Wright 2000); the distortion of robust variances by many covariates (Cattaneo, Jansson and Newey 2018); and robust quadratic tests with many instruments (Mikusheva and Sun 2022). A targeted search found no earlier
+paper with the combination used here: the basis $[Z,W_eZ]$, this variance estimate, and a set and breakdown value over a range of $\lambda$. It was not exhaustive.
+
 \section*{Where to look further}
-The repository is \url{https://github.com/randsley/SpatialEconometrics.jl}. The longer notes are in \texttt{research/trace\_cfe/THEORY.md}: Theorem~\ref{t:clt} is its Theorem~1, Theorem~\ref{t:var} is steps 1 and 2 of its
-Proposition~2, Theorem~\ref{t:set} its Proposition~6, and the rest its Proposition~10 and Corollary~10$'$. There Theorem~1 needs only $2+\delta$ moments and uses deeper results on triangular truncation. This note assumes four moments throughout,
+\texttt{research/trace\_cfe/tc\_variance.jl} checks Theorem~\ref{t:var}, its counterexample, Lemma~\ref{l:a4} and the grid example numerically.
+
+The repository is \url{https://github.com/randsley/SpatialEconometrics.jl}. The longer notes are in \texttt{research/trace\_cfe/THEORY.md}: Theorem~\ref{t:clt} is its Theorem~1, Theorem~\ref{t:var} is its
+Proposition~2$'$, Theorem~\ref{t:set} its Proposition~6, and the rest its Proposition~10 and Corollary~10$'$. There Theorem~1 needs only $2+\delta$ moments and uses deeper results on triangular truncation. This note assumes four moments throughout,
 which $\Vh$ needs in any case, and then Lemmas~\ref{l:tri} and \ref{l:fourth} are enough.
 
 \begin{thebibliography}{9}\small
 \bibitem{ar} Anderson, T. W., and Rubin, H. (1949). Estimation of the parameters of a single equation in a complete system of stochastic equations. \emph{Annals of Mathematical Statistics} 20(1), 46--63. \href{https://doi.org/10.1214/aoms/1177730090}{doi:10.1214/aoms/1177730090}
+\bibitem{cjn} Cattaneo, M. D., Jansson, M., and Newey, W. K. (2018). Inference in linear regression models with many covariates and heteroscedasticity. \emph{Journal of the American Statistical Association} 113(523), 1350--1361. \href{https://doi.org/10.1080/01621459.2017.1328360}{doi:10.1080/01621459.2017.1328360}
 \bibitem{hh} Hall, P., and Heyde, C. C. (1980). \emph{Martingale Limit Theory and Its Application}. Academic Press. \href{https://doi.org/10.1016/C2013-0-10818-5}{doi:10.1016/C2013-0-10818-5}
 \bibitem{jl} Jin, F., and Lee, L.-F. (2012). Approximated likelihood and root estimators for spatial interaction in spatial autoregressive models. \emph{Regional Science and Urban Economics} 42(3), 446--458. \href{https://doi.org/10.1016/j.regsciurbeco.2011.12.004}{doi:10.1016/j.regsciurbeco.2011.12.004}
+\bibitem{kp} Kelejian, H. H., and Prucha, I. R. (2010). Specification and estimation of spatial autoregressive models with autoregressive and heteroskedastic disturbances. \emph{Journal of Econometrics} 157(1), 53--67. \href{https://doi.org/10.1016/j.jeconom.2009.10.025}{doi:10.1016/j.jeconom.2009.10.025}
+\bibitem{kss} Kline, P., Saggio, R., and S\o lvsten, M. (2020). Leave-out estimation of variance components. \emph{Econometrica} 88(5), 1859--1898. \href{https://doi.org/10.3982/ECTA16410}{doi:10.3982/ECTA16410}. Lemma C.6 as in arXiv:1806.01494.
+\bibitem{ms} Mikusheva, A., and Sun, L. (2022). Inference with many weak instruments. \emph{Review of Economic Studies} 89(5), 2663--2686. \href{https://doi.org/10.1093/restud/rdab097}{doi:10.1093/restud/rdab097}
+\bibitem{sw} Stock, J. H., and Wright, J. H. (2000). GMM with weak identification. \emph{Econometrica} 68(5), 1055--1096. \href{https://doi.org/10.1111/1468-0262.00151}{doi:10.1111/1468-0262.00151}
+\bibitem{su} Su, L. (2012). Semiparametric GMM estimation of spatial autoregressive models. \emph{Journal of Econometrics} 167(2), 543--560. \href{https://doi.org/10.1016/j.jeconom.2011.09.034}{doi:10.1016/j.jeconom.2011.09.034}
 \end{thebibliography}
 \end{document}

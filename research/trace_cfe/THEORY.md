@@ -102,6 +102,7 @@ line to line; named constants carry a subscript (`c_W`, `c_G`, `c_L`, `c_𝔭`, 
 | `η` | `f + ε = y₀(ρ₀)` |
 | `b`, `b̂`, `ζ`, `H` | the linear part's coefficient; its estimate; that estimate's noise `ζ = Hε`, with `H = (C + C′)P_B` for a projection and `H = (A + A′)S` for a smoother (Proposition 4). For the exact-diagonal `A = MW + MDM` with a projection, `MP_B = 0` makes `H = MWP_B` |
 | `V`, `V̂`, `J` | the moment's variance; its estimate; `−E g′(ρ₀)` |
+| `𝔅ₙ`, `D_b` | Proposition 2′: the first-order bias of `V̂`; `Diag(bᵢ²/Mᵢᵢ)` |
 | `sᵢ`, `Σ̂`, `νᵢ`, `ϑᵢ` | the plug-in variance; `Diag(s)`; its remainder `sᵢ − εᵢ²`; the leverage noise in `ûᵢ` |
 | `û`, `û₀`, `û₁` | `My₀(ρ̂)`; `My`; `MWy` |
 | `r = Mf`, `r_W`, `β`, `c_β` | the approximation (or shrinkage) remainder; its lagged part; the bias `f′Cf`; its size `β/√V` |
@@ -485,6 +486,18 @@ follows from our `‖Cs‖_op/‖Cs‖_F → 0`. Part (iii) needs only
 It does not cover a linear part or heteroskedastic errors, so it does not
 contain Theorem 1. Its Lemma 2.1, in the form (2.8),
 "‖Ã′_nÃ_n‖ ≤ C‖A_n‖_sp‖A_n‖", is what removes the log factor here.
+
+**What Kline, Saggio & Sølvsten (2020) already prove** (Lemma C.6 and the proof of
+Theorem C.2, read 2027-01-02 in arXiv 1806.01494). With bounded fourth moments,
+their Lemma C.6 gives joint normality of a weighted sum and a zero-diagonal
+quadratic form in independent, non-identically distributed variables, if the
+largest squared normalised weight and `λ_max` of the squared normalised matrix
+tend to 0. They say that it extends Sølvsten (2019). With `V_Q` the variance of
+the quadratic part, the second condition is `‖Cs‖_op²/V_Q → 0`, which is (a). The
+first follows from (c′) when the linear part's share of `V` stays away from 0, and
+when the share vanishes the linear part drops out; they argue along subsequences
+in the same way. **So under four moments Theorem 1 follows from their result, and
+is not claimed as new.** Their lemma does not cover `2 + δ` moments.
 
 **What de Jong (1987) adds** (read 2026-11-19, from the page images; the
 quotes below re-checked against them on 2026-11-20). His Theorem 5.2 (p. 275)
@@ -2159,6 +2172,37 @@ carry the argument:
    The other term is `Σ (2b̂ᵢ(b̂_t)ᵢ + (b̂_t)ᵢ²)sᵢ`, which is
    `O_p(√n)·O_p(maxᵢ sᵢ)^{1/2} + O_p(maxᵢ sᵢ) = O_p(n^{3/4})`, since
    `maxᵢ sᵢ = O_p(√n)` when `E sᵢ² ≤ c`. All of these are `o_p(n)`. ∎
+
+**Proposition 2′ (the exact condition; proved).** At `ρ₀`, assume A1 with four
+moments, A2–A6, A8 and `K/n → 0`, but **not A10**. Let
+
+    𝔅ₙ = Σᵢ bᵢ²(E sᵢ − σᵢ²) = Σᵢ bᵢ² Σ_{j≠i} (Mᵢⱼ²/Mᵢᵢ)(σⱼ² − σᵢ²).
+
+Then `V̂ − V = 𝔅ₙ + o_p(n)`, so `V̂/V → 1` in probability if and only if
+`𝔅ₙ = o(n)`. This holds under A10, since `|𝔅ₙ| ≤ (σ̄² − σ̲²)Σᵢbᵢ²hᵢᵢ`, and without
+it when the variances are equal, since then `𝔅ₙ = 0`.
+
+*Proof.* `E sᵢ = ΣⱼMᵢⱼ²σⱼ²/Mᵢᵢ`, and `ΣⱼMᵢⱼ² = Mᵢᵢ`. Only the first two pieces of
+step 2 change; together they are `Σbᵢ²sᵢ − Σbᵢ²σᵢ²`. `Σbᵢ²sᵢ = ε′MD_bMε` with
+`D_b = Diag(bᵢ²/Mᵢᵢ)`, whose mean is `Σbᵢ²σᵢ² + 𝔅ₙ` and whose variance is at most
+`c‖MD_bM‖_F² ≤ c‖D_b‖_F² ≤ c maxᵢbᵢ²‖b‖² = o(n²)`. `V` is of exact order `n` by A5, A8 and
+Lemma 2. ∎
+
+**A10 cannot simply be dropped.** Take `m` blocks of three units, whose single
+neighbours are units 2, 1 and 1 of the block, and `m²` reciprocal pairs. `B`
+holds the block indicators, `f = √(n/m)` on the blocks, and the variances are
+`(4, 1, 4)` on a block and 1 elsewhere. Everything but A10 holds, `𝔅ₙ = −n/4` and
+`V/n → 4`, so `V̂/V → 15/16` and the nominal 95% set covers 0.9423 in the limit. In
+`tc_variance.jl` it covers 0.942 at n = 230, 860 and 1890, and 0.949 to 0.951 with
+equal variances.
+
+`tc_variance.jl` checks this proposition, its counterexample and the next remark
+numerically.
+
+**A5 from `W`, for the first step.** When `diag(W) = 0`,
+`‖Cs − sym(W)‖_F ≤ c_W(1 + 1/√(1 − h̄))√K`. So with `K/n → 0`, A5 holds if and only if
+`liminf ‖sym(W)‖_F²/n > 0`. The proof is in the reader's note (Lemma 2 there).
+Proposition 5 treats the other moment matrix.
 
 **What the proof says about the measurements.** The remainders are of order
 `√(K/n)` relative to `V` in the worst case, and the measured bias at
