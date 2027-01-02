@@ -6,7 +6,7 @@ using Statistics
 using Random
 using Printf
 
-import ..SpatialUtils: _normcdf, _chi2_sf
+import ..SpatialUtils: _norm_pvalue, _chi2_sf
 
 export MoranResult, LISAResult, LMTestResult, GearyCResult, ScoreTestResult,
        moran_global, moran_local, geary_c,
@@ -226,7 +226,7 @@ function moran_global(
     Var_I = (_var_moran_asymptotic(N, S0, S1, S2, b2) - E_I^2)
     Var_I = max(Var_I, T(1e-20))
     z_stat = (I_stat - E_I) / sqrt(Var_I)
-    p_value = T(2.0) * (one(T) - T(_normcdf(abs(Float64(z_stat)))))
+    p_value = T(_norm_pvalue(z_stat))
 
     return MoranResult{T}(I_stat, E_I, Var_I, z_stat, p_value, :asymptotic)
 end
@@ -488,7 +488,7 @@ function geary_c(y::AbstractVector{T}, W::AbstractSparseMatrix{T}) where {T<:Abs
     Var_C = ((2 * S1 + S2) * (n - 1) - 4 * S0^2) / (2 * (n + 1) * S0^2)
     Var_C = max(Var_C, T(1e-20))
     z_stat = (C_stat - E_C) / sqrt(Var_C)
-    p_value = T(2.0) * (one(T) - T(_normcdf(abs(Float64(z_stat)))))
+    p_value = T(_norm_pvalue(z_stat))
 
     return GearyCResult{T}(C_stat, E_C, Var_C, z_stat, p_value)
 end
@@ -615,7 +615,7 @@ function lm_test_lag(y::AbstractVector{T}, X::AbstractMatrix{T}, W::AbstractSpar
     # the LM-ERROR statistic, not this one.
     RS_lag = c.d_rho^2 / c.J
     # chi2(1) p-value: P(χ² > x) ≈ 2*(1 - Φ(√x))
-    p_val = T(2.0) * (one(T) - T(_normcdf(sqrt(max(zero(T), RS_lag)))))
+    p_val = T(_norm_pvalue(sqrt(max(zero(T), RS_lag))))
     return LMTestResult{T}(RS_lag, p_val, "LM-Lag")
 end
 
@@ -641,7 +641,7 @@ Anselin, L. (1988). *Spatial Econometrics: Methods and Models*. Kluwer.
 function lm_test_error(y::AbstractVector{T}, X::AbstractMatrix{T}, W::AbstractSparseMatrix{T}) where {T<:AbstractFloat}
     c = _lm_components(y, X, W)
     RS_err = c.d_lam^2 / c.Tr
-    p_val = T(2.0) * (one(T) - T(_normcdf(sqrt(max(zero(T), RS_err)))))
+    p_val = T(_norm_pvalue(sqrt(max(zero(T), RS_err))))
     return LMTestResult{T}(RS_err, p_val, "LM-Error")
 end
 
@@ -678,7 +678,7 @@ function lm_test_robust_lag(y::AbstractVector{T}, X::AbstractMatrix{T}, W::Abstr
     numer = (c.d_rho - c.d_lam)^2
     denom = c.J - c.Tr
     RS_rob_lag = numer / max(denom, T(1e-12))
-    p_val = T(2.0) * (one(T) - T(_normcdf(sqrt(max(zero(T), RS_rob_lag)))))
+    p_val = T(_norm_pvalue(sqrt(max(zero(T), RS_rob_lag))))
     return LMTestResult{T}(RS_rob_lag, p_val, "Robust LM-Lag")
 end
 
@@ -709,7 +709,7 @@ function lm_test_robust_error(y::AbstractVector{T}, X::AbstractMatrix{T}, W::Abs
     numer = (c.d_lam - c.Tr * c.d_rho / c.J)^2
     denom = c.Tr - c.Tr^2 / c.J
     RS_rob_err = numer / max(denom, T(1e-12))
-    p_val = T(2.0) * (one(T) - T(_normcdf(sqrt(max(zero(T), RS_rob_err)))))
+    p_val = T(_norm_pvalue(sqrt(max(zero(T), RS_rob_err))))
     return LMTestResult{T}(RS_rob_err, p_val, "Robust LM-Error")
 end
 

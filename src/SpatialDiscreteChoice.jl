@@ -10,13 +10,16 @@ import StatsAPI: coef, vcov, stderror, nobs, residuals, coefnames,
        loglikelihood, dof_residual, predict
 
 import ..SpatialUtils
-import ..SpatialUtils: check_design_rank, _normcdf, _print_coef_table
+import ..SpatialUtils: check_design_rank, _normcdf, _norminv, _normlogcdf,
+       _normpdf_over_cdf, _print_coef_table
 
 export SpatialProbitModel, fit_spatial_probit,
        BayesianSpatialProbitModel, fit_bayesian_spatial_probit,
        SpatialOrderedProbitModel, fit_spatial_ordered_probit,
        SpatialProbitEffects, marginal_effects
 
+# Floor on Φ and 1 - Φ in the linearized GMM only, where it bounds the weight
+# 1/√(Φ(1 - Φ)) that one badly misclassified observation can carry.
 const _EPS_P = 1e-10
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -25,80 +28,90 @@ const _EPS_P = 1e-10
 
 _normpdf(z::Real) = 0.3989422804014327 * exp(-0.5 * Float64(z)^2)
 
-# Acklam's rational approximation to the standard normal quantile.
-function _norminv(p::Real)
-    x = Float64(p)
-    x <= 0.0 && return -Inf
-    x >= 1.0 && return Inf
-    a = (-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02,
-          1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00)
-    b = (-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02,
-          6.680131188771972e+01, -1.328068155288572e+01)
-    c = (-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00,
-         -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00)
-    d = (7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00,
-         3.754408661907416e+00)
-    plow = 0.02425
-    if x < plow
-        q = sqrt(-2.0 * log(x))
-        return (((((c[1]*q+c[2])*q+c[3])*q+c[4])*q+c[5])*q+c[6]) /
-               ((((d[1]*q+d[2])*q+d[3])*q+d[4])*q+1.0)
-    elseif x <= 1.0 - plow
-        q = x - 0.5; r = q * q
-        return (((((a[1]*r+a[2])*r+a[3])*r+a[4])*r+a[5])*r+a[6])*q /
-               (((((b[1]*r+b[2])*r+b[3])*r+b[4])*r+b[5])*r+1.0)
-    else
-        q = sqrt(-2.0 * log(1.0 - x))
-        return -(((((c[1]*q+c[2])*q+c[3])*q+c[4])*q+c[5])*q+c[6]) /
-                ((((d[1]*q+d[2])*q+d[3])*q+d[4])*q+1.0)
-    end
-end
-
-# Truncated normal draw on (lo, hi] by inverse CDF. Precision degrades in the
-# far tails, so the interval is widened to a representable mass before drawing.
+# One draw from N(mu, sigma²) truncated to (lo, hi], by inverse CDF.
+#
+# An interval above the mean is drawn through the upper tail, P(Z > a), not
+# through 1 - P(Z > a), which cannot resolve it. So the draw is exact wherever
+# the tail has a representable mass, out to about 37 standard deviations.
 function _rand_truncnorm(rng::AbstractRNG, mu::Float64, sigma::Float64,
                          lo::Float64, hi::Float64)
     a = (lo - mu) / sigma
     b = (hi - mu) / sigma
-    Fa = _normcdf(a)
-    Fb = _normcdf(b)
-    if Fb - Fa < 1e-12
-        return clamp(mu, lo, hi)
+    r = rand(rng)
+    # rand is on [0, 1), in steps of eps()/2. Keep r off 0, and by enough that
+    # 1 - r is below 1, or an unbounded interval gives an infinite draw.
+    iszero(r) && (r = eps() / 2)
+    x = if a > 0
+        _truncnorm_upper(a, b, 1 - r)
+    elseif b < 0
+        -_truncnorm_upper(-b, -a, r)
+    else
+        Fa = _normcdf(a)
+        _norminv(min(Fa + r * (_normcdf(b) - Fa), prevfloat(1.0)))  # the sum can round to 1
     end
-    u = Fa + rand(rng) * (Fb - Fa)
-    u = clamp(u, 1e-12, 1.0 - 1e-12)
-    return mu + sigma * _norminv(u)
+    return clamp(mu + sigma * x, lo, hi)
+end
+
+# The point of (a, b), 0 < a < b, at which a share `s` of the interval's mass
+# lies above it.
+function _truncnorm_upper(a::Float64, b::Float64, s::Float64)
+    Sa = _normcdf(-a)
+    Sb = _normcdf(-b)
+    if Sa > floatmin(Float64) && Sa - Sb > 1e-8 * Sa
+        return -_norminv(Sb + s * (Sa - Sb))
+    end
+    # No representable mass, or an interval so narrow that Sa - Sb cancels.
+    # There the density on (a, b) is exp(-a(x - a)) to within a factor
+    # exp(-(x - a)²/2), where x - a is of order 1/a or b - a, whichever is less.
+    return a - log1p((1 - s) * expm1(-a * (b - a))) / a
 end
 
 # ═══════════════════════════════════════════════════════════════════════
-# Standard (non-spatial) probit by Fisher scoring — the ρ = 0 starting point
+# Standard (non-spatial) probit by Newton's method — the ρ = 0 starting point
 # ═══════════════════════════════════════════════════════════════════════
 
+# The log-likelihood is concave, so a Newton step points uphill and some
+# fraction of it raises the log-likelihood. Halving until it does is needed: with
+# a badly misclassified point, full steps can overshoot further each time until η
+# overflows. The observed information is used rather than the expected, whose
+# weight for such a point is nearly zero though its score is large, which makes
+# the steps too long.
 function _fit_probit(X::AbstractMatrix{T}, y::AbstractVector{T};
                      maxiter::Int=100, tol::T=T(1e-9)) where {T<:AbstractFloat}
     K = size(X, 2)
     β = zeros(T, K)
+    q = 2 .* y .- 1                       # ±1, so each point contributes log Φ(qη)
+    ll = _probit_loglik(X * β, y)
     for _ in 1:maxiter
-        η = X * β
-        Φ = clamp.(_normcdf.(η), _EPS_P, 1 - _EPS_P)
-        φ = _normpdf.(η)
-        score = X' * (φ .* (y .- Φ) ./ (Φ .* (1 .- Φ)))
-        w = φ .^ 2 ./ (Φ .* (1 .- Φ))
+        h = q .* (X * β)
+        r = _normpdf_over_cdf.(h)
+        score = X' * (q .* r)
+        w = max.(r .* (r .+ h), 0)        # -d²log Φ(h)/dh², positive but for rounding
         info = Symmetric(X' * (w .* X))
         Δ = try
             info \ score
         catch
             (Matrix(info) + T(1e-8) * I) \ score
         end
-        β .+= Δ
-        norm(Δ) < tol && break
+        # A fall within rounding error is not a fall.
+        floor_ll = ll - 1e-12 * abs(ll)
+        step = one(T)
+        β_new = T.(β .+ Δ)
+        ll_new = _probit_loglik(X * β_new, y)
+        while !(ll_new >= floor_ll)       # so that NaN is halved too
+            step /= 2
+            step < T(1e-10) && return β
+            β_new = T.(β .+ step .* Δ)
+            ll_new = _probit_loglik(X * β_new, y)
+        end
+        β, ll = β_new, ll_new
+        norm(step .* Δ) < tol && break
     end
     return β
 end
 
 function _probit_loglik(η::AbstractVector{T}, y::AbstractVector{T}) where {T}
-    Φ = clamp.(_normcdf.(η), _EPS_P, 1 - _EPS_P)
-    return sum(y .* log.(Φ) .+ (one(T) .- y) .* log.(one(T) .- Φ))
+    return sum(_normlogcdf(yi == one(T) ? ηi : -ηi) for (ηi, yi) in zip(η, y))
 end
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -257,7 +270,7 @@ function fit_spatial_probit(
     index_raw = S * (X_aug * β_hat)
     sd_lat = sqrt.(max.(T(1e-12), vec(sum(abs2, S, dims=2))))
     index = index_raw ./ sd_lat
-    probs = clamp.(_normcdf.(index), _EPS_P, 1 - _EPS_P)
+    probs = _normcdf.(index)
     res = y .- probs
     σ2 = dot(res, res) / N
     ll = _probit_loglik(index, Vector{T}(y))
@@ -581,7 +594,7 @@ function fit_bayesian_spatial_probit(
     S = inv(Matrix(A))
     idx_raw = S * (Xa * β_mean)
     sd_lat = sqrt.(max.(1e-12, vec(sum(abs2, S, dims=2))))
-    probs = clamp.(_normcdf.(idx_raw ./ sd_lat), _EPS_P, 1 - _EPS_P)
+    probs = _normcdf.(idx_raw ./ sd_lat)
     res = yf .- probs
 
     return BayesianSpatialProbitModel{T, M}(

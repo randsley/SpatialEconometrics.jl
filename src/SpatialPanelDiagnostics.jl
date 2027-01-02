@@ -7,7 +7,7 @@ using Printf
 using StatsAPI
 import StatsAPI: coef, vcov, nobs, dof_residual, coefnames
 
-import ..SpatialUtils: _normcdf, _chi2_sf, _loggamma, FixedEffectsSpec, NoFE, IndivFE, TimeFE, TwoWayFE,
+import ..SpatialUtils: _norm_pvalue, _chi2_sf, _loggamma, FixedEffectsSpec, NoFE, IndivFE, TimeFE, TwoWayFE,
     within_transform, within_transform!, panel_spatial_lag!
 import ..SpatialDiagnostics: MoranResult, moran_global
 
@@ -535,7 +535,7 @@ function panel_moran(
         avg_I = mean(I_vals)
         avg_z = mean(z_vals)
         meta_z = avg_z * sqrt(T_per)
-        meta_p = 2.0 * (1.0 - _normcdf(abs(meta_z)))
+        meta_p = _norm_pvalue(meta_z)
         # I_stat here is an average over T_per periods, so the variance
         # beside it has to be the variance of that average. Carrying the
         # single-period variance over left the field too large by a factor

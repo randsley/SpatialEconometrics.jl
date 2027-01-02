@@ -964,6 +964,11 @@ monotone throughout and never negative. `_qnorm` round-trips to 1e-10.
 `SpatialUtils`'s copy clamps to exactly zero past `|z| = 8` where
 `SpatialTables`'s keeps going, which is harmless either way.
 
+*Superseded.* Both copies, and `_qnorm`, are now one set of helpers in
+`SpatialUtils` built on SpecialFunctions.jl, accurate to 1e-12 in relative
+terms out to 37 standard deviations. The old forms did matter in one place:
+see testset 19c.
+
 `regression_table` matches coefficients **by name** across models, so a
 parameter one model lacks leaves a blank rather than borrowing the figure
 beside it - the positional error that finding 16's sibling fixed in the
@@ -5843,7 +5848,7 @@ two `n × n × n` products, 0.04 s at `n` = 900 and 1.8 s at `n` = 3969.
   difference measured at R = 200000, 3e-4, would add about 0.4 SE at
   R = 20000 if it were real.
 - **The coverage formula** against Distributions, to 1e-6. The package's
-  `Φ` is Abramowitz & Stegun 26.2.17.
+  `Φ` was then Abramowitz & Stegun 26.2.17; it is now `erfc`.
 - **`show`** prints the line for a projection, and not for the smoother.
 
 **Monte Carlo** (`validation/mc_root_rho_hc2_worst.jl`, output committed):

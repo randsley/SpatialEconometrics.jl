@@ -73,7 +73,7 @@
         let E = cf_panel(MersenneTwister(2), 30, 40, 0.9)
             r = pesaran_cd(vec(E), 30, 40)
             @test isapprox(r.p_value,
-                           2 * (1 - SpatialEconometrics.SpatialUtils._normcdf(abs(r.stat)));
+                           2 * ccdf(Normal(), abs(r.stat));
                            rtol = 1e-12)
             @test 0.0 <= r.p_value <= 1.0
         end

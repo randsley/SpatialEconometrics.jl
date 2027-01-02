@@ -56,7 +56,7 @@ using Printf
 using StatsAPI
 import StatsAPI: coef, vcov, nobs, dof_residual, coefnames, stderror, residuals
 
-import ..SpatialUtils: _normcdf, _chi2_sf, _print_coef_table,
+import ..SpatialUtils: _norm_pvalue, _chi2_sf, _print_coef_table,
     FixedEffectsSpec, NoFE, IndivFE, TimeFE, TwoWayFE,
     within_transform, within_transform!, panel_spatial_lag!, panel_spatial_lag,
     check_design_rank, brent_maximize
@@ -327,7 +327,7 @@ function pesaran_cd(resid::AbstractVector{T}, N::Int, T_per::Int;
         sqrt(one(T) / (N * (N - 1))) * sum_lm
     end
 
-    p = 2.0 * (1.0 - _normcdf(abs(Float64(stat))))
+    p = _norm_pvalue(stat)
 
     # eq. (12): with T = O(N^eps), the implicit null is alpha < (2-eps)/4.
     eps_rate = log(T_per) / log(N)

@@ -69,8 +69,7 @@ using LinearAlgebra
 using SparseArrays
 using Printf
 
-import ..SpatialUtils: check_design_rank, _check_spatial_bounds, ExactLU, _normcdf
-import ..SpatialDiscreteChoice: _norminv
+import ..SpatialUtils: check_design_rank, _check_spatial_bounds, ExactLU, _normcdf, _norminv
 
 export RootRhoResult, root_rho, tensor_pspline, basis_roughness
 
