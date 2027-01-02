@@ -328,6 +328,10 @@ research notes and its roadmap. Each entry says where it is used.
   system GMM in Stata. *Stata Journal*, 9(1), 86–136.
   https://doi.org/10.1177/1536867X0900900106
   *Used in:* `DynamicPanelSystemGMM.jl`.
+- Rousseeuw, P. J., & Van Driessen, K. (1999). A fast algorithm for the minimum
+  covariance determinant estimator. *Technometrics*, 41(3), 212–223.
+  https://doi.org/10.1080/00401706.1999.10485670
+  *Used in:* `SpatialDiscreteChoice.jl`; `models/discrete_choice.md`.
 - Santi, F., Dickson, M. M., Espa, G., Taufer, E., & Mazzitelli, A. (2021).
   Handling spatial dependence under unknown unit locations. *Spatial
   Economic Analysis*, 16(2), 194–216.

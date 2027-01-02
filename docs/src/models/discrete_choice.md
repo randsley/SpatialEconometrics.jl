@@ -51,9 +51,48 @@ method's standard errors use the covariance between units that the fitted model 
     naming the observation. In `validation/mc_spatial_probit_outlier.jl` it did so in at
     most 0.4% of clean samples in any design. It does not find
     everything: ten identical outliers among 300 units give no warning, and neither do milder ones.
+    See [Downweighting outlying covariates](@ref) for a fit that resists them.
 
     Separated data, such as a dummy variable with the same `y` wherever it is 1, are
     refused with an `ArgumentError` naming the covariate: its coefficient has no finite estimate.
+
+### Downweighting outlying covariates
+
+```julia
+m = fit_spatial_probit(W, X, y; downweight=true)
+m.outlying    # units dropped for their own covariates
+m.weights     # weight of every unit, 0 to 1
+```
+
+Each unit gets a weight that depends on its covariates and never on `y`, so the moment
+conditions still hold. The distance is the covariates' joint (Mahalanobis) distance from the
+bulk of the data, with centre and scatter from a reweighted minimum covariance determinant
+(Rousseeuw & Van Driessen, 1999). The weight is 1 up to the equivalent of 2.5 standard
+deviations and 0 from 3.5. A unit next to an outlying one is dropped too, because the
+outlying covariates enter its own equation through `W`.
+
+Median estimates with 300 units, a true slope of 1.5 and `ρ = 0.4`
+(`validation/mc_spatial_probit_downweight.jl`):
+
+| data | default: slope, `ρ̂` | `downweight=true`: slope, `ρ̂` |
+|---|---|---|
+| clean | 1.49, 0.41 | 1.50, 0.41 |
+| one outlier at `x = 5` | 1.02, 0.46 | 1.52, 0.40 |
+| ten at `x = 5` | 0.32, 0.68 | 1.54, 0.40 |
+| ten odd only in combination | 0.34, 0.33 | 1.53, 0.40 |
+| ten covariates misrecorded as 5 | 0.58, 0.41 | 1.53, 0.40 |
+| ten misrecorded as 50 | 0.01, 0.44 | 1.41, 0.27 |
+| ten at `x = 3` | 0.57, 0.53 | 0.63, 0.51 |
+
+!!! warning "What it does not do"
+    - The last two rows: outliers only 3 standard deviations out are kept, and values
+      misrecorded as 50 still pull `ρ̂` down, because they reach further than the neighbours.
+    - An unlikely outcome at ordinary covariates is not seen.
+    - Covariates with two values, or constant over half the units, are left out of the distance.
+    - It costs units: ten outliers with six neighbours each leave 77% of the weight, and a clean
+      lognormal covariate 44%. Transform a long-tailed covariate first. With less than a quarter
+      of the weight, or 10 units per coefficient, left the function throws an `ArgumentError`.
+    - Fitted values, the log-likelihood and the marginal effects still use every unit.
 
 ## Bayesian (Albert–Chib)
 

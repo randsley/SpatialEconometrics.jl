@@ -64,6 +64,8 @@ One observation per unit. Run the LM battery first (SKILL.md, step 2).
   `method = :linearized` is faster but overstates a large `ρ`), or
   `fit_bayesian_spatial_probit` (Gibbs). `marginal_effects` gives the
   effects; probit coefficients are on the latent scale.
+  `downweight = true` resists units with outlying covariates; check the units it
+  names in `m.outlying`, and transform a long-tailed covariate first.
 - **Ordered:** `fit_spatial_ordered_probit(W, X, y)`.
 - **Counts or flows between places:** see "Flows between places".
 

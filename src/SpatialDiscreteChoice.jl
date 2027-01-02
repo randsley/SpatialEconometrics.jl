@@ -30,6 +30,13 @@ const _OUTLIER_SHIFT = 5.0
 # ρ is on (-1, 1), so a linearized step whose standard error for it would pass
 # this says nothing about ρ.
 const _UNIDENTIFIED_SE = 1e3
+# With `downweight`, a unit's weight falls from 1 to 0 as the chance of a distance as
+# large as its own, for normal covariates, falls from that of 2.5 to that of 3.5 standard
+# deviations in one variable. Given as normal quantiles of those two-sided chances. At
+# least this share of the total weight has to remain, and this many units a coefficient.
+const _DOWNWEIGHT_Z = (2.243, 3.311)
+const _DOWNWEIGHT_MIN_SHARE = 0.25
+const _DOWNWEIGHT_MIN_UNITS = 10
 
 # ═══════════════════════════════════════════════════════════════════════
 # Normal distribution helpers (no Distributions.jl dependency)
@@ -163,6 +170,71 @@ function _separating_direction(X::AbstractMatrix, y::AbstractVector)
         end
     end
     return nothing                                     # undecided: do not accuse the data
+end
+
+# The Wilson-Hilferty approximation to the chi-squared quantile at normal quantile z.
+_chisq_quantile(p::Int, z::Real) = p * (1 - 2 / 9p + z * sqrt(2 / 9p))^3
+
+# Squared distance of each unit from the bulk of the covariates, scaled so that its
+# median is a chi-squared's, and the number of covariates used. Centre and scatter
+# come from the half of the units nearest to them, found by the concentration steps
+# of the fast MCD (Rousseeuw & Van Driessen 1999) from a start at the medians. Half
+# the units give a noisy scatter, so it is taken again, twice, from every unit inside
+# its 97.5% ellipsoid; without this one outlier in five at x = 5 kept some weight. A
+# covariate with two values is bounded, and one that is constant over half the units
+# has no scale, so both are left out.
+function _robust_distance(X::AbstractMatrix)
+    N = size(X, 1)
+    cols = Int[]
+    Y = Vector{Float64}[]
+    for k in axes(X, 2)
+        x = Vector{Float64}(X[:, k])
+        e = x .- median(x)
+        mad = median(abs.(e))
+        (length(unique(x)) <= 2 || mad <= 1e-10 * maximum(abs, x)) && continue
+        push!(cols, k)
+        push!(Y, e ./ (1.4826 * mad))
+    end
+    p = length(cols)
+    p == 0 && return zeros(N), 0
+    E = reduce(hcat, Y)
+    function distances(units)
+        D = E .- mean(view(E, units, :), dims=1)
+        F = eigen(Symmetric(view(D, units, :)' * view(D, units, :) ./ length(units)))
+        # A direction in which these units do not vary has no scale either.
+        ok = F.values .> 1e-12 * F.values[end]
+        d2 = vec(sum(abs2, D * (F.vectors[:, ok] ./ sqrt.(F.values[ok])'), dims=2))
+        return d2 .* (_chisq_quantile(p, 0.0) / median(d2))
+    end
+    d2 = vec(maximum(abs2, E, dims=2))
+    half = Int[]
+    for _ in 1:50
+        next = sort!(partialsortperm(d2, 1:((N + p + 1) ÷ 2)))
+        next == half && break
+        half = next
+        d2 = distances(half)
+    end
+    for _ in 1:2
+        d2 = distances(findall(<=(_chisq_quantile(p, 1.96)), d2))
+    end
+    return d2, p
+end
+
+# Weights that depend on the covariates and W only, so that E[wᵢzᵢuᵢ | X] = 0 still
+# holds at the truth: a unit's own weight, times the least own weight among its
+# neighbours, whose covariates enter its index through the lag.
+function _covariate_weights(W, X::AbstractMatrix)
+    d2, p = _robust_distance(X)
+    p == 0 && throw(ArgumentError(
+        "fit_spatial_probit: downweight = true needs a covariate that varies and has more than two " *
+        "values. Yes/no covariates are bounded, so they cannot be outlying."))
+    a, b = sqrt.(_chisq_quantile.(p, _DOWNWEIGHT_Z))
+    own = clamp.((b .- sqrt.(d2)) ./ (b - a), 0.0, 1.0)
+    near = ones(length(own))
+    for (i, j, v) in zip(findnz(sparse(W))...)
+        iszero(v) || (near[i] = min(near[i], own[j]))
+    end
+    return own .* near, findall(iszero, own)
 end
 
 function _warn_probit_outlier(bad::Vector{Int}, X, y, vnames, reason::String)
@@ -321,7 +393,10 @@ end
     SpatialProbitModel
 
 A spatial probit fitted by GMM, returned by [`fit_spatial_probit`](@ref). The
-field `method` is `:linearized` (one step) or `:gmm` (iterated).
+field `method` is `:linearized` (one step) or `:gmm` (iterated). With
+`downweight = true`, `weights` holds the weight of each unit and `outlying` the
+numbers of the units whose own covariates gave them weight 0; otherwise the
+weights are 1 and `outlying` is empty.
 
 GMM avoids the `N`-dimensional integral the exact likelihood needs. The Gibbs
 sampler is [`fit_bayesian_spatial_probit`](@ref).
@@ -345,11 +420,13 @@ struct SpatialProbitModel{T<:AbstractFloat, M<:AbstractSparseMatrix{T}} <: Stats
     coefnames::Vector{String}
     converged::Bool
     method::Symbol
+    weights::Vector{T}
+    outlying::Vector{Int}
 end
 
 """
     fit_spatial_probit(W, X, y; method=:gmm, varnames=nothing,
-                       instrument_lags=2, maxiter=100)
+                       instrument_lags=2, downweight=false, maxiter=100)
 
 Fit the spatial autoregressive probit model
 
@@ -399,7 +476,27 @@ across specifications fit the same way, but is not an ML criterion.
     outcome a probability below `0.05/N`, or when it alone moves a slope by 5 of
     that probit's standard errors in the linearized step. Milder outliers pass, and
     many similar ones can hide each other: ten at `x = 5` among 300 units give no
-    warning, and the slope is then about 0.3.
+    warning, and the slope is then about 0.3. `downweight = true` removes that pull.
+
+# Downweighting
+
+`downweight = true` (with `:gmm`) gives each unit a weight that falls to 0 as its
+covariates become outlying, judged jointly, and drops the neighbours of such a unit too, whose
+index contains its covariates. The weights use `X` and `W` and never `y`, so the moments stay
+valid. `m.weights` and `m.outlying` say what was done, and the printed result sums it up.
+The fitted values, the log-likelihood and the marginal effects still use every unit.
+
+With 300 units, ten outliers at `x = 5` and a true slope of 1.5, the median slope is 1.54 and
+not 0.32, and the 95% intervals cover 0.97 and not 0. On clean normal data almost nothing
+is lost (`validation/mc_spatial_probit_downweight.jl`). Its limits:
+
+- It does not see an unlikely outcome at ordinary covariates, and keeps most outliers only 3
+  standard deviations out.
+- Covariates with two values, or constant over half the units, are left out of the distance.
+- A long-tailed covariate, or many neighbours per unit, can cost much of the sample. The
+  function throws an `ArgumentError` if less than a quarter of the weight, or less than 10
+  units per coefficient, remains. With a lognormal covariate less than half the weight was left.
+- Check the units named before relying on it: a recording error should be corrected.
 
 Separated data, where a covariate predicts some outcomes perfectly, throw an
 `ArgumentError`, naming the covariate: its coefficient has no finite estimate. The
@@ -426,11 +523,14 @@ function fit_spatial_probit(
     varnames::Union{Nothing, Vector{String}}=nothing,
     instrument_lags::Int=2,
     method::Symbol=:gmm,
+    downweight::Bool=false,
     maxiter::Int=100
 ) where {T<:AbstractFloat, M<:AbstractSparseMatrix{T}}
 
     method in (:linearized, :gmm) || throw(ArgumentError(
         "fit_spatial_probit: method must be :linearized or :gmm, not :$method"))
+    downweight && method !== :gmm && throw(ArgumentError(
+        "fit_spatial_probit: downweight = true needs method = :gmm"))
     N, K = size(X)
     @assert length(y) == N "y and X must have the same number of rows"
     @assert all(v -> v == zero(T) || v == one(T), y) "y must be coded 0/1"
@@ -445,23 +545,35 @@ function fit_spatial_probit(
 
     allequal(y) && throw(ArgumentError(
         "fit_spatial_probit: every `y` is $(Int(y[1])), so there is nothing to estimate."))
-    δ = _separating_direction(X_aug, y)
+    w, outlying = downweight ? _covariate_weights(W, X) : (ones(N), Int[])
+    need = max(_DOWNWEIGHT_MIN_SHARE * N, _DOWNWEIGHT_MIN_UNITS * (P + 1))
+    downweight && sum(w) < need && throw(ArgumentError(
+        "fit_spatial_probit: downweight = true leaves a total weight of $(round(sum(w); digits=1)) of $N " *
+        "units, and at least $(ceil(Int, need)) is needed. $(length(outlying)) units have outlying " *
+        "covariates, and every unit with one of them as a neighbour loses its weight too, so many " *
+        "neighbours per unit or a long-tailed covariate can do this."))
+    kept = findall(>(0), w)
+    among = length(kept) < N ? " among the $(length(kept)) units that downweight = true keeps" : ""
+    allequal(view(y, kept)) && throw(ArgumentError(
+        "fit_spatial_probit: every `y` is $(Int(y[kept[1]]))$among, so there is nothing to estimate."))
+
+    δ = _separating_direction(X_aug[kept, :], y[kept])
     if δ !== nothing
         size_ = [abs(δ[k+1]) * std(view(X, :, k)) for k in 1:K]
         sep = [vnames[k] for k in 1:K if size_[k] > 1e-6 * maximum(size_; init=0.0)]
         throw(ArgumentError(
-            "fit_spatial_probit: the covariates predict some outcomes perfectly (separation), so the " *
+            "fit_spatial_probit: the covariates predict some outcomes perfectly (separation)$among, so the " *
             "probit coefficient of $(join(sep, ", ")) has no finite estimate. Typically a dummy " *
             "variable has the same `y` in every unit where it is 1. Drop it or merge its category."))
     end
 
-    β0 = _fit_probit(X_aug, Vector{T}(y))
+    β0 = _fit_probit(X_aug[kept, :], Vector{T}(y[kept]))
 
     η0 = X_aug * β0
 
     # The starting probit's standard errors, from the observed information.
     u0, g0 = _generalized_residual(η0, y)
-    info0 = Symmetric(X_aug' * (g0 .* X_aug))
+    info0 = Symmetric(X_aug' * ((g0 .* (w .> 0)) .* X_aug))
     se0 = try
         sqrt.(max.(diag(inv(info0)), 0))
     catch
@@ -469,7 +581,7 @@ function fit_spatial_probit(
     end
 
     p_obs = [_normcdf(y[i] == one(T) ? η0[i] : -η0[i]) for i in 1:N]
-    bad = filter(i -> N * p_obs[i] < _OUTLIER_LEVEL, sortperm(p_obs))
+    bad = filter(i -> w[i] > 0 && N * p_obs[i] < _OUTLIER_LEVEL, sortperm(p_obs))
     isempty(bad) || _warn_probit_outlier(bad, X, y, vnames,
         "a standard probit gives the outcome observed a probability of " *
         "$(round(p_obs[bad[1]]; sigdigits=2))" * (length(bad) > 1 ? " or a little more" : ""))
@@ -488,6 +600,7 @@ function fit_spatial_probit(
         push!(blocks, WX)
     end
     Z = reduce(hcat, blocks)
+    downweight && (Z = w .* Z)
 
     # The generalized residual and its gradient blocks at ρ = 0.
     G_β = g0 .* X_aug
@@ -534,7 +647,7 @@ function fit_spatial_probit(
     isempty(bad) && big >= _OUTLIER_SHIFT && _warn_probit_outlier([at[1]], X, y, vnames,
         "it alone moves the coefficient of $(vnames[at[2]]) by about $(round(big; sigdigits=2)) standard errors")
 
-    method === :gmm && return _fit_probit_gmm(W, X_aug, Vector{T}(y), Z, β0, cnames, maxiter)
+    method === :gmm && return _fit_probit_gmm(W, X_aug, Vector{T}(y), Z, β0, cnames, maxiter, w, outlying)
 
     if abs(ρ_hat) >= one(T)
         converged = false
@@ -558,11 +671,11 @@ function fit_spatial_probit(
     ll = _probit_loglik(index, Vector{T}(y))
 
     return SpatialProbitModel{T, M}(θ, V, ρ_hat, σ2, ll, W, X_aug,
-        Vector{T}(y), index, probs, res, cnames, converged, :linearized)
+        Vector{T}(y), index, probs, res, cnames, converged, :linearized, w, outlying)
 end
 
 function _fit_probit_gmm(W::M, X_aug::Matrix{T}, y::Vector{T}, Z, β0, cnames,
-                         maxiter::Int) where {T<:AbstractFloat, M<:AbstractSparseMatrix{T}}
+                         maxiter::Int, w, outlying) where {T<:AbstractFloat, M<:AbstractSparseMatrix{T}}
     N = length(y)
     X64, y64 = Matrix{Float64}(X_aug), Vector{Float64}(y)
     # Lags of a covariate can be collinear (W²x = x on a bipartite graph); keep a basis.
@@ -593,7 +706,7 @@ function _fit_probit_gmm(W::M, X_aug::Matrix{T}, y::Vector{T}, Z, β0, cnames,
     probs = _normcdf.(η)
     res = y .- probs
     return SpatialProbitModel{T, M}(f.θ, V, f.θ[end], dot(res, res) / N,
-        _probit_loglik(η, y64), W, X_aug, y, η, probs, res, cnames, true, :gmm)
+        _probit_loglik(η, y64), W, X_aug, y, η, probs, res, cnames, true, :gmm, w, outlying)
 end
 
 StatsAPI.coef(m::SpatialProbitModel) = m.coef
@@ -613,6 +726,13 @@ function Base.show(io::IO, m::SpatialProbitModel{T}) where {T}
     @printf(io, "  N = %d,  ρ = %.4f\n", nobs(m), m.rho)
     @printf(io, "  Pseudo Log-Lik = %.2f,  Hit rate = %.3f\n",
         m.loglik, mean((m.fitted_prob .>= T(0.5)) .== (m.y .== one(T))))
+    if any(<(1), m.weights)
+        shown = join(first(m.outlying, 8), ", ") * (length(m.outlying) > 8 ? ", …" : "")
+        @printf(io, "  Downweighted: total weight %.1f of %d units\n", sum(m.weights), nobs(m))
+        isempty(m.outlying) || println(io, "  Dropped for outlying covariates ($(length(m.outlying))): $shown")
+        beside = count(iszero, m.weights) - length(m.outlying)
+        beside > 0 && println(io, "  Dropped as neighbours of those: $beside")
+    end
     if !m.converged
         println(io, abs(m.coef[end]) >= one(T) ?
             "  WARNING: ρ̂ is outside (-1, 1), so this fit is not usable. ρ above is set to ±0.99." :

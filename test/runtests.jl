@@ -145,6 +145,7 @@ const _TESTSET_FILES = [
     "19c_normal_distribution_tails.jl",
     "19d_probit_outliers_and_separation.jl",
     "19e_probit_iterated_gmm.jl",
+    "19f_probit_downweight.jl",
     "20_gravity_flow_models_ppml_nb.jl",
     "21_spatial_filtering_esf_re_esf.jl",
     "21b_spatial_filtering_basis_identities_and.jl",

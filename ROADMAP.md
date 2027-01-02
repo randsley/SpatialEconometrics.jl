@@ -314,9 +314,10 @@ notes:** the default method changes, so every probit estimate changes, most at a
 `interactive_probit_explorer.jl`'s `REV` moves, its "Linearized GMM" section needs rewriting or `method = :linearized`.
 
 To do:
-- **A weight on the covariates** (`w(X)`, which keeps the moments valid) for data
-  with outliers. In a first look the slope with ten outliers in 300 units rose from 0.3 to
-  0.8, against a true 1.5. It needs a distance that works for yes/no covariates.
+- **Done, not yet released: a weight on the covariates** (`downweight = true`, off by default). Ten
+  outliers in 300 units give a median slope of 1.54 and not 0.32, against a true 1.5
+  (`validation/mc_spatial_probit_downweight.jl`). Open: outliers only 3 standard deviations out,
+  unlikely outcomes at ordinary covariates, and the units it costs with many neighbours.
 - **Larger samples.** Every iteration inverts `I − ρW` densely: 3 s at 2,000 units.
 
 **Key types:**
@@ -333,7 +334,7 @@ end
 ```
 
 **Key functions:**
-- `fit_spatial_probit(W, X, y; method=:gmm, instrument_lags=2)` → `SpatialProbitModel` (iterated GMM, or one step with `:linearized`)
+- `fit_spatial_probit(W, X, y; method=:gmm, instrument_lags=2, downweight=false)` → `SpatialProbitModel` (iterated GMM, or one step with `:linearized`)
 - `fit_bayesian_spatial_probit(W, X, y; n_samples=2000, burnin=500)` — Albert–Chib Gibbs, no weak dependency
 - `fit_spatial_ordered_probit(W, X, y_ordered; ...)` → `SpatialOrderedProbitModel`
 - `marginal_effects(m::SpatialProbitModel)` → direct/indirect/total

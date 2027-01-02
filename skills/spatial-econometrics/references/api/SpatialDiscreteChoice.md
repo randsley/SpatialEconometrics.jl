@@ -48,7 +48,10 @@ through `(I - rho*W)^{-1}`. The reported effects average over both.
     SpatialProbitModel
 
 A spatial probit fitted by GMM, returned by [`fit_spatial_probit`](@ref). The
-field `method` is `:linearized` (one step) or `:gmm` (iterated).
+field `method` is `:linearized` (one step) or `:gmm` (iterated). With
+`downweight = true`, `weights` holds the weight of each unit and `outlying` the
+numbers of the units whose own covariates gave them weight 0; otherwise the
+weights are 1 and `outlying` is empty.
 
 GMM avoids the `N`-dimensional integral the exact likelihood needs. The Gibbs
 sampler is [`fit_bayesian_spatial_probit`](@ref).
@@ -152,7 +155,7 @@ in every draw by construction.
 ## `fit_spatial_probit`
 
     fit_spatial_probit(W, X, y; method=:gmm, varnames=nothing,
-                       instrument_lags=2, maxiter=100)
+                       instrument_lags=2, downweight=false, maxiter=100)
 
 Fit the spatial autoregressive probit model
 
@@ -202,7 +205,27 @@ across specifications fit the same way, but is not an ML criterion.
     outcome a probability below `0.05/N`, or when it alone moves a slope by 5 of
     that probit's standard errors in the linearized step. Milder outliers pass, and
     many similar ones can hide each other: ten at `x = 5` among 300 units give no
-    warning, and the slope is then about 0.3.
+    warning, and the slope is then about 0.3. `downweight = true` removes that pull.
+
+### Downweighting
+
+`downweight = true` (with `:gmm`) gives each unit a weight that falls to 0 as its
+covariates become outlying, judged jointly, and drops the neighbours of such a unit too, whose
+index contains its covariates. The weights use `X` and `W` and never `y`, so the moments stay
+valid. `m.weights` and `m.outlying` say what was done, and the printed result sums it up.
+The fitted values, the log-likelihood and the marginal effects still use every unit.
+
+With 300 units, ten outliers at `x = 5` and a true slope of 1.5, the median slope is 1.54 and
+not 0.32, and the 95% intervals cover 0.97 and not 0. On clean normal data almost nothing
+is lost (`validation/mc_spatial_probit_downweight.jl`). Its limits:
+
+- It does not see an unlikely outcome at ordinary covariates, and keeps most outliers only 3
+  standard deviations out.
+- Covariates with two values, or constant over half the units, are left out of the distance.
+- A long-tailed covariate, or many neighbours per unit, can cost much of the sample. The
+  function throws an `ArgumentError` if less than a quarter of the weight, or less than 10
+  units per coefficient, remains. With a lognormal covariate less than half the weight was left.
+- Check the units named before relying on it: a recording error should be corrected.
 
 Separated data, where a covariate predicts some outcomes perfectly, throw an
 `ArgumentError`, naming the covariate: its coefficient has no finite estimate. The

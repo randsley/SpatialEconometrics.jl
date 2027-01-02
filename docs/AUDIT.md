@@ -6408,6 +6408,7 @@ source, the second in the author's review of v0.9.5.
   function names the observation in a warning and returns the fit, where v0.9.5 threw an error.
   Separated data, and data that do not identify `ρ`, are still refused.
 - **Still open.** An outlier pulls the slopes towards zero, as it does in any probit, and a group of
-  similar ones gives no warning.
+  similar ones gives no warning. `downweight = true`, added the same day, resists those whose
+  covariates are outlying (`validation/mc_spatial_probit_downweight.jl`, testset 19f); the default is unchanged.
 
 **Testsets 19d and 19e.**
