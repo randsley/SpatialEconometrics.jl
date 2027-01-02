@@ -148,6 +148,7 @@ Every script uses fixed seeds, and its output is committed beside it as
 | `tc_concurvity.jl` | `x2 = (1−ω)·smooth(u,v) + ω·noise` with free smooths of `(u, v)` and `x2`, K = 100, 500 replications per cell, against an oracle | 24 s |
 | `tc_jsign.jl` | The sign of the two-step `J` (Proposition 9): its decomposition on kNN maps and in 3,000 hub designs | 15 s |
 | `tc_sensitivity.jl` | Coverage under correlated errors of a stated form and size (Proposition 10), with two bases and wrong error forms | 22 s |
+| `tc_joint.jl` | The joint test with the covariates' lags (Proposition 11): a set for `ρ` when the size of the error correlation is not stated | 107 s |
 
 `tc_first_look*.jl` are self-contained and predate `tc_lib.jl`. Their
 per-unit correction is the approximation that the exact diagonal later

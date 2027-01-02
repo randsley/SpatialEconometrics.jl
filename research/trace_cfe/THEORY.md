@@ -45,6 +45,8 @@ optimal combination of moments is measured (`tc_combine.jl`).
 On 2027-01-02, Proposition 9 derives the sign of the two-step `J`
 (`tc_jsign.jl`), and Proposition 10 gives a set that is valid under
 correlated errors of a stated form and size (`tc_sensitivity.jl`).
+Proposition 11 removes the need to state the size, by adding the covariates'
+lags as moments (`tc_joint.jl`).
 The numerical checks are in `tc_clt.jl`, `tc_schatten.jl`, `tc_clt_moments.jl`
 and their output. ROADMAP #13,
 research item, theory step 1.
@@ -110,6 +112,8 @@ line to line; named constants carry a subscript (`c_W`, `c_G`, `c_L`, `c_𝔭`, 
 | `κ_W`, `n_W`, `X`, `ωⱼ`, `φⱼ`, `πⱼ` | Proposition 5: `‖W‖_F² ≥ κ_W n`; neighbours per row; `Ws + D`; its eigenvalues and eigenvectors; their overlaps with `B` |
 | `G₀`, `𝒯`, `ℰ` | Proposition 9: `G` with a zero diagonal; the noise part of `J*`; the remainder |
 | `W_e`, `𝒲(λ)`, `B_λ`, `C_λ`, `CS(λ)`, `𝓛` | Proposition 10: the errors' weights; their filter; the basis, moment matrix and set at a trial `λ`; the stated range of `λ` (here `λ` is the error correlation, not a penalty) |
+| `B_x`, `B_s`, `𝒵`, `n_𝒵`, `𝒵_λ`, `M_λ` | Propositions 10 and 11: covariates; surface basis; excluded lags and their number; `M_λ𝒵`; `I − P_{B_λ}` (in Propositions 7 to 8, `M_λ` is the smoother's residual maker instead) |
+| `𝓆`, `A⁰_λ`, `D⁰_λ`, `d⁰_λ`, `Ω⁰`, `𝓂`, `𝒥`, `JS` | Proposition 11: the two-sided quadratic moment, its matrix, that matrix's diagonal correction and squared entries; the linear moments; the joint statistic; its set for `ρ` |
 | `Y` | a generic matrix (Lemmas 2 and 3, and the bound after Lemma 3) |
 | `Z` | a standard normal variable |
 
@@ -4442,11 +4446,12 @@ check below, where `[B, WB]` has rank 73 and not 74.
   the same `W`.** By (d), swapping the two parameters and changing `f` leaves
   the law of `y` unchanged.
 - **The only information is that `f` is in `span(B)` and `f̃` is not**: the
-  coefficients on `WB` are tied to those on `B`. With `B = X` this is the
-  information the IV uses. For a surface basis `S` it is the claim that the
-  surface is in `span(S)` exactly, which is hard to defend. Putting `WS` in
-  the basis, with `X` filtered (`B_λ = [(I − λW)X, S, WS]`), gives that claim
-  up and keeps only the information in `X`.
+  coefficients on `WB` are tied to those on `B`. For covariates `B_x` this is
+  the information the IV uses. For a surface basis `B_s` it is the claim that
+  the surface is in `span(B_s)` exactly, which is hard to defend. Putting
+  `WB_s` in the basis with free coefficients, and filtering only `B_x`
+  (`B_λ = [(I − λW)B_x, B_s, WB_s]`), weakens that claim. Proposition 11
+  uses this basis.
 - **With the fixed basis `[B, WB]` the breakdown value is not new
   information.** By (c), the smallest `λ` that lets `ρ = 0` in is the end of
   the unfiltered set nearest to 0. It restates `CS(0)`.
@@ -4495,13 +4500,189 @@ grid in practice, and (b) covers only its points. (a) is stated for a `C_λ`
 that does not depend on the data; with `root_rho`'s `C(ρ̃)` the first step of
 Corollary 6‴ would have to be redone at each `λ`.
 
-**Next.** (1) A joint test: the linear moments that the restriction in (d)
-implies (`X`'s excluded lag), together with `g`. This is the way to use
-`X`'s information. `g` has a linear part, which is correlated with those
-moments, so either the covariance enters the statistic or `g` is replaced
-by a moment with no linear part. (2) The Dutch and
-Portuguese data, with the range of `λ` and the basis fixed in a plan
-committed before the run. (3) Only then `root_rho`.
+**Next.** The joint test with the covariates' lags is Proposition 11, below.
+
+## The joint test: a set that does not need the size of the error correlation (2027-01-02)
+
+Proposition 10 needs a stated range for `λ₀`, because its moment is nearly
+symmetric in `(ρ, λ)`. The covariates break the symmetry. This section adds
+their excluded lags as linear moments.
+
+Take the model of Proposition 10 with `𝒲(λ) = I − λW_e` and
+`f = B_xψ_x + B_sψ_s`: covariates `B_x` and a surface basis `B_s`. Let
+
+    B_λ = [(I − λW_e)B_x, B_s, W_eB_s],   M_λ = I − P_{B_λ},
+
+and let `𝒵` hold `n_𝒵` excluded lags, for example `WB_x`. Two moments at
+`η = η(ρ, λ)`:
+
+    𝓆(ρ, λ) = η′A⁰_λη,   A⁰_λ = M_λ(W + D⁰_λ)M_λ,
+    𝓂(ρ, λ) = 𝒵_λ′η,     𝒵_λ = M_λ𝒵,
+
+with `D⁰_λ = Diag(d⁰_λ)` the solution of `(M_λ∘M_λ)d⁰_λ = −diag(M_λWM_λ)`, so
+that `diag A⁰_λ = 0`. With `û = M_λη`, `sᵢ = ûᵢ²/(M_λ)ᵢᵢ` and
+`Ω⁰ = sym(A⁰_λ)∘sym(A⁰_λ)`, let
+
+    𝒥(ρ, λ) = 𝓆²/(2s′Ω⁰s) + 𝓂′[𝒵_λ′Diag(s)𝒵_λ]⁻¹𝓂,
+
+    JS(𝓛) = {ρ : 𝒥(ρ, λ) ≤ χ²_{1+n_𝒵, 1−α} for some λ ∈ 𝓛}.
+
+**Why two projections.** The moment `g` of the earlier sections has `M` on
+one side only, so it has a linear part `b′ε` that depends on `f`. Here both
+sides are projected, and `A⁰_λ(I − λW_e)f = 0`. The two are related by
+
+    g = 𝓆 + û′W P_{B_λ}η + û′(D − D⁰_λ)û.
+
+The second term is a linear moment whose instrument is the lag of the fitted
+values, surface included. `𝓆` drops it, and `𝓂` puts back the part that
+comes from chosen covariates. So the surface's lag is no longer used as
+evidence about `ρ`.
+
+**Proposition 11 (the joint test; proved, given Theorem 1).** Assume A1 with
+four moments, A2 for `W` and `W_e`, and, for `B_{λ₀}` with `K` columns:
+- (i) A3, `‖d⁰‖_∞ ≤ c`, and `K/n → 0`. If `h̄ < 1/2` the bound on `d⁰` is
+  automatic, with `c = c_W/((1 − h̄)(1 − 2h̄))`;
+- (ii) `‖sym(W)‖_F² ≥ cn`, for which `W ≥ 0` and `‖W‖_F² ≥ κ_W n` suffice;
+- (iii) `n_𝒵` is fixed, the eigenvalues of `𝒵_{λ₀}′𝒵_{λ₀}/n` lie between two
+  positive constants, and `maxᵢ ‖𝒵_{λ₀}′eᵢ‖²/n → 0`.
+
+(a) At the truth, `𝓆 = ε′A⁰ε` and `𝓂 = 𝒵_{λ₀}′ε`, whatever `f` is. Both have
+mean 0 and they are uncorrelated, for any error law allowed by A1.
+
+(b) `𝒥(ρ₀, λ₀) ⇒ χ²_{1+n_𝒵}`. So if `λ₀ ∈ 𝓛`,
+`liminf P(ρ₀ ∈ JS(𝓛)) ≥ 1 − α`. Identification of `ρ` or `λ` is not needed.
+
+(c) `E 𝓂(ρ, λ) = (ρ₀ − ρ)𝒵_λ′(I − λW_e)Gf` for every `(ρ, λ)`. In
+particular it is 0 at `ρ₀` for every `λ`.
+
+(d) Let `𝓛` be finite and `ρ ≠ ρ₀` fixed. If A7 and A8 hold,
+`‖(I − λ₀W_e)⁻¹‖_op` is bounded, `𝒵_λ` satisfies (iii) and A3 holds for each
+`λ ∈ 𝓛`, and
+
+    liminf ‖𝒵_λ′(I − λW_e)Gf‖/n > 0   for each λ ∈ 𝓛,      (relevance)
+
+then `P(ρ ∈ JS(𝓛)) → 0`.
+
+*Proof.* (a) `(I − λ₀W_e)f` is in `span(B_{λ₀})`, so `M_{λ₀}` annihilates it
+and `η(ρ₀, λ₀) = (I − λ₀W_e)f + ε`. This gives both forms. The means are 0
+because `diag A⁰ = 0` and `E ε = 0`. The covariance is a sum of
+`A⁰ᵢⱼ(𝒵_{λ₀})ₖ. E εᵢεⱼεₖ` with `i ≠ j`, and each expectation is 0.
+
+(b) *Sizes.* Under (i) `‖A⁰‖_op ≤ c_W + c`. For the automatic bound, row `i`
+of `M∘M` has diagonal entry `(1 − hᵢᵢ)²` and off-diagonal sum
+`hᵢᵢ(1 − hᵢᵢ)`, so it is diagonally dominant with margin
+`(1 − hᵢᵢ)(1 − 2hᵢᵢ)`, and the largest row sum of its inverse is at most
+`1/((1 − h̄)(1 − 2h̄))`. Also `|(MWM)ᵢᵢ| ≤ c_W`. Write
+`Y = sym(W) + D⁰`. As `diag(W) = 0`, `‖Y‖_F ≥ ‖sym(W)‖_F`, and
+`‖Y − MYM‖_F ≤ ‖P_BY‖_F + ‖MYP_B‖_F ≤ 2√K‖Y‖_op`. So
+`‖sym(A⁰)‖_F² ≥ cn` for large `n`, by (ii) and `K/n → 0`. If `W ≥ 0`,
+`‖sym(W)‖_F² ≥ ‖W‖_F²/2`.
+
+*Joint normality.* Let `V_𝓆 = 2σ²′Ω⁰σ²` and `V_𝓂 = 𝒵_{λ₀}′Σ𝒵_{λ₀}`. Take
+fixed `a₁` and `a₂` with `a₁² + ‖a₂‖² = 1`. By (a),
+`a₁𝓆/√V_𝓆 + a₂′V_𝓂^{−1/2}𝓂` has variance 1. It has the form of Theorem 1,
+with moment matrix `a₁A⁰/√V_𝓆` and linear coefficient
+`𝒵_{λ₀}V_𝓂^{−1/2}a₂`. Theorem 1's proof uses its `b` only through (c′), so any
+`b` is allowed. (c′) holds because the squared entries of the coefficient are
+at most `maxᵢ‖𝒵_{λ₀}′eᵢ‖²/(cn) → 0`. If `a₁ ≠ 0`, (a) of Theorem 1 holds
+because `‖sym(A⁰)‖_op/‖sym(A⁰)‖_F = O(n^{−1/2})`. If `a₁ = 0` the sum is
+linear, and Lyapunov's condition follows from (c′). So every such
+combination is asymptotically `N(0, 1)`, and the Cramér–Wold device gives
+joint convergence to `N(0, I)`.
+
+*Variances.* At the truth `û = M_{λ₀}ε`, so `s` is the one in Proposition 2's
+proof, `sᵢ = εᵢ² + νᵢ` with `E νᵢ² ≤ chᵢᵢ`. Step 1 there uses only that the
+matrix has a zero diagonal and a bounded operator norm, so
+`2s′Ω⁰s/V_𝓆 → 1`. For `𝓂`, take entry `(j, k)` of
+`𝒵_{λ₀}′Diag(s − σ²)𝒵_{λ₀}` and write `zᵢ = 𝒵_{λ₀}′eᵢ`. The part in
+`εᵢ² − σᵢ²` has mean 0 and variance at most
+`μ₄Σᵢ‖zᵢ‖⁴ ≤ μ₄maxᵢ‖zᵢ‖² · Σᵢ‖zᵢ‖² = o(n²)`. The part in `νᵢ` has absolute
+mean at most `cΣᵢ‖zᵢ‖²√hᵢᵢ ≤ c(Σᵢ‖zᵢ‖⁴)^{1/2}√K = o(n)`. So the estimate is
+`V_𝓂 + o_p(n)`, and the eigenvalues of `V_𝓂` are at least `cn`. Slutsky's
+lemma gives the limit, and `ρ₀ ∈ JS(𝓛)` whenever `𝒥(ρ₀, λ₀)` is below the
+critical value.
+
+(c) `(I − ρW)(I − ρ₀W)⁻¹ = I + (ρ₀ − ρ)G`, so the mean of `η(ρ, λ)` is
+`(I − λW_e)[f + (ρ₀ − ρ)Gf]`. `(I − λW_e)f` is in `span(B_λ)` for every `λ`,
+so `M_λ` removes it.
+
+(d) `𝓂 − E 𝓂 = 𝒵_λ′(I − λW_e)(I + (ρ₀ − ρ)G)(I − λ₀W_e)⁻¹ε`, whose variance
+is `O(n)`. So `‖𝓂‖ ≥ cn` with probability tending to 1. The largest
+eigenvalue of `𝒵_λ′Diag(s)𝒵_λ` is at most
+`maxᵢ‖𝒵_λ′eᵢ‖² · Σᵢsᵢ = o(n)·O_p(n)`, because
+`Σᵢsᵢ ≤ ‖η‖²/(1 − h̄) = O_p(n)` by A7 and A8. So
+`𝒥 ≥ (cn)²/o_p(n²) → ∞` at each of the finitely many `λ`. ∎
+
+**What this says.**
+- **`λ₀` need not be stated.** `𝓛` can be a grid over the whole stable range.
+  The weights and the form of the error correlation still must be.
+- **All of this rests on relevance.** `ρ` is separated from `λ` only through
+  `M_λ(I − λW_e)Gf`, the part of the lagged signal that the basis does not
+  explain. If the covariates vary as smoothly as the surface, it is small,
+  and `JS` is wide, as it should be. It stays valid.
+- **It also rests on the exclusion.** If a neighbour's covariate affects `y`
+  directly, `WB_x` is not a valid instrument. Then `WB_x` belongs in the
+  basis (filtered), and `𝒵` must start at `W²B_x`.
+- **An empty set rejects the model** at every `ρ` and `λ` on the grid.
+
+**Numerical check (`tc_joint.jl`).** n = 600, kNN-6, one covariate with
+coefficient 1, a 5 × 5 hat basis, K = 50, variance ratio up to e³, R = 500 (MC
+se about 0.010). `𝓛` is −0.5 to 0.9 in steps of 0.1. The rules were fixed in
+the header before the run, and all four passed. The largest leverage was
+0.72, so `h̄ < 1/2` fails, but `maxᵢ|d⁰ᵢ|` was 0.19. In the table `𝒵 = WB_x`
+(`n_𝒵` = 1; the script calls it `ℓ`) and the errors are normal.
+
+| covariate | `ρ₀`, `λ₀` | accepted at the truth | `JS` covers | `JS` holds 0 | linear moments alone hold 0 | Proposition 10's union holds 0 |
+|---|---|---|---|---|---|---|
+| noise | 0, 0 | 0.958 | 0.990 | 0.990 | 0.998 | 1.000 |
+| noise | 0, 0.5 | 0.956 | 0.992 | 0.992 | 0.996 | 1.000 |
+| noise | 0.4, 0 | 0.938 | 0.978 | 0.314 | 0.562 | 1.000 |
+| noise | 0.4, 0.35 | 0.954 | 0.990 | 0.480 | 0.490 | 1.000 |
+| smooth | 0, 0 | 0.946 | 0.984 | 0.984 | 0.998 | 1.000 |
+| smooth | 0, 0.5 | 0.956 | 0.986 | 0.986 | 0.996 | 1.000 |
+| smooth | 0.4, 0 | 0.952 | 0.992 | 0.934 | 0.978 | 1.000 |
+| smooth | 0.4, 0.35 | 0.960 | 0.984 | 0.938 | 0.948 | 1.000 |
+
+- **It can tell a lag from correlated errors, with no limit on `λ`.** With a
+  lag of 0.4 and a covariate that is independent across units, the set leaves
+  out 0 in 52 to 69% of draws. Proposition 10's union over the same `λ` never
+  does.
+- **With a smooth covariate it mostly cannot.** The set holds 0 in 93% of
+  draws, and keeps 74 to 83% of the grid of `ρ`. In real data on regions,
+  covariates are often of this kind.
+- **The quadratic moment helps when the errors are independent** (0.314
+  against 0.562 for the linear moments alone), and adds almost nothing at
+  `λ₀` = 0.35.
+- **A second instrument, `W²B_x`, did not help**: 0.390 against 0.314, and
+  0.544 against 0.480.
+- **The projected set is conservative**, 0.972 to 0.992, as projections are.
+- With `χ²₃` errors (noise covariate) the test accepts 0.932 to 0.968 at the
+  truth. The correlation of the two moments is at most 0.094 in size over
+  all 12 cells (4 MC se is 0.18).
+- **A false exclusion breaks it.** With an effect of 0.5 from the
+  neighbours' covariate, the set covers 0.248, and it is empty in none of the
+  draws (2.8% with two instruments). So it does not warn.
+- With a surface outside `span(B_s)`, the test at the truth accepts only
+  0.574. The set still covered in every draw, but only because other values
+  of `λ` were accepted. That is not a guarantee.
+
+**Prior work.** Combining linear and zero-diagonal quadratic moments is
+standard in spatial GMM: Lee (2007), and under unknown heteroskedasticity
+Lin & Lee (2010) and Kelejian & Prucha (2010); Lee & Liu (2010) and Jin, Lee
+& Yang (2024) treat SAR models with SAR errors. Inverting a joint moment test
+is the Anderson–Rubin device, and Andrews & Guggenberger (2019) give a
+general theory, with tests for part of the parameter vector. What is done
+here is to put the two together with `K → ∞` basis columns and a surface that
+drops out exactly. A search on 2027-01-02 (Scite, the web, and parts of
+Gupta's 2026 survey) found no Anderson–Rubin set for the lag–error model. It
+was not exhaustive. Larch & Walde (2008), "Lag or Error?", could not be
+opened. None of the papers named here has been read in full.
+
+**Open.** (1) Smaller critical values: projection uses `1 + n_𝒵` degrees of
+freedom although only `ρ` is of interest. (2) `K/n → θ > 0`. (3) The bias from
+a surface outside `span(B_s)`. (4) The Dutch and Portuguese data, with `𝒵`,
+the basis and `𝓛` fixed in a plan committed before the run. Relevance should
+be measured first: it can be computed without looking at the set.
 
 ## Comparison with Armstrong & Kolesár (read 2026-11-24)
 
@@ -4754,8 +4935,9 @@ linear in `y`.
    pass for a lag (E5: ρ̂ 0.397, coverage 0). Every real-data "the lag
    survives" is conditional on independent errors. Proposition 10
    (2027-01-02) replaces that condition with a stated form and largest size
-   of the correlation. Open: the joint test that uses `X`'s information, and
-   the real data.
+   of the correlation. Proposition 11 (2027-01-02) needs the form but not the
+   size, if the covariates' lags are excluded and relevant. Open: the real
+   data.
 
 ## References
 
@@ -4780,6 +4962,9 @@ others have not been read.
 - Anderson, T. W., & Rubin, H. (1949). Estimation of the parameters of a
   single equation in a complete system of stochastic equations. *Annals of
   Mathematical Statistics*, 20(1), 46–63. doi:10.1214/aoms/1177730090
+- Andrews, D. W. K., & Guggenberger, P. (2019). Identification- and
+  singularity-robust inference for moment condition models. *Quantitative
+  Economics*. doi:10.3982/QE1219 (abstract only)
 - Armstrong, T. B., & Kolesár, M. (2018). Optimal inference in a class of
   regression models. *Econometrica*, 86(2), 655–683. doi:10.3982/ECTA14434
 - Armstrong, T. B., & Kolesár, M. (2020). Simple and honest confidence
@@ -4806,6 +4991,12 @@ others have not been read.
   *Probability Theory and Related Fields*, 75, 261–277. doi:10.1007/BF00354037
 - Hall, P., & Heyde, C. C. (1980). *Martingale Limit Theory and Its
   Application*. Academic Press. doi:10.1016/C2013-0-10818-5
+- Gupta, A. (2026). Recent developments in spatial econometrics.
+  arXiv:2611.14673 (§§1, 2 and 6 read in part)
+- Jin, F., Lee, L.-F., & Yang, K. (2024). Best linear and quadratic moments
+  for spatial econometric models with an application to spatial
+  interdependence patterns of employment growth in US counties. *Journal of
+  Applied Econometrics*. doi:10.1002/jae.3046 (abstract only)
 - Kelejian, H. H., & Prucha, I. R. (1998). A generalized spatial two-stage
   least squares procedure for estimating a spatial autoregressive model
   with autoregressive disturbances. *Journal of Real Estate Finance and
@@ -4817,6 +5008,21 @@ others have not been read.
 - Kline, P., Saggio, R., & Sølvsten, M. (2020). Leave-out estimation of
   variance components. *Econometrica*, 88(5), 1859–1898.
   doi:10.3982/ECTA16410
+- Kelejian, H. H., & Prucha, I. R. (2010). Specification and estimation of
+  spatial autoregressive models with autoregressive and heteroskedastic
+  disturbances. *Journal of Econometrics*, 157(1), 53–67.
+  doi:10.1016/j.jeconom.2009.10.025
+- Larch, M., & Walde, J. F. (2008). Lag or error? Detecting the nature of
+  spatial correlation. doi:10.1007/978-3-540-78246-9_36
+- Lee, L.-F. (2007). GMM and 2SLS estimation of mixed regressive, spatial
+  autoregressive models. *Journal of Econometrics*, 137(2), 489–514.
+  doi:10.1016/j.jeconom.2005.10.004
+- Lee, L.-F., & Liu, X. (2010). Efficient GMM estimation of high order
+  spatial autoregressive models with autoregressive disturbances.
+  *Econometric Theory*, 26(1), 187–230. doi:10.1017/S0266466609090653
+- Lin, X., & Lee, L.-F. (2010). GMM estimation of spatial autoregressive
+  models with unknown heteroskedasticity. *Journal of Econometrics*, 157(1),
+  34–52. doi:10.1016/j.jeconom.2009.10.035
 - Lee, L.-F. (2023). Spatial econometric models: model specifications and
   basic statistics. In *Spatial Econometrics: Spatial Autoregressive Models*
   (ch. 1, pp. 1–56). World Scientific. doi:10.1142/9789811270499_0001.
