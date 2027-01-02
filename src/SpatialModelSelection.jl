@@ -7,7 +7,7 @@ using Printf
 using StatsAPI
 import StatsAPI: loglikelihood, nobs, dof_residual, coef, vcov, residuals
 
-import ..SpatialUtils: _normcdf, _chi2_sf, _loggamma, check_design_rank,
+import ..SpatialUtils: _norm_pvalue, _chi2_sf, _loggamma, check_design_rank,
     LogDetMethod, ExactLU, ChebyshevApprox, precompute_chebyshev_traces,
     chebyshev_logdet
 import ..SpatialWeights: knn_weights, spatial_connectivity
@@ -206,7 +206,7 @@ function vuong_test(m1::StatsAPI.RegressionModel, m2::StatsAPI.RegressionModel)
     numerator = (ll1 - ll2) - (k1 - k2)
     stat = omega > 0 ? numerator / (sqrt(Float64(n)) * omega) : 0.0
 
-    p_value = 2.0 * (1.0 - _normcdf(abs(stat)))
+    p_value = _norm_pvalue(stat)
 
     preference = if abs(stat) < 1.96
         :indistinguishable

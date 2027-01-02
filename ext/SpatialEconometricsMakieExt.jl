@@ -13,7 +13,7 @@ using StatsAPI
 import SpatialEconometrics: plot_coefficients, plot_moran_scatter,
     plot_local_moran, plot_gwr_coefficients, plot_spatial_effects
 
-const _qnorm = SpatialEconometrics.SpatialTables._qnorm
+const _qnorm = SpatialEconometrics.SpatialUtils._norminv
 
 """
     plot_coefficients(m; level=0.95, kwargs...)

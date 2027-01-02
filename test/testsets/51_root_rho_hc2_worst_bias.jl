@@ -57,8 +57,6 @@
     end
 
     @testset "51c. the coverage it implies" begin
-        # The package's Φ is Abramowitz & Stegun 26.2.17 (error under 7.5e-8), enough for a
-        # printed percentage.
         @test RR._coverage_given_bias(0.0, 0.95) ≈ 0.95 atol = 1e-6
         @test RR._coverage_given_bias(-0.02, 0.95) ≈
               2 * cdf(Normal(), quantile(Normal(), 0.975) * sqrt(0.98)) - 1 atol = 1e-6

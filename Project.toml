@@ -5,6 +5,7 @@ authors = ["Nigel Randsley"]
 
 [deps]
 ChainRulesCore = "d360d2e6-b24c-11e9-a2a3-2a2ae2dbcce4"
+ErrorFunctions = "2c39ee0e-4d4b-4c01-b2d1-d0afa8f63b50"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 NearestNeighbors = "b8a86587-4115-5ab1-83bc-aa920d37bbce"
@@ -29,6 +30,7 @@ SpatialEconometricsTuringExt = ["Turing", "Distributions"]
 [compat]
 ChainRulesCore = "1"
 Distributions = "0.25"
+ErrorFunctions = "1.1"
 ForwardDiff = "0.10, 1"
 LinearAlgebra = "1.10"
 Makie = "0.21 - 0.24"

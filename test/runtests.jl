@@ -135,6 +135,7 @@ const _TESTSET_FILES = [
     "18b_table_exporters_escape_and_honour.jl",
     "19_spatial_discrete_choice_probit.jl",
     "19b_probit_gibbs_internals_audit_finding.jl",
+    "19c_normal_distribution_tails.jl",
     "20_gravity_flow_models_ppml_nb.jl",
     "21_spatial_filtering_esf_re_esf.jl",
     "21b_spatial_filtering_basis_identities_and.jl",

@@ -5,6 +5,7 @@ using SparseArrays
 using Statistics
 using Random
 using Printf
+using ErrorFunctions: erfc, erfcinv, erfcx, logerfc
 
 export LogDetMethod, ExactLU, ChebyshevApprox,
        SpatialVariant, SAR, SDM, SARAR,
@@ -16,7 +17,7 @@ export LogDetMethod, ExactLU, ChebyshevApprox,
        within_transform!, within_transform,
        effective_dims, has_indiv_fe, has_time_fe,
        rank_deficient_columns, check_design_rank,
-       _normcdf, _print_coef_table,
+       _normcdf, _norm_pvalue, _norminv, _print_coef_table,
        _chi2_sf, _gamma_series, _gamma_cf, _loggamma
 
 # ─── Log-determinant methods ──────────────────────────────────────────
@@ -1212,16 +1213,36 @@ function _lq_cov(forms, s2, μ3, μ4)
     return V
 end
 
-# ─── Normal CDF approximation (Abramowitz & Stegun 26.2.17) ──────────
+# ─── Standard normal distribution ────────────────────────────────────
+#
+# All of these go through the complementary error function, so they keep
+# their relative accuracy in the tails. In particular a survival probability
+# is `_normcdf(-z)` and a two-sided p-value is `_norm_pvalue(z)`: writing
+# either as `1 - _normcdf(z)` cancels, and is exactly zero past z ≈ 8.3.
 
-function _normcdf(z::Real)
-    x = Float64(z)
-    if x < -8.0; return 0.0; end
-    if x >  8.0; return 1.0; end
-    t = 1.0 / (1.0 + 0.2316419 * abs(x))
-    d = 0.3989422804014327  # 1/sqrt(2π)
-    p = d * exp(-x * x / 2.0) * t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))))
-    return x > 0.0 ? 1.0 - p : p
+const SQRT2 = sqrt(2.0)
+const INV_SQRT2 = 1 / SQRT2
+const LOG2 = log(2.0)
+const SQRT_2_OVER_π = sqrt(2 / π)
+
+_normcdf(z::Real) = erfc(-Float64(z) * INV_SQRT2) / 2
+
+# P(|N(0,1)| > |z|).
+_norm_pvalue(z::Real) = erfc(abs(Float64(z)) * INV_SQRT2)
+
+# log Φ(z), finite long after Φ(z) itself has underflowed.
+_normlogcdf(z::Real) =
+    z > 0 ? log1p(-_normcdf(-z)) : logerfc(-Float64(z) * INV_SQRT2) - LOG2
+
+# φ(z)/Φ(z), the inverse Mills ratio at -z. Tends to -z as z → -∞.
+_normpdf_over_cdf(z::Real) = SQRT_2_OVER_π / erfcx(-Float64(z) * INV_SQRT2)
+
+# Quantile. ±Inf at, and outside, the ends of [0, 1].
+function _norminv(p::Real)
+    x = Float64(p)
+    x <= 0.0 && return -Inf
+    x >= 1.0 && return Inf
+    return -SQRT2 * erfcinv(2x)
 end
 
 # ─── Incomplete gamma / chi-squared survival ─────────────────────────
@@ -1306,7 +1327,7 @@ function _print_coef_table(io::IO, names::Vector{String}, coefs::Vector{T}, ses:
     for i in eachindex(coefs)
         se_i = ses[i]
         z = se_i > zero(T) ? coefs[i] / se_i : T(NaN)
-        p = isnan(z) ? 1.0 : 2.0 * (1.0 - _normcdf(abs(Float64(z))))
+        p = isnan(z) ? 1.0 : _norm_pvalue(z)
         stars = p < 0.001 ? "***" : p < 0.01 ? "**" : p < 0.05 ? "*" : p < 0.1 ? "." : ""
         @printf(io, "%-16s | %11.4f | %11.4f | %10.3f | %7.4f %s\n", names[i], coefs[i], se_i, z, p, stars)
     end

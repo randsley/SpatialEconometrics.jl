@@ -7,7 +7,7 @@ using Printf
 using StatsAPI
 import StatsAPI: coef, vcov, stderror, nobs, residuals, coefnames, dof_residual
 
-import ..SpatialUtils: check_design_rank, _print_coef_table, _normcdf, _chi2_sf
+import ..SpatialUtils: check_design_rank, _print_coef_table, _norm_pvalue, _chi2_sf
 import ..SpatialHAC: ClusterRobustVCOV, vcov_cluster
 import ..SpatialDiagnostics: MoranResult, moran_global
 import Random
@@ -799,7 +799,7 @@ function balance_test(d::ShiftShareDesign{T},
     p = similar(coefs)
     for m in 1:M
         t[m] = ses[m] > zero(T) ? coefs[m] / ses[m] : T(NaN)
-        p[m] = isnan(t[m]) ? one(T) : T(2 * (1 - _normcdf(abs(Float64(t[m])))))
+        p[m] = isnan(t[m]) ? one(T) : T(_norm_pvalue(t[m]))
     end
 
     # Joint Wald test across characteristics, using the empirical

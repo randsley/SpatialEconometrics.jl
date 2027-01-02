@@ -6,6 +6,8 @@ using Printf
 using Tables
 using StatsAPI
 
+import ..SpatialUtils: _norm_pvalue, _norminv
+
 export CoefTable, coeftable, summary_stats,
        to_latex, to_csv, to_markdown,
        regression_table
@@ -73,44 +75,12 @@ function coeftable(m::StatsAPI.RegressionModel; level::Float64=0.95)
     β = collect(T, StatsAPI.coef(m))
     se = sqrt.(max.(zero(T), diag(StatsAPI.vcov(m))))
     z = β ./ max.(se, eps(T))
-    p = T(2) .* _normcdf.(-abs.(z))
-    q = _qnorm((one(T) + T(level)) / T(2))
+    p = _norm_pvalue.(z)
+    q = _norminv((one(T) + T(level)) / T(2))
     lo = β .- q .* se
     hi = β .+ q .* se
     names = try String.(StatsAPI.coefnames(m)) catch; ["β$i" for i in eachindex(β)] end
     return CoefTable{T}(names, β, se, z, p, lo, hi, T(level))
-end
-
-function _normcdf(x::T) where {T<:AbstractFloat}
-    t = one(T) / (one(T) + T(0.2316419) * abs(x))
-    d = T(0.3989422804014327) * exp(-x * x / T(2))
-    p = d * t * (T(0.3193815) + t * (T(-0.3565638) + t * (T(1.781478) + t * (T(-1.8212560) + t * T(1.3302744)))))
-    return x >= zero(T) ? one(T) - p : p
-end
-
-function _qnorm(p::T) where {T<:AbstractFloat}
-    a = [T(-3.969683028665376e+01), T(2.209460984245205e+02), T(-2.759285104469687e+02),
-         T(1.383577518672690e+02), T(-3.066479806614716e+01), T(2.506628277459239e+00)]
-    b = [T(-5.447609879822406e+01), T(1.615858368580409e+02), T(-1.556989798598866e+02),
-         T(6.680131188771972e+01), T(-1.328068155288572e+01)]
-    c = [T(-7.784894002430293e-03), T(-3.223964580411365e-01), T(-2.400758277161838e+00),
-         T(-2.549732539343734e+00), T(4.374664141464968e+00), T(2.938163982698783e+00)]
-    d = [T(7.784695709041462e-03), T(3.224671290700398e-01), T(2.445134137142996e+00),
-         T(3.754408661907416e+00)]
-    p_low = T(0.02425); p_high = one(T) - p_low
-    if p < p_low
-        q = sqrt(T(-2) * log(p))
-        return (((((c[1]*q+c[2])*q+c[3])*q+c[4])*q+c[5])*q+c[6]) /
-               ((((d[1]*q+d[2])*q+d[3])*q+d[4])*q+one(T))
-    elseif p <= p_high
-        q = p - T(0.5); r = q * q
-        return (((((a[1]*r+a[2])*r+a[3])*r+a[4])*r+a[5])*r+a[6])*q /
-               (((((b[1]*r+b[2])*r+b[3])*r+b[4])*r+b[5])*r+one(T))
-    else
-        q = sqrt(T(-2) * log(one(T) - p))
-        return -(((((c[1]*q+c[2])*q+c[3])*q+c[4])*q+c[5])*q+c[6]) /
-                ((((d[1]*q+d[2])*q+d[3])*q+d[4])*q+one(T))
-    end
 end
 
 function Base.show(io::IO, ct::CoefTable{T}) where {T}
@@ -341,7 +311,7 @@ function regression_table(models::StatsAPI.RegressionModel...; model_names::Unio
             else
                 β_val = StatsAPI.coef(m)[idx]
                 se_val = sqrt(max(0.0, StatsAPI.vcov(m)[idx, idx]))
-                p_val = 2.0 * _normcdf(-abs(β_val / max(se_val, eps())))
+                p_val = _norm_pvalue(β_val / max(se_val, eps()))
                 stars = p_val < 0.001 ? "***" : p_val < 0.01 ? "**" : p_val < 0.05 ? "*" : ""
                 est_str = @sprintf("%.4f%s", β_val, stars)
                 @printf(io, " %*s", col_w, est_str)
