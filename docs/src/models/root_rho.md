@@ -10,7 +10,7 @@ where `f` is an unknown smooth nuisance, approximated in the span of a basis
 `B` that you supply: for example, a tensor spline or hat basis on the
 locations. Like [`closed_form_rho`](@ref), it needs no log-determinant: `ρ̂`
 is a root of a quadratic. Unlike it, it stays unbiased when the basis is
-large, and it reports an interval that stays valid when `ρ` is weakly
+large, and it reports an interval that held its coverage where `ρ` was weakly
 identified.
 
 ```julia
@@ -83,9 +83,12 @@ an HC2 variance (`ûᵢ²/Mᵢᵢ`) with a correction for the estimated
 CS = \{ρ : g(ρ)^2 ≤ z^2\,\hat V(ρ)\},
 ```
 
-an Anderson–Rubin-type set. It needs the moment's CLT at the true `ρ` only,
-not a non-vanishing slope, so it stays valid when the data say little about
-`ρ`. Then it is wide, and it may reach a bound of `rho_bounds`
+an Anderson–Rubin-type set. For a moment matrix fixed in advance it needs the
+moment's CLT at the true `ρ` only, not a non-vanishing slope, so it is valid
+even when the data say little about `ρ`. The projection's matrix uses the
+first step `ρ̃`, and there validity under weak identification is **measured,
+not proved**: coverage was 0.946–0.967 in the weakly identified cells of
+`research/trace_cfe/tc_first_step.jl`. When `ρ` is weakly identified the set is wide, and it may reach a bound of `rho_bounds`
 (`r.cs_touches_bound`) or split into more than one interval (`r.cs_split`).
 `V̂(ρ)` is an exact quartic in `ρ`, so the endpoints are exact roots, not
 grid points. **Report `CS`.** Where the two intervals agree, nothing is lost;
@@ -413,7 +416,8 @@ dimension. The results for a basis that grows with `n` are in
 `research/trace_cfe/THEORY.md`: a CLT for the moment with a dense `M`
 (Theorem 1), the first step's plug-in having no first-order effect
 (Proposition 1), the consistency of HC2 `V̂` (Proposition 2), and the
-validity of `CS` without identification (Proposition 6), and its coverage
+validity of `CS` without identification for a fixed moment matrix
+(Proposition 6), and its coverage
 when `K/n` does not tend to 0, with the worst case of `V̂`'s bias
 (Proposition 6″, Lemmas 7–10). The penalised
 smoother, its moment and its `V̂` are Proposition 4. **No one else has

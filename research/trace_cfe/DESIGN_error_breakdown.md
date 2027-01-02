@@ -63,8 +63,11 @@ Proposition 10 of `THEORY.md`, with the fixed basis `[Z, WZ]`, `Z = [X, basis]`.
   its ends come from the roots of a quartic, as in `root_rho`.
 - **The guarantee.** If there is no lag, the breakdown value exceeds the
   true `|λ₀|` with probability at most 5% in large samples.
-- **The set at a stated limit** is the union over a grid of `λ`, step 0.01. Each
-  `λ` reuses the same moment matrix on `(I − λW)y`, so the cost is small.
+- **The set at a stated limit** needs no grid of `λ` (Corollary 10′, added
+  2027-01-02 after the author's review). For each `ρ`, the statistic is a quartic in `λ`,
+  and `ρ` is in the set if that quartic is at or below 0 somewhere in the
+  stated range. The first draft used a grid of step 0.01, which has no
+  guarantee between its points.
 - **Other error weights** (`error_weights = W_e`). The symmetry is lost, but at
   `ρ = 0` the statistic is still a ratio of polynomials in `λ`, so the same
   code applies with `W_e` in place of the lag and `[Z, W_eZ]` as the basis.

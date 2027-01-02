@@ -36,7 +36,7 @@ The result of [`root_rho`](@ref).
 - `vpoly` — `V̂(ρ) = Σₖ vpoly[k+1] ρᵏ`, a quartic.
 - `vhat` — `V̂(ρ̂)`.
 - `root_found` — `false` when the moment has no admissible root at either
-  step. Then `rho`, `se` and `ci_wald` are `NaN`, and `cs` is still valid.
+  step. Then `rho`, `se` and `ci_wald` are `NaN`. `cs` does not use the root.
 - `rho_bounds`.
 - `vhat_worst_bias` — for a projection, the worst case of the HC2 `V̂`'s
   relative bias `(E V̂ − V)/V` at `ρ₀`, over symmetric homoskedastic error
@@ -183,8 +183,11 @@ excludes 0.
 
 Two intervals are returned (see [`RootRhoResult`](@ref)): the Wald interval
 with the HC2 `V̂`, and the test-inversion set `{ρ : g(ρ)² ≤ z²V̂(ρ)}`,
-which stays valid when `ρ` is weakly identified. `V̂(ρ)` is a quartic in `ρ`,
-so the set's endpoints are exact.
+which does not use the slope at `ρ̂`. `V̂(ρ)` is a quartic in `ρ`, so the
+set's endpoints are exact. Without identification the set is proved valid
+only for a moment matrix fixed in advance. With the projection's first step
+it covered 0.946–0.967 in the weakly identified cells measured
+(research/trace_cfe/THEORY.md, "The first step in `CS`").
 
 **When `K/n` is not small.** The HC2 `V̂` is not consistent when `K/n`
 tends to `θ > 0`. Its relative bias at `ρ₀` has an explicit limit

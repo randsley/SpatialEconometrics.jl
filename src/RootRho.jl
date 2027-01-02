@@ -26,9 +26,11 @@ Two intervals are reported for `ρ`:
 - the **Wald** interval `ρ̂ ± z√V̂/|g′(ρ̂)|`, with the HC2 variance `V̂`
   that includes a noise term for the estimated `P_[X,B]y₀`;
 - the **test-inversion set** `CS = {ρ : g(ρ)² ≤ z²V̂(ρ)}`, an
-  Anderson–Rubin-type set. It does not need `ρ` to be identified: where the
-  data say little about `ρ`, it is wide, and it may reach the bounds, while
-  the Wald interval under-covers. Report it.
+  Anderson–Rubin-type set. Where the data say little about `ρ`, it is wide,
+  and it may reach the bounds, while the Wald interval under-covers. Report
+  it. For a moment matrix fixed in advance it is valid without
+  identification. The projection's matrix depends on the first step `ρ̃`, and
+  for that case validity without identification is measured, not proved.
 
 # With a penalised smoother
 
@@ -106,7 +108,7 @@ The result of [`root_rho`](@ref).
 - `vpoly` — `V̂(ρ) = Σₖ vpoly[k+1] ρᵏ`, a quartic.
 - `vhat` — `V̂(ρ̂)`.
 - `root_found` — `false` when the moment has no admissible root at either
-  step. Then `rho`, `se` and `ci_wald` are `NaN`, and `cs` is still valid.
+  step. Then `rho`, `se` and `ci_wald` are `NaN`. `cs` does not use the root.
 - `rho_bounds`.
 - `vhat_worst_bias` — for a projection, the worst case of the HC2 `V̂`'s
   relative bias `(E V̂ − V)/V` at `ρ₀`, over symmetric homoskedastic error
@@ -224,7 +226,7 @@ function Base.show(io::IO, r::RootRhoResult)
         @printf(io, "Wald %g%% interval:            [%.4f, %.4f]\n", pct, r.ci_wald...)
     else
         println(io, "No admissible root: the data do not identify ρ through this moment.")
-        println(io, "The test-inversion set below is still valid.")
+        println(io, "The test-inversion set below does not use the root.")
     end
     if !isnan(r.roughness) && r.root_found
         @printf(io, "Bias-aware %g%% interval:      [%.4f, %.4f]   (ℛ = %.4g, b̄/√V̂ = %.3f)\n",
@@ -296,7 +298,9 @@ function _sign_rule_root(a::T, b::T, c::T, bounds) where {T}
     else
         D = b^2 - 4a * c
         D > 0 || return nothing
-        ρ = (b - sqrt(D)) / (2a)     # g′(ρ) = −√D < 0 at this root
+        # g′(ρ) = −√D < 0 at this root. For b > 0 the textbook form subtracts
+        # two close numbers when a is small, so the rationalised one is used.
+        ρ = b > 0 ? 2c / (b + sqrt(D)) : (b - sqrt(D)) / (2a)
     end
     return bounds[1] < ρ < bounds[2] ? ρ : nothing
 end
@@ -844,7 +848,8 @@ function _real_roots(p::Vector{T}) where {T}
     return sort!([real(z) for z in λ if abs(imag(z)) <= 1e-8 * (1 + abs(z))])
 end
 
-# The set {ρ ∈ bounds : g(ρ)² − z²V̂(ρ) ≤ 0} as closed intervals.
+# The set {ρ ∈ bounds : g(ρ)² − z²V̂(ρ) ≤ 0} as closed intervals. A point where
+# the quartic touches 0 from above is an interval of length 0.
 function _inversion_set(a::T, b::T, c::T, vp::NTuple{5, T}, z::T, bounds) where {T}
     g = (c, -b, a)
     g2 = zeros(T, 5)
@@ -853,7 +858,8 @@ function _inversion_set(a::T, b::T, c::T, vp::NTuple{5, T}, z::T, bounds) where 
     end
     q = g2 .- z^2 .* collect(vp)
     lo, hi = T(bounds[1]), T(bounds[2])
-    pts = vcat(lo, filter(t -> lo < t < hi, _real_roots(q)), hi)
+    roots = _real_roots(q)
+    pts = vcat(lo, filter(t -> lo < t < hi, roots), hi)
     out = Tuple{T, T}[]
     for k in 1:(length(pts) - 1)
         u, v = pts[k], pts[k + 1]
@@ -865,7 +871,10 @@ function _inversion_set(a::T, b::T, c::T, vp::NTuple{5, T}, z::T, bounds) where 
             push!(out, (u, v))
         end
     end
-    return out
+    for t in roots
+        lo <= t <= hi && !any(u <= t <= v for (u, v) in out) && push!(out, (t, t))
+    end
+    return sort!(out)
 end
 
 """
@@ -902,8 +911,11 @@ excludes 0.
 
 Two intervals are returned (see [`RootRhoResult`](@ref)): the Wald interval
 with the HC2 `V̂`, and the test-inversion set `{ρ : g(ρ)² ≤ z²V̂(ρ)}`,
-which stays valid when `ρ` is weakly identified. `V̂(ρ)` is a quartic in `ρ`,
-so the set's endpoints are exact.
+which does not use the slope at `ρ̂`. `V̂(ρ)` is a quartic in `ρ`, so the
+set's endpoints are exact. Without identification the set is proved valid
+only for a moment matrix fixed in advance. With the projection's first step
+it covered 0.946–0.967 in the weakly identified cells measured
+(research/trace_cfe/THEORY.md, "The first step in `CS`").
 
 **When `K/n` is not small.** The HC2 `V̂` is not consistent when `K/n`
 tends to `θ > 0`. Its relative bias at `ρ₀` has an explicit limit

@@ -6325,3 +6325,23 @@ the rule reads "absorbed persistence". D1–D7 are unchanged.
 
 Not a fault here: `SDPDmod` 0.0.9 finds `ρ` on a grid and stopped 0.006 from the
 optimum, and sums the correction to infinity rather than to `T`.
+
+### 48. `root_rho`'s root and set at two edge cases — FIXED
+
+Found in the author's review of `THEORY.md` on 2027-01-02, and confirmed by
+running both cases.
+
+- `_sign_rule_root` computed `(b − √(b² − 4ac))/(2a)`. For `b > 0` and a
+  negligible `a` this loses every digit: `a` = 1e-18, `b` = 1, `c` = 0.4 gave 0
+  instead of 0.4. It now uses `2c/(b + √(b² − 4ac))`.
+- `_inversion_set` looked only between consecutive roots, so a quartic that
+  touches 0 at one point gave an empty set. That point is now returned.
+
+Both need a coincidence that real data are not expected to produce. The
+pinned results in testsets 46 to 55 did not change. **Testset 46** checks
+both.
+
+The same review found that the documentation called the test-inversion set
+valid under weak identification without a limit. That is proved for a moment
+matrix fixed in advance. With the projection's first step it is measured
+(0.946–0.967), and the documentation now says so.

@@ -48,6 +48,10 @@ correlated errors of a stated form and size (`tc_sensitivity.jl`).
 Proposition 11 removes the need to state the size, by adding the covariates'
 lags as moments (`tc_joint.jl`), and Proposition 12 allows a neighbour's
 covariate a direct effect of stated size (`tc_exclusion.jl`).
+Later that day the author's own review of this note found a gap in Proposition 11's proof. Condition (iv) closes it, and
+Proposition 12 inherits it. The same review led to Corollaries 10′ and 10″, the
+exact condition in Proposition 10(d), and smaller corrections to A6 and
+Proposition 6″ ("Corrections after the author's review", `tc_review.jl`).
 The numerical checks are in `tc_clt.jl`, `tc_schatten.jl`, `tc_clt_moments.jl`
 and their output. ROADMAP #13,
 research item, theory step 1.
@@ -113,6 +117,8 @@ line to line; named constants carry a subscript (`c_W`, `c_G`, `c_L`, `c_𝔭`, 
 | `κ_W`, `n_W`, `X`, `ωⱼ`, `φⱼ`, `πⱼ` | Proposition 5: `‖W‖_F² ≥ κ_W n`; neighbours per row; `Ws + D`; its eigenvalues and eigenvectors; their overlaps with `B` |
 | `G₀`, `𝒯`, `ℰ` | Proposition 9: `G` with a zero diagonal; the noise part of `J*`; the remainder |
 | `W_e`, `𝒲(λ)`, `B_λ`, `C_λ`, `CS(λ)`, `𝓛` | Proposition 10: the errors' weights; their filter; the basis, moment matrix and set at a trial `λ`; the stated range of `λ` (here `λ` is the error correlation, not a penalty) |
+| `F_ρ`, `𝒟ₙ` | Corollaries 10′ and 10″: `g² − z²V̂` as a polynomial in `λ`; the swapped signal's squared distance from `span(B)`, per unit |
+| `L_𝒵` | Proposition 11: the instruments' share of squared size on leverage, `Σhᵢᵢ‖zᵢ‖²/Σ‖zᵢ‖²` |
 | `B_x`, `B_s`, `𝒵`, `n_𝒵`, `𝒵_λ`, `M_λ` | Propositions 10 and 11: covariates; surface basis; excluded lags and their number; `M_λ𝒵`; `I − P_{B_λ}` (in Propositions 7 to 8, `M_λ` is the smoother's residual maker instead) |
 | `𝓆`, `A⁰_λ`, `D⁰_λ`, `d⁰_λ`, `Ω⁰`, `𝓂`, `𝒥`, `JS` | Proposition 11: the two-sided quadratic moment, its matrix, that matrix's diagonal correction and squared entries; the linear moments; the joint statistic; its set for `ρ` |
 | `x`, `B_o`, `β_x`, `ψ_o`, `ϖ`, `ϖ₀`, `ϖ̄`, `ϖ*`, `B_{λ,ϖ}` | Proposition 12: the covariate used; the others; their coefficients; the neighbours' direct effect over the own effect at a trial value, at the truth, its stated bound and its breakdown value; the basis |
@@ -141,8 +147,12 @@ check says which.
   it from `W` when K/n is small; beyond that it is assumed. Measured values
   are 0.05–0.12 in `tc_clt.jl` and 0.04–0.15 in `tc_a5.jl`.
 - **A6 (Lindeberg for the linear part).** `maxᵢ bᵢ² / ‖b‖² → 0`, where
-  `b = MP′f`. It holds if `maxᵢ hᵢᵢ → 0` (Lemma 2b), but the measurements
-  show that this is not necessary.
+  `b = MP′f`. Small leverage is neither necessary (the measurements) nor
+  sufficient. If `m` units each load on one further unit with weight
+  `1/√m`, and `B = f` is their indicator, then `‖W‖_op = 1` and
+  `maxᵢ hᵢᵢ = 1/m`, but that unit holds all of `b` up to rounding
+  (`tc_review.jl`, part 3).
+  Theorem 1's (c′) is the weaker form that the proof uses.
 
 For the estimator (the Corollary) only:
 - **A7 (stability).** `ρ₀` is such that `supₙ ‖(I − ρ₀W)⁻¹‖_op < ∞`, so
@@ -2761,8 +2771,11 @@ Let `β_V = (E V̂(ρ₀) − V)/V` (Lemma 7). Then:
 
 (b) Under Lemma 8's hypotheses (homoskedastic, symmetric, `Σₖcₖ ≥ 0`),
 `liminf P(ρ₀ ∈ CS) ≥ liminf [2Φ(z√(1 + β_min)) − 1]`. By Lemma 9,
-`β_min = O(K/n)`, so the loss of coverage is
-`zφ(z)|β_min|(1 + o(1)) + o(1)`, which is `0.115|β_min|` at 95%.
+`β_min = O(K/n)`. That does not send `β_min` to 0 when `θ > 0`, so the loss
+of coverage is stated exactly: in the limit it is at most
+`2Φ(z) − 2Φ(z√(1 + β_min))`. For small `β_min` this is about
+`zφ(z)|β_min|`, or `0.115|β_min|` at 95%. That linear form is a lower bound
+on the exact one, because the `χ²₁` distribution function is concave.
 
 *Proof.* (a) `ρ₀ ∈ CS` if and only if `(g/√V)² ≤ z²V̂/V`. By Lemma 10 and
 A5, `V̂/V = 1 + β_V + O_p(n^{−1/2})`. `β_V` is bounded, because each of
@@ -4414,10 +4427,15 @@ the number of values in `𝓛` is needed.
 `λ ∈ CS(ρ)`. In particular `0 ∈ CS(λ)` if and only if `λ ∈ CS(0)`.
 
 (d) Let `𝒲(λ) = I − λW`. The law of `y` under `(ρ₀, λ₀, f)` is its law under
-`(λ₀, ρ₀, f̃)`, with `f̃ = (I − λ₀W)(I − ρ₀W)⁻¹f`. If `f = Bψ` with `ψ ≠ 0`,
-`ρ₀ ≠ λ₀` and `rank[B, WB] = 2K`, then `f̃ ∉ span(B)`. If instead `W` is
-row-standardised and `span(B)` and `span(WB)` share only the constants, then
-`f̃ ∈ span(B)` only if `Wf` is constant.
+`(λ₀, ρ₀, f̃)`, with
+
+    f̃ = (I − λ₀W)(I − ρ₀W)⁻¹f = f + (ρ₀ − λ₀)Gf,   G = W(I − ρ₀W)⁻¹.
+
+So for `f ∈ span(B)` and `ρ₀ ≠ λ₀`, `f̃ ∈ span(B)` **if and only if**
+`MGf = 0`. Two cases, both with `ρ₀ ≠ λ₀`: if `f = Bψ` with `ψ ≠ 0` and
+`rank[B, WB] = 2K`, then `f̃ ∉ span(B)`. If instead `W` is row-standardised
+and `span(B)` and `span(WB)` share only the constants, then `f̃ ∈ span(B)`
+only if `Wf` is constant.
 
 *Proof.* (a) `(I − ρ₀W)y = f + u`, so `η(ρ₀, λ₀) = 𝒲(λ₀)f + ε`. `g` and `V̂`
 at `ρ₀` depend on the data only through `η(ρ₀, λ₀)`, which has the form
@@ -4431,7 +4449,9 @@ all that the proofs of Propositions 6 and 6″ use, since both work at `ρ₀`.
 function of `η`.
 
 (d) `y = (I − ρ₀W)⁻¹f + (I − ρ₀W)⁻¹(I − λ₀W)⁻¹ε`. The second term is
-symmetric in `(ρ₀, λ₀)`, and the first equals `(I − λ₀W)⁻¹f̃`. Suppose
+symmetric in `(ρ₀, λ₀)`, and the first equals `(I − λ₀W)⁻¹f̃`. Writing
+`I − λ₀W = (I − ρ₀W) + (ρ₀ − λ₀)W` gives the second form of `f̃`, and
+`Mf̃ = (ρ₀ − λ₀)MGf` gives the equivalence. For the two cases, suppose
 `f̃ = Bψ̃`. Then `(I − ρ₀W)Bψ̃ = (I − λ₀W)Bψ`, that is
 `B(ψ̃ − ψ) = WB(ρ₀ψ̃ − λ₀ψ)`. With `[B, WB]` of full column rank both
 coefficients are 0, so `ψ̃ = ψ` and `(ρ₀ − λ₀)ψ = 0`, a contradiction. In
@@ -4439,6 +4459,49 @@ the second case both sides lie in the shared span, so each is `c·1` for some
 number `c`. The left side gives `f̃ = f + c·1`. The right side gives
 `W(ρ₀f̃ − λ₀f) = c·1`, and with `W1 = 1`,
 `(ρ₀ − λ₀)Wf = c(1 − ρ₀)·1`, so `Wf` is constant. ∎
+
+**Corollary 10′ (the whole interval of `λ`, without a grid; proved).** Let
+`𝒲(λ) = I − λW_e`, and let `B_λ = B*` and `C_λ` be the same for every `λ`. For
+fixed `ρ`, `F_ρ(λ) = g² − z²V̂`, computed at `η(ρ, λ)`, is a polynomial in
+`λ` of degree at most 4, and
+
+    ρ ∈ CS([λ̲, λ̄])   if and only if   min over [λ̲, λ̄] of F_ρ ≤ 0.
+
+The minimum is at an end of the interval or at a real root of a cubic. So if
+`λ₀ ∈ [λ̲, λ̄]` and `B*` contains `(I − λ₀W_e)f`, the set covers `ρ₀` with at
+least the limit in (a), with no condition that `λ₀` is on a grid.
+
+*Proof.* `η(ρ, λ) = (I − ρW)y − λW_e(I − ρW)y` is affine in `λ`. `g` is
+quadratic in `η` and `V̂` quartic. `CS([λ̲, λ̄])` is the union over the
+interval by definition, a continuous function attains its minimum there, and
+(b) gives the coverage. ∎
+
+`W_e` need not equal `W`. `root_rho`'s `_inversion_set`, with
+`(I − ρW)y` and `W_e(I − ρW)y` in place of `y` and `Wy`, answers the
+question for one `ρ`: the set is non-empty. The values of `ρ` still need a
+search.
+
+**Corollary 10″ (when the swap cannot be detected; proved).** Take (d) with
+`Σ` known, normal errors, `λ₀ = 0`, `ρ₀ ≠ 0` and `f ∈ span(B)`, and let
+`𝒟ₙ = ρ₀²‖MGf‖²/n`, which is `‖f̃ − P_Bf̃‖²/n`. Let `σ̲²` be the smallest
+variance. Any test of "no lag" that rejects with probability at most `α`
+at every `(0, λ, f*)` with `f* ∈ span(B)` and `|λ| ≤ |ρ₀|` has power at
+`(ρ₀, 0, f)` of at most
+
+    α + (1 + |ρ₀|c_W)·√(n𝒟ₙ)/(2σ̲).
+
+So if `n𝒟ₙ → 0`, no such test can do better than its size.
+
+*Proof.* By (d) the truth has the law of `(0, ρ₀, f̃)`. Compare it with the
+null point `(0, ρ₀, P_Bf̃)`. Multiplying `y` by `I − ρ₀W`, which is
+invertible, gives normal vectors with the same variance `Σ` and means
+that differ by `(I − ρ₀W)Mf̃`. Their Kullback–Leibler divergence is
+`½‖Σ^{−1/2}(I − ρ₀W)Mf̃‖² ≤ (1 + |ρ₀|c_W)²n𝒟ₙ/(2σ̲²)`, and Pinsker's
+inequality bounds the difference in rejection probability by the square root
+of half of that. ∎
+
+This is one side of a detection boundary. Whether some test has power when
+`n𝒟ₙ → ∞` is open.
 
 The second case is the usual one: a basis that holds the constant, as in the
 check below, where `[B, WB]` has rank 73 and not 74.
@@ -4497,8 +4560,14 @@ agree to within 0.06 in every entry.
   the moving average. That is a measurement for three cells, not a guarantee.
 
 **Limits.** The user must state the form of the correlation, its weights and
-its largest size. The set is conservative, since it is a union. `𝓛` is a
-grid in practice, and (b) covers only its points. (a) is stated for a `C_λ`
+its largest size. The set is conservative, since it is a union. If `𝓛` is a
+grid, (b) covers only its points. **A fixed grid can fail badly in large
+samples**: as each test grows sharper, no grid value near `λ₀` is accepted.
+The check above, with step 0.1 at n = 600, does not show otherwise. In
+`tc_review.jl` (n = 600, `ρ₀` = 0.4, `λ₀` = 0.25) a grid of step 0.5 covers
+`ρ₀` in 0.138 of draws, and the whole interval in all of them. For the fixed basis, Corollary 10′
+removes the grid. For the filtered basis, whose moment matrix changes with
+`λ`, the problem stays. (a) is stated for a `C_λ`
 that does not depend on the data; with `root_rho`'s `C(ρ̃)` the first step of
 Corollary 6‴ would have to be redone at each `λ`.
 
@@ -4546,7 +4615,11 @@ four moments, A2 for `W` and `W_e`, and, for `B_{λ₀}` with `K` columns:
   automatic, with `c = c_W/((1 − h̄)(1 − 2h̄))`;
 - (ii) `‖sym(W)‖_F² ≥ cn`, for which `W ≥ 0` and `‖W‖_F² ≥ κ_W n` suffice;
 - (iii) `n_𝒵` is fixed, the eigenvalues of `𝒵_{λ₀}′𝒵_{λ₀}/n` lie between two
-  positive constants, and `maxᵢ ‖𝒵_{λ₀}′eᵢ‖²/n → 0`.
+  positive constants, and `maxᵢ ‖𝒵_{λ₀}′eᵢ‖²/n → 0`;
+- (iv) `Σᵢ hᵢᵢ‖𝒵_{λ₀}′eᵢ‖² = o(n)`: the instruments do not sit on
+  high-leverage units. This is A10 for `𝒵_{λ₀}` in place of `b`. It holds if
+  `maxᵢ hᵢᵢ → 0`, or if `maxᵢ ‖𝒵_{λ₀}′eᵢ‖` is bounded. It was added on
+  2027-01-02, and (b) is false without it (below).
 
 (a) At the truth, `𝓆 = ε′A⁰ε` and `𝓂 = 𝒵_{λ₀}′ε`, whatever `f` is. Both have
 mean 0 and they are uncorrelated, for any error law allowed by A1.
@@ -4599,7 +4672,9 @@ matrix has a zero diagonal and a bounded operator norm, so
 `𝒵_{λ₀}′Diag(s − σ²)𝒵_{λ₀}` and write `zᵢ = 𝒵_{λ₀}′eᵢ`. The part in
 `εᵢ² − σᵢ²` has mean 0 and variance at most
 `μ₄Σᵢ‖zᵢ‖⁴ ≤ μ₄maxᵢ‖zᵢ‖² · Σᵢ‖zᵢ‖² = o(n²)`. The part in `νᵢ` has absolute
-mean at most `cΣᵢ‖zᵢ‖²√hᵢᵢ ≤ c(Σᵢ‖zᵢ‖⁴)^{1/2}√K = o(n)`. So the estimate is
+mean at most
+`cΣᵢ‖zᵢ‖²√hᵢᵢ ≤ c(Σᵢ‖zᵢ‖²)^{1/2}(Σᵢhᵢᵢ‖zᵢ‖²)^{1/2} = O(√n)·o(√n) = o(n)`, by
+(iii) and (iv). So the estimate is
 `V_𝓂 + o_p(n)`, and the eigenvalues of `V_𝓂` are at least `cn`. Slutsky's
 lemma gives the limit, and `ρ₀ ∈ JS(𝓛)` whenever `𝒥(ρ₀, λ₀)` is below the
 critical value.
@@ -4615,9 +4690,37 @@ eigenvalue of `𝒵_λ′Diag(s)𝒵_λ` is at most
 `Σᵢsᵢ ≤ ‖η‖²/(1 − h̄) = O_p(n)` by A7 and A8. So
 `𝒥 ≥ (cn)²/o_p(n²) → ∞` at each of the finitely many `λ`. ∎
 
+**Why (iv) is needed (a counterexample from the review).** The first version
+of this proof bounded the last sum by `(Σᵢ‖zᵢ‖⁴)^{1/2}√K` and called that
+`o(n)`. It is not: (iii) gives only `Σᵢ‖zᵢ‖⁴ = o(n²)`, and `√K` can undo it.
+Take `m` directed triangles and `2m²` units in reciprocal pairs, and
+`ρ₀ = λ₀ = 0`. On each triangle `x = √(n/m)(1, −1, 0)′` and the variances are
+`(1, 1, 4)`; elsewhere `x = 0` and the variance is 1. `B_s` holds the
+triangles' indicators, and `𝒵 = Wx`. Then `K/n → 0`, `maxᵢhᵢᵢ → 1/3`,
+`‖d⁰‖_∞ = 1/2`, and (i)–(iii) hold. But `𝒵_{λ₀}` is proportional to
+`(−½, −½, 1)′` on each triangle, where `E s → (3/2, 3/2, 3)′`. So the
+variance estimate tends to `3.75/4.5 = 5/6` of `V_𝓂`, and
+`𝒥 ⇒ χ²₁ + (6/5)χ²₁` with independent parts, which the 95% value accepts with
+probability 0.934 instead of 0.95. Part 1 of `tc_review.jl` confirms it: the
+ratio is 0.8391, 0.8361 and 0.8351 at `m` = 8, 16 and 24, and at `m` = 24 the
+linear test accepts 0.930 (limit 0.926) and the joint test 0.938.
+
+**How much (iv) matters in a given sample.** Let
+`L_𝒵 = Σᵢhᵢᵢ‖zᵢ‖²/Σᵢ‖zᵢ‖²`, which (iv) sends to 0. For one instrument,
+`E s_i − σᵢ² = Σ_{j≠i}Mᵢⱼ²(σⱼ² − σᵢ²)/Mᵢᵢ` and `Σ_{j≠i}Mᵢⱼ²/Mᵢᵢ = hᵢᵢ`. So the
+variance estimate's relative bias is at most `L_𝒵(σ̄² − σ̲²)/σ̲²` in size,
+where `σ̲²` and `σ̄²` are the smallest and largest variance, and it is 0 when the
+variances are equal. In the counterexample `L_𝒵` is 1/3. In `tc_joint.jl` it
+is 0.068 to 0.078. For each covariate's lag it is 0.027 to 0.035 on the Dutch
+map and 0.039 to 0.043 on the Portuguese one, with the surface bases of
+`tc_surface.jl` and over all `λ` from −0.4 to 0.9.
+
 **What this says.**
-- **`λ₀` need not be stated.** `𝓛` can be a grid over the whole stable range.
-  The weights and the form of the error correlation still must be.
+- **The size of `λ₀` need not be stated**, but (b) needs `λ₀ ∈ 𝓛`. `𝓛` can be a
+  grid over the whole stable range, and then the guarantee is for its points
+  only, as after Proposition 10. The basis changes with `λ`, so Corollary 10′
+  does not remove the grid here. The weights and the form of the error
+  correlation must be stated.
 - **All of this rests on relevance.** `ρ` is separated from `λ` only through
   `M_λ(I − λW_e)Gf`, the part of the lagged signal that the basis does not
   explain. If the covariates vary as smoothly as the surface, it is small,
@@ -4765,8 +4868,8 @@ a trial `ϖ` let
 which `0 ∈ JS(𝓛, ϖ̄)` (`∞` if there is none).
 
 **Proposition 12 (a stated direct effect; proved, given Proposition 11).**
-Assume Proposition 11's conditions for `B_{λ₀,ϖ₀}`, with `λ₀ ∈ 𝓛` and `ϖ₀` on
-the grid.
+Assume Proposition 11's conditions, (iv) included, for `B_{λ₀,ϖ₀}`, with
+`λ₀ ∈ 𝓛` and `ϖ₀` on the grid.
 
 (a) If `ϖ₀ ≤ ϖ̄`, then `liminf P(ρ₀ ∈ JS(𝓛, ϖ̄)) ≥ 1 − α`.
 
@@ -4852,6 +4955,27 @@ the header before the run.
 **Conclusion on these data.** On the Dutch districts, with this covariate, a
 lag of the size `root_rho` estimates cannot be told from correlated errors by
 the joint test. This closes the line for this map and covariate. It does not say that there is no lag.
+
+## Corrections after the author's review (2027-01-02)
+
+Nigel Randsley reviewed this note. The review looked at Theorem 1 and
+Propositions 2, 6″ and 9–12, and did not certify every proof. Each point was checked
+again here before it was used (`tc_review.jl`).
+
+| Point | What was wrong | Now |
+|---|---|---|
+| Proposition 11(b) | the linear moment's variance estimate can be inconsistent | condition (iv), with the counterexample |
+| Proposition 12 | inherits it | assumes (iv) |
+| Proposition 10(d) | its second case needs `ρ₀ ≠ λ₀` | stated, with the exact condition `MGf = 0` |
+| Propositions 10 and 11, grids | a fixed grid of `λ` has no guarantee between its points | said so; Corollary 10′ for the fixed basis |
+| A6 | small leverage was said to imply it | removed, with a counterexample |
+| Proposition 6″(b) | a small-bias expansion was used at `θ > 0` | the exact loss |
+| `root_rho`'s documentation | called `CS` valid under weak identification without saying that the first step is not covered | qualified |
+| `root_rho`'s code | a root lost its digits when the quadratic term was negligible, and a set that is one point came out empty | both fixed, testset 46 |
+
+The measured results of `tc_joint.jl` and `tc_exclusion.jl` stand as
+measurements. The review found Proposition 10 sound. It is not an
+outside check: nobody other than the author has checked these proofs.
 
 ## Comparison with Armstrong & Kolesár (read 2026-11-24)
 

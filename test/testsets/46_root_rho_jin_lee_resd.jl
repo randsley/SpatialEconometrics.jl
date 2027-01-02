@@ -88,6 +88,22 @@
         @test RR._real_roots(pk) ≈ [-0.5, 0.2, 0.3, 0.8] atol = 1e-10
         @test RR._inversion_set(0.0, 0.0, 0.0, (1.0, 0.0, 0.0, 0.0, 0.0), 1.96, (-0.99, 0.99)) ==
               [(-0.99, 0.99)]
+        # A quartic that touches 0 from above keeps its single point, also beside a longer interval and at a bound.
+        bnd = (-0.99, 0.99)
+        @test RR._inversion_set(0.0, 0.0, 0.0, (0.0, 0.0, -1.0, 0.0, 0.0), 1.0, bnd) == [(0.0, 0.0)]
+        t3 = RR._inversion_set(0.0, 0.0, 0.0, (-0.09, 0.6, -1.0, 0.0, 0.0), 1.0, bnd)       # (ρ − 0.3)² ≤ 0
+        @test !isempty(t3) && all(abs(e - 0.3) < 1e-7 for iv in t3 for e in iv)
+        # (ρ + 0.5)²(ρ − 0.2)(ρ − 0.6) ≤ 0
+        t4 = RR._inversion_set(0.0, 0.0, 0.0, (-0.03, 0.08, 0.43, -0.2, -1.0), 1.0, bnd)
+        @test issorted(t4) && all(abs(e + 0.5) < 1e-6 for iv in t4[1:end-1] for e in iv) && length(t4) >= 2
+        @test collect(t4[end]) ≈ [0.2, 0.6] atol = 1e-8
+        # The root keeps its digits when the quadratic term is negligible, and still solves the quadratic when it is not.
+        @test RR._sign_rule_root(1e-18, 1.0, 0.4, bnd) ≈ 0.4 rtol = 1e-14
+        @test RR._sign_rule_root(-1e-18, 1.0, 0.4, bnd) ≈ 0.4 rtol = 1e-14
+        for (a, b, c) in ((0.3, 1.0, 0.4), (-0.3, 1.0, 0.4), (-1.0, -0.2, 0.3))
+            ρ = RR._sign_rule_root(a, b, c, bnd)
+            @test abs(c - b * ρ + a * ρ^2) < 1e-14 && 2a * ρ - b < 0
+        end
     end
 
     @testset "46d. the moment has mean exactly zero at ρ₀ (power: the plain moment)" begin
