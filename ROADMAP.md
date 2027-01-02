@@ -272,6 +272,35 @@ end
 
 **Status:** ✅ Implemented — `src/SpatialDiscreteChoice.jl` (700 lines). Docs: `docs/src/models/discrete_choice.md`. Example: `examples/11_discrete_choice.jl`. Tests: 51 assertions in testset “Spatial Discrete Choice”.
 
+**Open — `fit_spatial_probit` breaks down with a single strong outlier (found
+2027-01-02, in the review of PR #1).** One observation with `x = 5` and the
+outcome its covariate makes very unlikely is enough. Measured with `n = 300`,
+a 6-nearest-neighbour `W`, `ρ = 0.4`, a slope of 1.5 on one standard normal
+covariate, and 60 seeds:
+
+| Outlier at | Fits flagged as not converged | Median slope | Median `ρ̂` |
+|---|---|---|---|
+| none | 1 of 60 | 1.39 | 0.53 |
+| `x = 5` | 58 of 60 | −53.8 | −5.58 |
+| `x = 8` | 57 of 60 | −703 | −48.4 |
+| `x = 12` | 59 of 60 | −1,470 | −76.0 |
+
+These are `v0.9.4`'s figures. PR #1 corrects the standard probit that the fit
+starts from, and the breakdown remains: 58, 57 and 59 of 60. So the fault is
+in the linearized GMM step. The likely cause, not yet confirmed, is that one
+badly misclassified point enters that step with weight `1/√(Φ(1 − Φ))`, which
+the floor on `Φ` bounds only at about 10⁵. The script was not committed.
+
+To do:
+- **Confirm the cause**, and commit the Monte Carlo under `validation/`.
+- **Choose a remedy** from the literature (for example a robust or bounded
+  weight, or the full iterated GMM), or state the limit in the docstring and
+  refuse, naming the observation, rather than return such estimates.
+- **Return `ρ̂` and the coefficients consistently.** When `|ρ̂| ≥ 1`, `m.rho` is
+  clamped to ±0.99 and the fit is flagged, but `coef(m)` keeps the raw value.
+- **Compare the probit estimators with R**, which Phase 8's cross-language
+  benchmarks do not cover.
+
 **Key types:**
 ```julia
 struct SpatialProbitModel{T, M} <: StatsAPI.RegressionModel
