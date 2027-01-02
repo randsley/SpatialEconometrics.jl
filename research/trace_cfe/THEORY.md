@@ -2128,8 +2128,8 @@ carry the argument:
    - `Σ bᵢ²(εᵢ² − σᵢ²)` has variance at most `μ₄ Σ bᵢ⁴ ≤ μ₄ maxᵢ bᵢ² ‖b‖²`,
      which is `o(n²)` by A6 and `‖b‖² = O(n)` (A8, Lemma 2).
    - `Σ bᵢ²νᵢ`. Its part `−2Σ bᵢ²εᵢϑᵢ` is a quadratic form in `ε` with a
-     zero diagonal and matrix entries `bᵢ²hᵢₖ`, so its variance is at most
-     `4σ̄⁴ Σᵢ bᵢ⁴ hᵢᵢ = o(n²)`. Its other parts have absolute mean at most
+     zero diagonal and matrix entries `−2bᵢ²hᵢₖ`, so its variance is at most
+     `8σ̄⁴ Σᵢ bᵢ⁴ hᵢᵢ = o(n²)`. Its other parts have absolute mean at most
      `c Σᵢ bᵢ² hᵢᵢ`, which is `o(n)` by A10.
    - `2Σ bᵢζᵢsᵢ ≤ 2(Σ bᵢ²sᵢ)^{1/2}(Σ ζᵢ²sᵢ)^{1/2}`, and
    - `Σ ζᵢ²sᵢ` and the noise term `s′(H∘H)s`. Their means are at most
