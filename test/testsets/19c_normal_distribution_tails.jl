@@ -47,6 +47,13 @@
         @test std(v) > 0.2 * (hi - lo)
     end
 
+    # The ends of rand's range, 0 and 1 - eps()/2, must not give an infinite draw.
+    for u in (0.0, 1 - eps() / 2), (lo, hi) in ((-Inf, 0.0), (0.0, Inf)),
+        mu in (-40.0, -5.0, -0.5, 0.0, 0.5, 5.0, 40.0)
+        v = DC._rand_truncnorm(FixedUniform(u), mu, 1.0, lo, hi)
+        @test isfinite(v) && lo <= v <= hi
+    end
+
     # ── Probit log-likelihood and score ──
     η = [-12.0, -7.0, -1.0, 0.5, 8.0, 20.0]; y = [1.0, 0.0, 1.0, 1.0, 0.0, 1.0]
     want = sum(yi == 1 ? logcdf(N01, e) : logccdf(N01, e) for (e, yi) in zip(η, y))
@@ -63,18 +70,35 @@
     end
     @test norm(g) < 1e-6
 
-    # One badly misclassified point must not stop Fisher scoring reaching the
-    # maximum. With Φ floored at 1e-10 it did: the fit returned a slope of 1.78
-    # where the maximum is at 0.54, 174 log-likelihood points higher.
-    Xo = hcat(ones(300), randn(MersenneTwister(5), 300))
-    yo = Float64.(Xo * [0.2, 1.5] .+ randn(MersenneTwister(6), 300) .> 0)
-    Xo[1, 2] = 12.0; yo[1] = 0.0
-    βo = DC._fit_probit(Xo, yo)
-    go = ForwardDiff.gradient(βo) do b
-        h = Xo * b
-        sum(yo[i] == 1 ? logcdf(N01, h[i]) : logccdf(N01, h[i]) for i in 1:300)
+    # Badly misclassified points must not stop the fit reaching the maximum.
+    # Flooring Φ at 1e-10 did, and so did unfloored scoring with full steps: it
+    # diverged until the information matrix held NaN, and threw, on every seed
+    # tried with one point at x = 30.
+    for (x_out, n_out) in ((5.0, 1), (12.0, 1), (12.0, 3), (30.0, 1), (30.0, 3), (100.0, 1)),
+        seed in 1:10
+        ro = MersenneTwister(seed)
+        Xo = hcat(ones(300), randn(ro, 300), randn(ro, 300))
+        yo = Float64.(Xo * [0.2, 1.5, -0.5] .+ randn(ro, 300) .> 0)
+        Xo[1:n_out, 2] .= x_out; yo[1:n_out] .= 0.0
+        go = ForwardDiff.gradient(DC._fit_probit(Xo, yo)) do b
+            h = Xo * b
+            sum(yo[i] == 1 ? logcdf(N01, h[i]) : logccdf(N01, h[i]) for i in 1:300)
+        end
+        @test norm(go) < 1e-4
     end
-    @test norm(go) < 1e-4      # scoring is only linearly convergent here
+
+    # The public fits start from `_fit_probit`, so they must survive it too. Only
+    # that they return: the linearized GMM step is itself unreliable here.
+    let n = 300, ro = MersenneTwister(1)
+        W = knn_weights(rand(MersenneTwister(3), n, 2), 6)
+        Xs = randn(ro, n, 1)
+        ys = Float64.(0.2 .+ 1.5 .* Xs[:, 1] .+ randn(ro, n) .> 0)
+        Xs[1, 1] = 30.0; ys[1] = 0.0
+        @test all(isfinite, coef(fit_spatial_probit(W, Xs, ys)))
+        m = fit_bayesian_spatial_probit(W, Xs, ys; n_samples=20, burnin=20,
+                                        rng=MersenneTwister(2))
+        @test all(isfinite, coef(m))
+    end
 
     # Perfect separation has no maximum: the fit must still return, and finite.
     @test all(isfinite, DC._fit_probit(X, Float64.(X[:, 2] .> 0)))

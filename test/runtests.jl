@@ -41,6 +41,13 @@ coefnames(m::HausMock) = m.names
 coef(m::HausMock) = m.b
 vcov(m::HausMock) = m.V
 
+# An RNG whose every uniform draw is `u`, so testset 19c can reach the ends of
+# rand's range, which a seeded stream will not.
+struct FixedUniform <: AbstractRNG
+    u::Float64
+end
+Random.rand(r::FixedUniform, ::Random.SamplerTrivial{Random.CloseOpen01{Float64}}) = r.u
+
 # Progress reporting for CI, off unless SE_TEST_PROGRESS=1. The Julia 1 job on
 # ubuntu-latest has three times lost its runner at 63-66 minutes, which leaves
 # no log, against a healthy 14-35 minutes. These lines say which testset was

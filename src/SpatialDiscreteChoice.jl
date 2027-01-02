@@ -38,14 +38,16 @@ function _rand_truncnorm(rng::AbstractRNG, mu::Float64, sigma::Float64,
     a = (lo - mu) / sigma
     b = (hi - mu) / sigma
     r = rand(rng)
-    iszero(r) && (r = eps() / 4)      # rand is on [0, 1); keep r off both ends
+    # rand is on [0, 1), in steps of eps()/2. Keep r off 0, and by enough that
+    # 1 - r is below 1, or an unbounded interval gives an infinite draw.
+    iszero(r) && (r = eps() / 2)
     x = if a > 0
         _truncnorm_upper(a, b, 1 - r)
     elseif b < 0
         -_truncnorm_upper(-b, -a, r)
     else
         Fa = _normcdf(a)
-        _norminv(Fa + r * (_normcdf(b) - Fa))
+        _norminv(min(Fa + r * (_normcdf(b) - Fa), prevfloat(1.0)))  # the sum can round to 1
     end
     return clamp(mu + sigma * x, lo, hi)
 end
@@ -65,29 +67,45 @@ function _truncnorm_upper(a::Float64, b::Float64, s::Float64)
 end
 
 # ═══════════════════════════════════════════════════════════════════════
-# Standard (non-spatial) probit by Fisher scoring — the ρ = 0 starting point
+# Standard (non-spatial) probit by Newton's method — the ρ = 0 starting point
 # ═══════════════════════════════════════════════════════════════════════
 
+# The log-likelihood is concave, so a Newton step points uphill and some
+# fraction of it raises the log-likelihood. Halving until it does is needed: with
+# a badly misclassified point, full steps can overshoot further each time until η
+# overflows. The observed information is used rather than the expected, whose
+# weight for such a point is nearly zero though its score is large, which makes
+# the steps too long.
 function _fit_probit(X::AbstractMatrix{T}, y::AbstractVector{T};
                      maxiter::Int=100, tol::T=T(1e-9)) where {T<:AbstractFloat}
     K = size(X, 2)
     β = zeros(T, K)
+    q = 2 .* y .- 1                       # ±1, so each point contributes log Φ(qη)
+    ll = _probit_loglik(X * β, y)
     for _ in 1:maxiter
-        η = X * β
-        # With y ∈ {0, 1}, φ(y - Φ)/(Φ(1 - Φ)) is φ/Φ at y = 1 and -φ/(1 - Φ)
-        # at y = 0, and the weight φ²/(Φ(1 - Φ)) is the product of the two.
-        m1 = _normpdf_over_cdf.(η)
-        m0 = _normpdf_over_cdf.(.-η)
-        score = X' * (y .* m1 .- (1 .- y) .* m0)
-        w = m1 .* m0
+        h = q .* (X * β)
+        r = _normpdf_over_cdf.(h)
+        score = X' * (q .* r)
+        w = max.(r .* (r .+ h), 0)        # -d²log Φ(h)/dh², positive but for rounding
         info = Symmetric(X' * (w .* X))
         Δ = try
             info \ score
         catch
             (Matrix(info) + T(1e-8) * I) \ score
         end
-        β .+= Δ
-        norm(Δ) < tol && break
+        # A fall within rounding error is not a fall.
+        floor_ll = ll - 1e-12 * abs(ll)
+        step = one(T)
+        β_new = T.(β .+ Δ)
+        ll_new = _probit_loglik(X * β_new, y)
+        while !(ll_new >= floor_ll)       # so that NaN is halved too
+            step /= 2
+            step < T(1e-10) && return β
+            β_new = T.(β .+ step .* Δ)
+            ll_new = _probit_loglik(X * β_new, y)
+        end
+        β, ll = β_new, ll_new
+        norm(step .* Δ) < tol && break
     end
     return β
 end
