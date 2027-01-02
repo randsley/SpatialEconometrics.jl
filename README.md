@@ -12,9 +12,9 @@ semiparametric spatial models, short-panel dynamic models with correlated
 random effects or common shocks, spatial log-GARCH for the variance, Monte Carlo simulation and publication-ready output — with a
 unified formula interface and optional Bayesian and visualization extensions.
 
-> **Version 0.9.4** — 4,630 test assertions across 71 top-level testsets
-> with both package extensions installed, measured on Julia 1.13.5. Without
-> them, 4,595 pass and two broken markers stand in for the extension testsets,
+> **Version 0.9.5** — 6,187 test assertions across 75 top-level testsets
+> with both package extensions installed, measured on Julia 1.13.6. Without
+> them, 6,152 pass and two broken markers stand in for the extension testsets,
 > measured on Julia 1.10.14. See [Validation Status](#validation-status) for
 > Monte Carlo results.
 
@@ -23,7 +23,7 @@ unified formula interface and optional Bayesian and visualization extensions.
 (`master`).
 
 Every exported name carries a docstring, so `?fit_spatial` works in the
-REPL. All 291 of them appear in the API reference — the 292nd, `@formula`,
+REPL. All 298 of them appear in the API reference — the 299th, `@formula`,
 is re-exported from StatsModels.jl and documented there. The docs build runs
 with no `warnonly` exemptions, so a missing docstring or a broken
 cross-reference fails CI.
@@ -184,7 +184,7 @@ want an internal helper:
 | `CREDynamicSpatialPanel` | Short-`T` dynamic spatial panel with correlated random effects | Li & Yang (2021) |
 | `CommonShockDynamicPanel` | Short-`T` dynamic spatial panel with common shocks | Bai & Chen (2026) |
 | `SpatialGARCH` | Spatial log-GARCH: two-step QML with a derived sandwich | Sato & Matsuda (2021) |
-| `RootRho` | Root estimator of `ρ` with a growing basis (REsd) or a penalised smoother (`tensor_pspline`): HC2 variance, test-inversion set | Jin & Lee (2012) |
+| `RootRho` | Root estimator of `ρ` with a growing basis (REsd) or a penalised smoother (`tensor_pspline`): HC2 variance, test-inversion set; `merge_basis` for irregular maps; `error_breakdown`, how much error correlation would explain away a lag | Jin & Lee (2012) |
 | `SpatialGS2SLSPanel` | SARAR panels with endogenous regressors | Kelejian & Prucha (1998, 2010) |
 | `DynamicPanelSystemGMM` | Arellano-Bond & Blundell-Bond GMM | Roodman (2009) |
 | `StructuralMacroCalibration` | GRAS & cross-entropy SAM/MRIO balancing | Junius & Oosterhaven (2003) |
@@ -279,7 +279,7 @@ SpatialEconometrics/
 | Higher-Order (SLX/SAC/SDEM) | ✓ | Coefficient recovery on matching DGPs |
 | Spatial Regimes | ✓ | SKATER contiguity and balance; Chow test size and power |
 | Simulation / Monte Carlo | ✓ | **Yes** (β bias 0.0004 / −0.0029, ρ bias −0.0081) |
-| Spatial Discrete Choice | ✓ | **Yes** (GMM approx. unbiased, SD ≈ 0.25 at N=196; Gibbs posterior mean 0.374 at ρ=0.4) |
+| Spatial Discrete Choice | ✓ | **Yes** (GMM: SD ≈ 0.25 at N=196; median `ρ̂` 0.48, 0.86 and 1.50 at ρ = 0.4, 0.6 and 0.8, N=800; single outliers refused, `validation/mc_spatial_probit_outlier_output.txt`; Gibbs posterior mean 0.374 at ρ=0.4) |
 | Spatial Filtering | ✓ | **Yes** (E'E = I exactly; RE-ESF β and σ² recovery; closed-form Moran reference matches the full spectrum) |
 | Output & Tables | ✓ | LaTeX / CSV / Markdown round-trips, Tables.jl interface |
 | Spatial Causal Inference | ✓ | Two-period DiD exact; staggered rollout exact under homogeneity; synthetic control against the exact optimum |

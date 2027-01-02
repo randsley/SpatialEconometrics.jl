@@ -87,14 +87,14 @@
         @test norm(go) < 1e-4
     end
 
-    # The public fits start from `_fit_probit`, so they must survive it too. Only
-    # that they return: the linearized GMM step is itself unreliable here.
+    # The public fits start from `_fit_probit`. The linearized GMM step breaks down
+    # here and refuses (testset 19d); the Gibbs sampler must return.
     let n = 300, ro = MersenneTwister(1)
         W = knn_weights(rand(MersenneTwister(3), n, 2), 6)
         Xs = randn(ro, n, 1)
         ys = Float64.(0.2 .+ 1.5 .* Xs[:, 1] .+ randn(ro, n) .> 0)
         Xs[1, 1] = 30.0; ys[1] = 0.0
-        @test all(isfinite, coef(fit_spatial_probit(W, Xs, ys)))
+        @test_throws ArgumentError fit_spatial_probit(W, Xs, ys)
         m = fit_bayesian_spatial_probit(W, Xs, ys; n_samples=20, burnin=20,
                                         rng=MersenneTwister(2))
         @test all(isfinite, coef(m))

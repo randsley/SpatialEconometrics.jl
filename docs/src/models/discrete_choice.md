@@ -29,8 +29,24 @@ sandwich.
     Linearizing around `ρ = 0` trades precision for speed. Over 8 replications at
     `ρ = 0.4` this estimator had a standard deviation of roughly 0.25 at `N = 196`
     and 0.18 at `N = 400` — about 2.5× that of the Gibbs sampler on the same data.
-    It is approximately unbiased, so a single small-sample `ρ̂` is a coarse
-    reading. Prefer the Gibbs sampler when precision on `ρ` matters.
+    It also overstates a positive `ρ`, and the more so the larger it is: with 800
+    units, a true `ρ` of 0.2, 0.4, 0.6 and 0.8 gave a median `ρ̂` of 0.22, 0.48, 0.86
+    and 1.50. A `ρ̂` outside (−1, 1) comes with a warning and `converged == false`.
+    Prefer the Gibbs sampler when `ρ` matters.
+
+!!! warning "Outliers"
+    One observation whose outcome its covariates make very unlikely can ruin this
+    fit: with 300 units and a slope of 1.5, a single one at `x = 5` gave a median
+    slope near −60. `fit_spatial_probit` throws an `ArgumentError` naming such an
+    observation. In `validation/mc_spatial_probit_outlier.jl` it refused at most 1%
+    of clean samples in any design, and no single outlier got through to a
+    slope of the wrong sign. It does not find everything: ten identical outliers
+    among 300 units were never refused, and milder ones pass. The Gibbs sampler
+    does not break down on the same data, though an outlier still pulls its slope
+    towards zero (0.97 in place of about 1.5).
+
+    Separated data, such as a dummy variable with the same `y` wherever it is 1, are
+    refused too, naming the covariate: its coefficient has no finite estimate.
 
 ## Bayesian (Albert–Chib)
 

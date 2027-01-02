@@ -22,6 +22,19 @@ export SpatialProbitModel, fit_spatial_probit,
 # 1/√(Φ(1 - Φ)) that one badly misclassified observation can carry.
 const _EPS_P = 1e-10
 
+# When the linearized GMM refuses to fit because of single observations. Either
+# is enough. Chosen on, and measured in, validation/mc_spatial_probit_outlier.jl.
+# - N·p below this, where p is the starting probit's probability of the outcome
+#   observed. Under that probit P(p ≤ c) ≤ c, so this is a Bonferroni test.
+# - One observation moves a slope by this many of the starting probit's standard
+#   errors. (ρ̂ is no guide: with no covariate effect it is not identified, and one
+#   unit of clean data can move it by 10.)
+const _OUTLIER_LEVEL = 0.05
+const _OUTLIER_SHIFT = 5.0
+# A starting probit whose standard error for a slope, times that covariate's
+# standard deviation, passes this has no finite maximum: the data are separated.
+const _SEPARATED_SE = 1e3
+
 # ═══════════════════════════════════════════════════════════════════════
 # Normal distribution helpers (no Distributions.jl dependency)
 # ═══════════════════════════════════════════════════════════════════════
@@ -110,6 +123,19 @@ function _fit_probit(X::AbstractMatrix{T}, y::AbstractVector{T};
     return β
 end
 
+function _refuse_probit_outlier(bad::Vector{Int}, X, y, vnames, reason::String)
+    shown = first(bad, 5)
+    which = join(["$i (y = $(Int(y[i])), " *
+                  join(["$(vnames[k]) = $(round(X[i, k]; sigdigits=4))" for k in axes(X, 2)], ", ") *
+                  ")" for i in shown], "; ")
+    more = length(bad) > 5 ? " and $(length(bad) - 5) more" : ""
+    throw(ArgumentError(
+        "fit_spatial_probit: observation$(length(bad) > 1 ? "s" : "") $which$more: $reason. " *
+        "The linearized GMM step gives such an observation so much weight that the " *
+        "estimates are not usable. Check the data for a coding error. If they are " *
+        "right, use fit_bayesian_spatial_probit, which does not use this weight."))
+end
+
 function _probit_loglik(η::AbstractVector{T}, y::AbstractVector{T}) where {T}
     return sum(_normlogcdf(yi == one(T) ? ηi : -ηi) for (ηi, yi) in zip(η, y))
 end
@@ -172,9 +198,30 @@ across specifications fit the same way, but is not an ML criterion.
 Linearizing around ρ = 0 buys speed at a real cost in efficiency. Over 8
 replications at ρ = 0.4 this estimator had a standard deviation of about 0.25 at
 N = 196 and 0.18 at N = 400 — roughly 2.5× that of
-[`fit_bayesian_spatial_probit`](@ref) on the same data. It is approximately
-unbiased, so treat a single small-sample ρ̂ as a coarse reading and prefer the
-Gibbs sampler when precision on ρ matters.
+[`fit_bayesian_spatial_probit`](@ref) on the same data. It also overstates a
+positive ρ, and the more so the larger it is: with 800
+units, a true ρ of 0, 0.2, 0.4, 0.6 and 0.8 gave a median ρ̂ of −0.01, 0.22, 0.48,
+0.86 and 1.50, and at 0.8 no fit had a ρ̂ inside (−1, 1)
+(`validation/mc_spatial_probit_outlier.jl`).
+Treat ρ̂ as a coarse reading, and prefer the Gibbs sampler when ρ matters.
+
+!!! warning "One strong outlier breaks this estimator"
+    An observation whose outcome its covariates make very unlikely gets a very
+    large weight in the GMM step. With 300 units and a slope of 1.5, one such point at
+    `x = 5` gave a median slope near −60. So the function throws an
+    `ArgumentError` naming the observation when a standard probit gives its
+    outcome a probability below `0.05/N`, or when it alone moves a slope by 5 of
+    that probit's standard errors. Milder outliers pass, and many similar ones
+    can hide each other: ten at `x = 5` among 300 units were never refused. Both
+    can still ruin the fit. If the data are right, use
+    [`fit_bayesian_spatial_probit`](@ref).
+
+Separated data, where a covariate predicts some outcomes perfectly, also throw an
+`ArgumentError`, naming the covariate: its coefficient has no finite estimate.
+
+If `ρ̂` falls outside (−1, 1) without such an observation, the fit
+is returned with a warning and `m.converged == false`. `coef(m)` keeps the value
+estimated, while `m.rho`, the fitted probabilities and the marginal effects use ±0.99.
 
 !!! note "Identification"
     The design has to have full column rank. `X` goes in without an
@@ -208,6 +255,28 @@ function fit_spatial_probit(
     β0 = _fit_probit(X_aug, Vector{T}(y))
 
     η0 = X_aug * β0
+
+    # The starting probit's standard errors, from the observed information.
+    h0 = (2 .* y .- 1) .* η0
+    r0 = _normpdf_over_cdf.(h0)
+    info0 = Symmetric(X_aug' * (max.(r0 .* (r0 .+ h0), 0) .* X_aug))
+    se0 = try
+        sqrt.(max.(diag(inv(info0)), 0))
+    catch
+        fill(T(Inf), P)
+    end
+    sep = [vnames[k] for k in 1:K if !(se0[k+1] * std(view(X, :, k)) < _SEPARATED_SE)]
+    isempty(sep) || throw(ArgumentError(
+        "fit_spatial_probit: the covariates predict some outcomes perfectly (separation), so the " *
+        "probit coefficient of $(join(sep, ", ")) has no finite estimate. Typically a dummy " *
+        "variable has the same `y` in every unit where it is 1. Drop it or merge its category."))
+
+    p_obs = [_normcdf(y[i] == one(T) ? η0[i] : -η0[i]) for i in 1:N]
+    bad = filter(i -> N * p_obs[i] < _OUTLIER_LEVEL, sortperm(p_obs))
+    isempty(bad) || _refuse_probit_outlier(bad, X, y, vnames,
+        "a standard probit gives the outcome observed a probability of " *
+        "$(round(p_obs[bad[1]]; sigdigits=2))" * (length(bad) > 1 ? " or a little more" : ""))
+
     Φ0 = clamp.(_normcdf.(η0), _EPS_P, 1 - _EPS_P)
     φ0 = _normpdf.(η0)
     s0 = sqrt.(Φ0 .* (one(T) .- Φ0))
@@ -249,10 +318,6 @@ function fit_spatial_probit(
 
     β_hat = θ[1:P]
     ρ_hat = θ[P+1]
-    if abs(ρ_hat) >= one(T)
-        converged = false
-        ρ_hat = clamp(ρ_hat, T(-0.99), T(0.99))
-    end
 
     # Heteroskedasticity-robust 2SLS sandwich.
     e_lin = dep .- R * θ
@@ -261,6 +326,23 @@ function fit_spatial_probit(
     catch
         inv(Matrix(RhRh) + T(1e-8) * I)
     end
+
+    # The change in each slope when unit i leaves the 2SLS step, with the
+    # instruments' projection held fixed, in the starting probit's standard errors.
+    RB = Rhat * bread
+    lev = vec(sum(RB .* Rhat, dims=2))
+    shift = abs.(RB[:, 2:P] .* e_lin ./ max.(one(T) .- lev, eps(T))) ./ se0[2:P]'
+    big, at = findmax(shift)
+    big >= _OUTLIER_SHIFT && _refuse_probit_outlier([at[1]], X, y, vnames,
+        "it alone moves the coefficient of $(vnames[at[2]]) by about $(round(big; sigdigits=2)) standard errors")
+
+    if abs(ρ_hat) >= one(T)
+        converged = false
+        @warn "fit_spatial_probit: ρ̂ = $(round(ρ_hat; sigdigits=4)) is outside (-1, 1), so this fit is not usable. " *
+              "`coef` keeps that value; `m.rho`, the fitted probabilities and the marginal effects use ±0.99."
+        ρ_hat = clamp(ρ_hat, T(-0.99), T(0.99))
+    end
+
     meat = Rhat' * ((e_lin .^ 2) .* Rhat)
     V = bread * meat * bread
     V = T(0.5) .* (V .+ V')
@@ -295,7 +377,11 @@ function Base.show(io::IO, m::SpatialProbitModel{T}) where {T}
     @printf(io, "  N = %d,  ρ = %.4f\n", nobs(m), m.rho)
     @printf(io, "  Pseudo Log-Lik = %.2f,  Hit rate = %.3f\n",
         m.loglik, mean((m.fitted_prob .>= T(0.5)) .== (m.y .== one(T))))
-    m.converged || println(io, "  WARNING: 2SLS step was ill-conditioned; estimates may be unstable.")
+    if !m.converged
+        println(io, abs(m.coef[end]) >= one(T) ?
+            "  WARNING: ρ̂ is outside (-1, 1), so this fit is not usable. ρ above is set to ±0.99." :
+            "  WARNING: 2SLS step was ill-conditioned; estimates may be unstable.")
+    end
     println(io, "")
     _print_coef_table(io, m.coefnames, m.coef, stderror(m))
 end

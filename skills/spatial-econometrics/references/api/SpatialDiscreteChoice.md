@@ -175,9 +175,30 @@ across specifications fit the same way, but is not an ML criterion.
 Linearizing around ρ = 0 buys speed at a real cost in efficiency. Over 8
 replications at ρ = 0.4 this estimator had a standard deviation of about 0.25 at
 N = 196 and 0.18 at N = 400 — roughly 2.5× that of
-[`fit_bayesian_spatial_probit`](@ref) on the same data. It is approximately
-unbiased, so treat a single small-sample ρ̂ as a coarse reading and prefer the
-Gibbs sampler when precision on ρ matters.
+[`fit_bayesian_spatial_probit`](@ref) on the same data. It also overstates a
+positive ρ, and the more so the larger it is: with 800
+units, a true ρ of 0, 0.2, 0.4, 0.6 and 0.8 gave a median ρ̂ of −0.01, 0.22, 0.48,
+0.86 and 1.50, and at 0.8 no fit had a ρ̂ inside (−1, 1)
+(`validation/mc_spatial_probit_outlier.jl`).
+Treat ρ̂ as a coarse reading, and prefer the Gibbs sampler when ρ matters.
+
+!!! warning "One strong outlier breaks this estimator"
+    An observation whose outcome its covariates make very unlikely gets a very
+    large weight in the GMM step. With 300 units and a slope of 1.5, one such point at
+    `x = 5` gave a median slope near −60. So the function throws an
+    `ArgumentError` naming the observation when a standard probit gives its
+    outcome a probability below `0.05/N`, or when it alone moves a slope by 5 of
+    that probit's standard errors. Milder outliers pass, and many similar ones
+    can hide each other: ten at `x = 5` among 300 units were never refused. Both
+    can still ruin the fit. If the data are right, use
+    [`fit_bayesian_spatial_probit`](@ref).
+
+Separated data, where a covariate predicts some outcomes perfectly, also throw an
+`ArgumentError`, naming the covariate: its coefficient has no finite estimate.
+
+If `ρ̂` falls outside (−1, 1) without such an observation, the fit
+is returned with a warning and `m.converged == false`. `coef(m)` keeps the value
+estimated, while `m.rho`, the fitted probabilities and the marginal effects use ±0.99.
 
 !!! note "Identification"
     The design has to have full column rank. `X` goes in without an

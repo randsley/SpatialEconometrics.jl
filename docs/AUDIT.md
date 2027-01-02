@@ -6351,3 +6351,27 @@ The same review found that the documentation called the test-inversion set
 valid under weak identification without a limit. That is proved for a moment
 matrix fixed in advance. With the projection's first step it is measured
 (0.946–0.967), and the documentation now says so.
+
+### 49. `fit_spatial_probit` returned meaningless estimates from data with one outlier — FIXED
+
+Found in the review of PR #1 on 2027-01-02. With 300 units, `ρ` = 0.4 and a slope
+of 1.5, one unit at `x` = 5 with the unlikely outcome gave a median slope near
+−60, with only a printed line about an ill-conditioned step.
+
+- **Cause.** The linearized GMM step divides the residual by `√(Φ(1 − Φ))`, which is
+  nearly 0 for such a unit. Without that unit the estimates are normal again in
+  every design tried.
+- **Now** the function throws an `ArgumentError` naming the unit if a standard probit
+  gives its outcome a probability below `0.05/N`, or if it alone moves a slope by
+  5 standard errors. It throws a different one, naming the covariate, when the
+  data are separated. `ρ̂` outside (−1, 1) gives a warning.
+- **Measured** in `validation/mc_spatial_probit_outlier.jl`: at most 1% of clean
+  samples refused in any design, and no fit with a slope of the wrong sign from a
+  single outlier. **One of its six rules is missed:** ten identical outliers in 300 units hide
+  each other, are never refused, and 2.3% of those fits return a slope of the wrong
+  sign unflagged (limit 2%). A robust estimator would be the real remedy (ROADMAP, section 4).
+- **The documentation was wrong about bias.** It called the estimator approximately
+  unbiased, from 8 replications at `ρ` = 0.4. The median `ρ̂` is 0.48 there, 0.86 at
+  0.6 and 1.50 at 0.8.
+
+**Testset 19d** covers the refusals and the warning.

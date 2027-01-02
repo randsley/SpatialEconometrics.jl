@@ -1,11 +1,37 @@
 # SpatialEconometrics.jl — Development Roadmap
 
-> **Current version:** 0.9.4, tagged `v0.9.4` on 2026-12-28. It corrects the
-> dynamic spatial panel's bias correction (AUDIT 47, which changes the `ρ` and
+> **Current version:** 0.9.5, tagged `v0.9.5` on 2027-01-02.
+> - **New: `error_breakdown`** reports how much spatial correlation in the
+>   errors would be enough to explain away a lag found by `root_rho`.
+> - **New: `merge_basis`** merges the columns of a `tensor_pspline` basis that few
+>   units touch, so `root_rho` runs unpenalised on an irregular map. Merging
+>   too much biases `ρ`; the docstring gives the measured cost.
+> - **`root_rho`** prints a warning that correlated errors can look like a
+>   lag when its test-inversion set excludes 0. Two edge cases of its root and
+>   set are corrected (AUDIT 48).
+> - **Probit:** the starting probit no longer stops short of the maximum or
+>   diverges when a point is badly misclassified, and truncated normals are
+>   drawn correctly far in the tail, so probit results can change in such
+>   data.
+> - **`fit_spatial_probit` now refuses** data with an outlier that would ruin
+>   the fit, and separated data, with an `ArgumentError` that names the
+>   observation or the covariate (AUDIT 49). Such data used to return
+>   meaningless estimates, so code that fits them will now stop. It also warns when
+>   `ρ̂` is outside (−1, 1), and its documentation no longer calls it
+>   approximately unbiased.
+> - **The normal distribution** comes from SpecialFunctions.jl, a new direct
+>   dependency, and is accurate in the tails.
+> - **The theory behind `root_rho`** (`research/trace_cfe/THEORY.md`) has been
+>   checked by a colleague of the author, with two repairs. It is not
+>   peer-reviewed.
+>
+> Every notebook's `REV` pin moves to `v0.9.5`.
+>
+> `v0.9.4` (tagged 2026-12-28) corrected the
+> dynamic spatial panel's bias correction (AUDIT 47, which changed the `ρ` and
 > `γ` of every such fit and one reading in notebook 25) and the Arellano–Bond
-> test variance (AUDIT 46), and adds the comparison of GS2SLS and dynamic
-> panels with R and PySAL that found them. Every notebook's `REV` pin moves to
-> `v0.9.4`.
+> test variance (AUDIT 46), and added the comparison of GS2SLS and dynamic
+> panels with R and PySAL that found them.
 >
 > `v0.9.3` (tagged 2026-12-28) corrected the
 > negative binomial gravity standard errors, which were hundreds of times too
@@ -272,32 +298,21 @@ end
 
 **Status:** ✅ Implemented — `src/SpatialDiscreteChoice.jl` (700 lines). Docs: `docs/src/models/discrete_choice.md`. Example: `examples/11_discrete_choice.jl`. Tests: 51 assertions in testset “Spatial Discrete Choice”.
 
-**Open — `fit_spatial_probit` breaks down with a single strong outlier (found
-2027-01-02, in the review of PR #1).** One observation with `x = 5` and the
-outcome its covariate makes very unlikely is enough. Measured with `n = 300`,
-a 6-nearest-neighbour `W`, `ρ = 0.4`, a slope of 1.5 on one standard normal
-covariate, and 60 seeds:
-
-| Outlier at | Fits flagged as not converged | Median slope | Median `ρ̂` |
-|---|---|---|---|
-| none | 1 of 60 | 1.39 | 0.53 |
-| `x = 5` | 58 of 60 | −53.8 | −5.58 |
-| `x = 8` | 57 of 60 | −703 | −48.4 |
-| `x = 12` | 59 of 60 | −1,470 | −76.0 |
-
-These are `v0.9.4`'s figures. PR #1 corrects the standard probit that the fit
-starts from, and the breakdown remains: 58, 57 and 59 of 60. So the fault is
-in the linearized GMM step. The likely cause, not yet confirmed, is that one
-badly misclassified point enters that step with weight `1/√(Φ(1 − Φ))`, which
-the floor on `Φ` bounds only at about 10⁵. The script was not committed.
+**Partly fixed in `v0.9.5` — `fit_spatial_probit` broke down with a single strong
+outlier** (found 2027-01-02, in the review of PR #1; AUDIT 49). The cause is
+confirmed: one badly misclassified point enters the linearized GMM step with
+weight `1/√(Φ(1 − Φ))`, and without that point every design measured gives
+normal estimates again. The function now refuses, naming the observation, and it
+refuses separated data, naming the covariate
+(`validation/mc_spatial_probit_outlier.jl`).
 
 To do:
-- **Confirm the cause**, and commit the Monte Carlo under `validation/`.
-- **Choose a remedy** from the literature (for example a robust or bounded
-  weight, or the full iterated GMM), or state the limit in the docstring and
-  refuse, naming the observation, rather than return such estimates.
-- **Return `ρ̂` and the coefficients consistently.** When `|ρ̂| ≥ 1`, `m.rho` is
-  clamped to ±0.99 and the fit is flagged, but `coef(m)` keeps the raw value.
+- **Choose a robust estimator** from the literature (for example a bounded
+  weight, or the full iterated GMM). The refusal misses groups of similar
+  outliers (ten in 300 units), and says nothing about milder ones.
+- **The bias at a large `ρ`.** With clean data and 800 units the median `ρ̂` is 0.48
+  at `ρ` = 0.4, 0.86 at 0.6 and 1.50 at 0.8, where every fit is outside (−1, 1) and
+  flagged. Full iterated GMM is the natural thing to try.
 - **Compare the probit estimators with R**, which Phase 8's cross-language
   benchmarks do not cover.
 
@@ -1878,6 +1893,7 @@ crossed the rule: it is not a projection any more but a tagged release
 | **v0.9.2** (tagged 2026-12-28; + the smoother pilot with a reference basis; GWR kernels and local SEs, `fit_sac` polish, AUDIT 42–44) | 33 | 4,586 ¶²¹ | 30,657 |
 | **v0.9.3** (tagged 2026-12-28; + the symmetric eigenvalue route, the precompile workload, NB2 gravity standard errors, AUDIT 45) | 33 | 4,611 ¶²² | 30,733 |
 | **v0.9.4** (tagged 2026-12-28; + the dynamic panel bias correction and the Arellano–Bond test variance, AUDIT 46–47) | 33 | 4,630 ¶²³ | 30,732 |
+| **v0.9.5** (tagged 2027-01-02; + `error_breakdown`, `merge_basis`, SpecialFunctions.jl, `fit_spatial_probit` refuses outliers, AUDIT 48–49) | 33 | 6,187 ¶²⁴ | 31,268 |
 | — | | | |
 | **v1.0.0** (Phases 6C–8) | 29–31 | ~4,100 | ~26,500 |
 
@@ -2104,8 +2120,12 @@ extensions, and 4,576 plus 2 broken on 1.10.14 without them, in four shards.
 ¶²³ Measured locally on 2026-12-28 for `v0.9.4`: 4,630 passed on Julia 1.13.5 with both
 extensions, and 4,595 plus 2 broken on 1.10.14 without them, in four shards.
 
-Measured on `v0.9.4`: 33 submodules plus the umbrella across 30,732 lines of
-`src/`, 12,791 lines of tests, 5,496 lines of examples across 34 scripts,
+¶²⁴ Measured locally on 2027-01-02 for `v0.9.5`: 6,187 passed on Julia 1.13.6 with both
+extensions, and 6,152 plus 2 broken on 1.10.14 without them, in five shards. Testset
+19c accounts for most of the rise: it checks the normal distribution point by point.
+
+Measured on `v0.9.5`: 33 submodules plus the umbrella across 31,268 lines of
+`src/`, 13,220 lines of tests, 5,496 lines of examples across 34 scripts,
 398 lines of package extensions, 68 documentation pages and 31 notebooks
 (24 Jupyter, 7 Pluto).
 
