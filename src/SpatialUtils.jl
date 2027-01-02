@@ -5,7 +5,7 @@ using SparseArrays
 using Statistics
 using Random
 using Printf
-using ErrorFunctions: erfc, erfcinv, erfcx, logerfc
+using SpecialFunctions: erfc, erfcinv, erfcx, logerfc
 
 export LogDetMethod, ExactLU, ChebyshevApprox,
        SpatialVariant, SAR, SDM, SARAR,

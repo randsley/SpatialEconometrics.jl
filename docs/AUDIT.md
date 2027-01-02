@@ -965,8 +965,9 @@ monotone throughout and never negative. `_qnorm` round-trips to 1e-10.
 `SpatialTables`'s keeps going, which is harmless either way.
 
 *Superseded.* Both copies, and `_qnorm`, are now one set of helpers in
-`SpatialUtils` built on ErrorFunctions.jl, accurate to a few ulp in the
-tails. The old forms did matter in one place: see testset 19c.
+`SpatialUtils` built on SpecialFunctions.jl, accurate to 1e-12 in relative
+terms out to 37 standard deviations. The old forms did matter in one place:
+see testset 19c.
 
 `regression_table` matches coefficients **by name** across models, so a
 parameter one model lacks leaves a blank rather than borrowing the figure
