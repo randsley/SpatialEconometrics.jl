@@ -198,6 +198,11 @@ function _with_bias(r::RootRhoResult{T}, ℛ, bbar, ci, grid, hl;
     return RootRhoResult{T}(f...)
 end
 
+# Whether the test-inversion set rejects ρ = 0. An empty set, or bounds that leave 0 out,
+# say nothing about 0 itself.
+_rejects_zero(r::RootRhoResult) = !isempty(r.cs) && r.rho_bounds[1] <= 0 <= r.rho_bounds[2] &&
+    !any(lo <= 0 <= hi for (lo, hi) in r.cs)
+
 function Base.show(io::IO, r::RootRhoResult)
     if r.smoother === :penalised
         println(io, "Root estimator of ρ (exact-diagonal moment), penalised smoother on [X, B]")
@@ -254,6 +259,8 @@ function Base.show(io::IO, r::RootRhoResult)
         @printf(io, "  HC2 V̂: worst-case bias %.1f%% (%s), so the set covers ≥ %.1f%% for large n\n",
                 100 * r.vhat_worst_bias, law, 100 * _coverage_given_bias(r.vhat_worst_bias, r.level))
     end
+    _rejects_zero(r) && println(io,
+        "These intervals assume independent errors. Correlated errors can give the same result with no lag.")
     if !isempty(r.beta)
         println(io, "β (point estimates only; no standard errors):")
         for (nm, b) in zip(r.varnames, r.beta)
@@ -810,7 +817,8 @@ the bias-aware one included. On the 3,027 Dutch districts of 2021, with
 no lag and `λ_e = 0.5`, `ρ̂` was 0.40 and no interval covered 0
 (research/trace_cfe/tc_netherlands_placebo2.jl). So a `ρ̂` away from 0
 means spatial dependence that `f` does not absorb, from the lag or from
-the errors.
+the errors. The printed result says so whenever the test-inversion set
+excludes 0.
 
 Two intervals are returned (see [`RootRhoResult`](@ref)): the Wald interval
 with the HC2 `V̂`, and the test-inversion set `{ρ : g(ρ)² ≤ z²V̂(ρ)}`,

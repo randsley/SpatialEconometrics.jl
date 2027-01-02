@@ -94,6 +94,26 @@ where they differ, the Wald interval is the one that under-covers.
 If the moment has no admissible root at either step, `root_found` is false,
 `ρ̂` and the Wald interval are `NaN`, and `CS` is still returned.
 
+### The errors must be independent
+
+Both intervals, and the bias-aware one below, assume that the errors are
+independent across units. Their variances may differ. If the errors are
+spatially correlated, for example `ε = (I − λ_e W)⁻¹η`, `root_rho` reads the
+correlation as a lag. On the 3,027 Dutch districts of 2021, with no lag and
+`λ_e = 0.5`, `ρ̂` was 0.40 on average and no interval covered 0
+(`research/trace_cfe/tc_netherlands_placebo2.jl`).
+
+So a set that excludes 0 shows spatial dependence that the surface does not
+absorb. It does not show that the dependence is a lag. When `CS` excludes 0
+the printed result says this:
+
+```
+These intervals assume independent errors. Correlated errors can give the same result with no lag.
+```
+
+With one `W` for both, a lag and SAR errors can be told apart only through
+restrictions on `X` and the surface (THEORY.md, Proposition 10).
+
 ### When `K/n` is not small
 
 The HC2 `V̂` is consistent only when `K/n → 0`. When `K/n → θ > 0`, its

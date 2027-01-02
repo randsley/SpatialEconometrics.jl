@@ -146,4 +146,32 @@
         @test occursin("No admissible root", sprint(show, rn))
         @test occursin("Test-inversion", sprint(show, r)) && occursin("no standard errors", sprint(show, r))
     end
+
+    @testset "46g. the warning about correlated errors" begin
+        line = "Correlated errors can give the same result with no lag."
+        # r with its set (and bounds) replaced, so that each case is exact.
+        function with46(r; cs, bounds = r.rho_bounds)
+            vals = map(f -> f === :cs ? cs : f === :rho_bounds ? bounds : getfield(r, f), fieldnames(typeof(r)))
+            return typeof(r)(vals...)
+        end
+        ps = tensor_pspline(d.P[:, 1], d.P[:, 2]; k = 4)
+        rp = root_rho(y, X1, d.W; ps..., lambda = 1.0)
+        for r0 in (r, rp)
+            warns(cs; kw...) = occursin(line, sprint(show, with46(r0; cs, kw...)))
+            @test warns([(0.1, 0.5)])
+            @test warns([(-0.5, -0.1)])
+            @test warns([(-0.9, -0.5), (0.2, 0.6)])            # split, with 0 in the gap
+            @test !warns([(-0.1, 0.5)])
+            @test !warns([(0.0, 0.5)])                         # an endpoint at 0 accepts 0
+            @test !warns([(-0.9, -0.5), (-0.1, 0.6)])
+            @test !warns(Tuple{Float64, Float64}[])            # empty: every ρ is rejected
+            @test !warns([(0.2, 0.5)]; bounds = (0.1, 0.9))    # 0 was never a candidate
+        end
+        # What it warns about: no lag, SAR errors with λ_e = 0.5, and a set that excludes 0.
+        g = design46(20, 4, 6, 46_007)
+        u = lu(sparse(I - 0.5 * g.W)) \ randn(g.rng, g.n)
+        rc = root_rho(0.5 .* g.x .+ sin.(2π .* g.P[:, 1]) .+ u, reshape(g.x, :, 1), g.W; basis = g.B)
+        @test rc.cs[1][1] > 0
+        @test occursin(line, sprint(show, rc))
+    end
 end

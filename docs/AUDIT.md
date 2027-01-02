@@ -6079,6 +6079,10 @@ placebo").
   heteroskedasticity", and a paragraph states that spatially correlated
   errors are read as a lag, that no interval allows for it, and the
   measured size. The code is unchanged.
+- **Added 2027-01-02.** The printed result now says it too, whenever the
+  test-inversion set excludes 0, and the manual page has a section on it
+  (it had not mentioned the assumption at all). No number changes.
+  Testset 46g.
 - **What it changes in earlier entries.** "The lag survives" in AUDIT 37
   and 38, and in THEORY.md's four real-data runs, holds only under
   independent errors: `root_rho` shows spatial dependence that the surface
