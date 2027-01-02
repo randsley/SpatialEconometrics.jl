@@ -2199,6 +2199,20 @@ equal variances.
 `tc_variance.jl` checks this proposition, its counterexample and the next remark
 numerically.
 
+**What is already known** (search of 2027-01-02; targeted, not exhaustive). For a
+linear statistic the expansion is Cattaneo, Jansson & Newey's (2018) Theorem 3(b):
+with their HC2 weights the bias is `𝔅ₙ/n`, with their residualised regressor in
+place of `b = M(W − Δ)f`. The equivalence is then immediate, and they note the
+case of equal variances. Their Theorem 3(a) has the largest leverage tending to 0
+and, for that, `K/n → 0` in an approximately balanced design. Halkiewicz (2026,
+arXiv 2607.05215, Lemmas 3.1 and 3.2) bounds the weighted sum of squared residuals
+in much the same way. Not found elsewhere: the result with a quadratic part and an
+estimated `b`; A10, which lets some leverages stay away from 0; and an explicit
+failure with `K/n → 0`. **Not read:** Taşpınar, Doğan & Bera (2019,
+doi:10.1080/17421772.2019.1549366), on robust covariance estimates for spatial
+autoregressive models, and Chesher & Jewitt (1987, doi:10.2307/1911269). Neither
+gap may be passed over in a claim that the extension is new.
+
 **A5 from `W`, for the first step.** When `diag(W) = 0`,
 `‖Cs − sym(W)‖_F ≤ c_W(1 + 1/√(1 − h̄))√K`. So with `K/n → 0`, A5 holds if and only if
 `liminf ‖sym(W)‖_F²/n > 0`. The proof is in the reader's note (Lemma 2 there).

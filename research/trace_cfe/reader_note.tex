@@ -29,7 +29,7 @@ The note is self-contained. The one result it takes from elsewhere is a martinga
 whether it is right, wrong, or right with a repair:
 \begin{enumerate}[label=(\roman*)]
 \item Theorem~\ref{t:clt}, the central limit theorem. \emph{Is the martingale theorem applied correctly to a triangular array?}
-\item Theorem~\ref{t:var}, the variance estimator. \emph{This is the main result, and the likeliest place for a mistake.}
+\item Theorem~\ref{t:var}, the variance estimator. \emph{This is the longest argument, and the likeliest place for a mistake.}
 \item Theorem~\ref{t:set} and Proposition~\ref{p:corr}, the sets. These are short.
 \item Corollary~\ref{c:interval}, which removes the grid over $\lambda$.
 \item Whether the assumptions are consistent with each other and reasonable, and whether any is used without being stated.
@@ -177,6 +177,7 @@ a weighted average of the variances, with weight $1-h_i$ on unit $i$ itself. Def
 \begin{equation}\label{e:bias}
 \mathfrak B_n=\sum_ib_i^2(\E s_i-\sigma_i^2)=\sum_ib_i^2\sum_{j\ne i}\frac{M_{ij}^2}{M_{ii}}(\sigma_j^2-\sigma_i^2).
 \end{equation}
+For a linear statistic, the expansion in Theorem~\ref{t:var}(a) is due to Cattaneo, Jansson and Newey (2018, Theorem~3(b)); see Section~\ref{s:earlier}. What is added here is the quadratic part and the estimated $b$.
 \begin{theorem}\label{t:var}
 Assume A1--A5. At $(\rho_0,\lambda_0)$:
 \begin{enumerate}[label=(\alph*)]
@@ -300,14 +301,20 @@ Proposition~\ref{p:corr}(a): $\mathcal L=[-\ell,\ell]$, $\ell=\max(|\lambda_0|,0
 \end{tabular}
 \end{center}
 
-\section{Earlier work}
+\section{Earlier work}\label{s:earlier}
 \textbf{Theorem~\ref{t:clt} is not new in substance.} Kline, Saggio and S\o lvsten (2020, Lemma~C.6 of the appendix) prove joint asymptotic normality of a weighted sum and a zero-diagonal quadratic form in independent, non-identically
 distributed variables with bounded fourth moments, and say that it extends S\o lvsten (2019). Their conditions are that the largest squared normalised weight and the largest eigenvalue of the squared normalised matrix tend to 0. Here the second is
 $\op{C_s}^2/V_Q=O(1/n)$, where $V_Q$ is the variance of the quadratic part, and the first follows from A5 when the linear part's share of $V$ stays away from 0. When that share tends to 0 the linear part drops out, and subsequences cover the rest, as in the
 proof of their Theorem~C.2. The proof above is kept so that the note can be checked on its own.
 
+\textbf{The linear part of Theorem~\ref{t:var} is not new either.} Cattaneo, Jansson and Newey (2018, Theorem~3(b)) expand a class of robust variance estimates for a linear regression with many covariates. With their HC2 weights the bias is $\mathfrak B_n/n$, with their
+residualised regressor in place of $b$; here $b=M(W-\Delta)f^*$ is a residual vector too. The equivalence in (b) is then immediate, and they note that the bias is 0 when the variances are equal. Their Theorem~3(a) gives consistency (of the uncorrected estimate) when the largest
+leverage tends to 0, and they remark that $K/n\to0$ is enough for that in an approximately balanced design. Halkiewicz (2026, a preprint) bounds the variance of the weighted sum of squared residuals much as $T_1$ is bounded here. What I have not found elsewhere is the result for a statistic
+with a quadratic part as well and an estimated $b$, the condition A6, which allows some leverages to stay away from 0, and an explicit failure with $K/n\to0$. Kline, Saggio and S\o lvsten (2020) and Jochmans (2022) use different, leave-out estimates. I have \emph{not} been able to read
+Ta\c{s}p\i nar, Do\u{g}an and Bera (2019), who correct robust covariance estimates for spatial autoregressive models, so the comparison with the spatial literature is incomplete.
+
 Other related work, which I have not compared in the same detail: the heteroskedasticity-robust linear-quadratic moments of Kelejian and Prucha (2010) for models with a spatial lag and spatial errors; the semiparametric GMM of Su (2012); inversion of moment
-tests under weak identification (Stock and Wright 2000); the distortion of robust variances by many covariates (Cattaneo, Jansson and Newey 2018); and robust quadratic tests with many instruments (Mikusheva and Sun 2022). A targeted search found no earlier
+tests under weak identification (Stock and Wright 2000); and robust quadratic tests with many instruments (Mikusheva and Sun 2022). A targeted search found no earlier
 paper with the combination used here: the basis $[Z,W_eZ]$, this variance estimate, and a set and breakdown value over a range of $\lambda$. It was not exhaustive.
 
 \section*{Where to look further}
@@ -320,12 +327,15 @@ which $\Vh$ needs in any case, and then Lemmas~\ref{l:tri} and \ref{l:fourth} ar
 \begin{thebibliography}{9}\small
 \bibitem{ar} Anderson, T. W., and Rubin, H. (1949). Estimation of the parameters of a single equation in a complete system of stochastic equations. \emph{Annals of Mathematical Statistics} 20(1), 46--63. \href{https://doi.org/10.1214/aoms/1177730090}{doi:10.1214/aoms/1177730090}
 \bibitem{cjn} Cattaneo, M. D., Jansson, M., and Newey, W. K. (2018). Inference in linear regression models with many covariates and heteroscedasticity. \emph{Journal of the American Statistical Association} 113(523), 1350--1361. \href{https://doi.org/10.1080/01621459.2017.1328360}{doi:10.1080/01621459.2017.1328360}
+\bibitem{hal} Halkiewicz, S. M. S. (2026). Variance estimation for saturated fixed-effect specifications. \href{https://arxiv.org/abs/2607.05215}{arXiv:2607.05215}
 \bibitem{hh} Hall, P., and Heyde, C. C. (1980). \emph{Martingale Limit Theory and Its Application}. Academic Press. \href{https://doi.org/10.1016/C2013-0-10818-5}{doi:10.1016/C2013-0-10818-5}
 \bibitem{jl} Jin, F., and Lee, L.-F. (2012). Approximated likelihood and root estimators for spatial interaction in spatial autoregressive models. \emph{Regional Science and Urban Economics} 42(3), 446--458. \href{https://doi.org/10.1016/j.regsciurbeco.2011.12.004}{doi:10.1016/j.regsciurbeco.2011.12.004}
+\bibitem{joc} Jochmans, K. (2022). Heteroscedasticity-robust inference in linear regression models with many covariates. \emph{Journal of the American Statistical Association} 117(538), 887--896. \href{https://doi.org/10.1080/01621459.2020.1831924}{doi:10.1080/01621459.2020.1831924}
 \bibitem{kp} Kelejian, H. H., and Prucha, I. R. (2010). Specification and estimation of spatial autoregressive models with autoregressive and heteroskedastic disturbances. \emph{Journal of Econometrics} 157(1), 53--67. \href{https://doi.org/10.1016/j.jeconom.2009.10.025}{doi:10.1016/j.jeconom.2009.10.025}
 \bibitem{kss} Kline, P., Saggio, R., and S\o lvsten, M. (2020). Leave-out estimation of variance components. \emph{Econometrica} 88(5), 1859--1898. \href{https://doi.org/10.3982/ECTA16410}{doi:10.3982/ECTA16410}. Lemma C.6 as in arXiv:1806.01494.
 \bibitem{ms} Mikusheva, A., and Sun, L. (2022). Inference with many weak instruments. \emph{Review of Economic Studies} 89(5), 2663--2686. \href{https://doi.org/10.1093/restud/rdab097}{doi:10.1093/restud/rdab097}
 \bibitem{sw} Stock, J. H., and Wright, J. H. (2000). GMM with weak identification. \emph{Econometrica} 68(5), 1055--1096. \href{https://doi.org/10.1111/1468-0262.00151}{doi:10.1111/1468-0262.00151}
 \bibitem{su} Su, L. (2012). Semiparametric GMM estimation of spatial autoregressive models. \emph{Journal of Econometrics} 167(2), 543--560. \href{https://doi.org/10.1016/j.jeconom.2011.09.034}{doi:10.1016/j.jeconom.2011.09.034}
+\bibitem{tdb} Ta\c{s}p\i nar, S., Do\u{g}an, O., and Bera, A. K. (2019). Heteroskedasticity-consistent covariance matrix estimators for spatial autoregressive models. \emph{Spatial Economic Analysis} 14(2), 241--268. \href{https://doi.org/10.1080/17421772.2019.1549366}{doi:10.1080/17421772.2019.1549366}. Not read.
 \end{thebibliography}
 \end{document}
