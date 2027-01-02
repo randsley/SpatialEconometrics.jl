@@ -146,6 +146,8 @@ Every script uses fixed seeds, and its output is committed beside it as
 | `tc_eu_shiftshare.jl` | EU NUTS 3 shift-share: do neighbours' local demand shocks move a region's employment? Rules in its header, plans `tc_eu_shiftshare_PLAN4.md` and `PLAN5.md`; data from `tc_eu_shiftshare_data.py` | — |
 | `tc_eu_shiftshare_plan5.jl` | The same check under PLAN5 (Conley variance, with a wild cluster bootstrap as the fallback) | — |
 | `tc_concurvity.jl` | `x2 = (1−ω)·smooth(u,v) + ω·noise` with free smooths of `(u, v)` and `x2`, K = 100, 500 replications per cell, against an oracle | 24 s |
+| `tc_jsign.jl` | The sign of the two-step `J` (Proposition 9): its decomposition on kNN maps and in 3,000 hub designs | 15 s |
+| `tc_sensitivity.jl` | Coverage under correlated errors of a stated form and size (Proposition 10), with two bases and wrong error forms | 22 s |
 
 `tc_first_look*.jl` are self-contained and predate `tc_lib.jl`. Their
 per-unit correction is the approximation that the exact diagonal later

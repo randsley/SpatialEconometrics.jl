@@ -42,6 +42,9 @@ Proposition 7″ make the smoother the bias-aware interval's pilot, so the
 interval runs on irregular regions (`validation/mc_root_rho_pilot.jl`). The
 bias-aware interval is compared with Armstrong & Kolesár's, and their
 optimal combination of moments is measured (`tc_combine.jl`).
+On 2027-01-02, Proposition 9 derives the sign of the two-step `J`
+(`tc_jsign.jl`), and Proposition 10 gives a set that is valid under
+correlated errors of a stated form and size (`tc_sensitivity.jl`).
 The numerical checks are in `tc_clt.jl`, `tc_schatten.jl`, `tc_clt_moments.jl`
 and their output. ROADMAP #13,
 research item, theory step 1.
@@ -105,6 +108,8 @@ line to line; named constants carry a subscript (`c_W`, `c_G`, `c_L`, `c_𝔭`, 
 | `S_p`, `λ_p`, `M_p`, `mᵢ`, `Υ_p`, `𝒪`, `ω_p`, `r_p`, `c̄_p`, `q̂_p` | Lemma 13: the pilot smoother and its λ; `I − S_p`; `(M_p²)ᵢᵢ`; `NTS_p`; the units with `mᵢ ≥ m̲`; `‖NTM_pZN′‖_op`; `‖M_pZN′‖_op`; `max_{𝒪} cᵢ/mᵢ`; the pilot's plug-in |
 | `θ` | the limit of `K/n` |
 | `κ_W`, `n_W`, `X`, `ωⱼ`, `φⱼ`, `πⱼ` | Proposition 5: `‖W‖_F² ≥ κ_W n`; neighbours per row; `Ws + D`; its eigenvalues and eigenvectors; their overlaps with `B` |
+| `G₀`, `𝒯`, `ℰ` | Proposition 9: `G` with a zero diagonal; the noise part of `J*`; the remainder |
+| `W_e`, `𝒲(λ)`, `B_λ`, `C_λ`, `CS(λ)`, `𝓛` | Proposition 10: the errors' weights; their filter; the basis, moment matrix and set at a trial `λ`; the stated range of `λ` (here `λ` is the error correlation, not a penalty) |
 | `Y` | a generic matrix (Lemmas 2 and 3, and the bound after Lemma 3) |
 | `Z` | a standard normal variable |
 
@@ -4273,6 +4278,231 @@ test `root_rho`'s ρ̂ (about 0.4 there) directly. The line is parked, as
 PLAN5 said. Reopening it needs finer units with an observed shock, or a
 second outcome. Neither is in hand.
 
+## The sign of J for the two-step moment (2027-01-02)
+
+A9 assumes `J > 0`. For REsd's second step the sign can be derived when
+`K/n → 0`, from `W ≥ 0` and `ρ₀ ≥ 0`, under any heteroskedasticity. Write
+`G = G(ρ₀)`, `Δ = Diag(G′M)Diag(M)⁻¹`, `C(ρ₀) = (G′ − Δ)M`, and `J*` for its
+`J`, as in Proposition 1. Define
+
+    𝒯 = Σ_{i≠j} σᵢ² Gⱼᵢ(Gⱼᵢ + Gᵢⱼ).
+
+**Proposition 9 (the sign of `J*`; proved).** Assume A1–A4 and A7.
+
+(a) `J* = ‖MGf‖² − (MGf)′(MΔf) + 𝒯 + ℰ`, with
+
+    |ℰ| ≤ σ̄²c_G² [4Σᵢ√hᵢᵢ/(1 − h̄) + 2K(1 + 1/√(1 − h̄))] ≤ c(√(nK) + K).
+
+(b) So `J*/n ≥ (𝒯 − ‖MΔf‖²/4)/n − c(√(K/n) + K/n)`.
+
+(c) If `W ≥ 0` entrywise, `ρ₀ ≥ 0`, and `ρ₀` times the spectral radius of
+`W` is below 1 (for a row-standardised `W`, `0 ≤ ρ₀ < 1`), then
+`𝒯 ≥ σ̲²‖W‖_F²` for any variances. If the errors are homoskedastic,
+`𝒯 = (σ²/2)‖G₀ + G₀′‖_F² ≥ 0` for any `W` and `ρ₀`, with `G₀` the matrix `G`
+with its diagonal set to 0.
+
+(d) Therefore A9 holds for `C(ρ₀)`, with `J* > 0`, whenever `K/n → 0`, the
+conditions of (c) for `W ≥ 0` hold, `‖W‖_F² ≥ κ_W n`, and
+
+    limsup ‖MΔf‖²/(4n) < σ̲²κ_W.
+
+*Proof.* (a) *The signal.* `Mf = 0` gives `C(ρ₀)f = 0`, so
+`2f′G′Cs f = f′G′C(ρ₀)′f = f′G′M(G − Δ)f = ‖MGf‖² − (MGf)′(MΔf)`.
+
+*The noise.* Write `G₀ = G − Diag(G)`. Since `M = I − P_B`,
+
+    C(ρ₀) = G₀′ + (Diag(G) − Δ) − (G′ − Δ)P_B.
+
+The noise part of `J*` is `2tr(G′ sym(·) Σ)` of this sum, with
+`sym(Y) = (Y + Y′)/2`.
+- The first term gives
+  `Σᵢ σᵢ² Σ_{j≠i} Gⱼᵢ(Gⱼᵢ + Gᵢⱼ) = 𝒯`.
+- The second gives `2Σᵢ Gᵢᵢσᵢ²(Gᵢᵢ − Δᵢᵢ)`. Here
+  `Δᵢᵢ = (Gᵢᵢ − (G′P_B)ᵢᵢ)/(1 − hᵢᵢ)`, so
+  `Gᵢᵢ − Δᵢᵢ = ((G′P_B)ᵢᵢ − hᵢᵢGᵢᵢ)/(1 − hᵢᵢ)`. By Cauchy–Schwarz
+  `|(G′P_B)ᵢᵢ| ≤ ‖Geᵢ‖‖P_Beᵢ‖ ≤ c_G√hᵢᵢ`, and `hᵢᵢ ≤ √hᵢᵢ`, so
+  `|Gᵢᵢ − Δᵢᵢ| ≤ 2c_G√hᵢᵢ/(1 − h̄)`, and the term is at most
+  `4σ̄²c_G² Σᵢ√hᵢᵢ/(1 − h̄)`.
+- The third, with `Y = (G′ − Δ)P_B`, is `−tr(ΣG′Y) − tr(ΣG′Y′)`. `Y` has
+  rank at most `K`, and `‖Y‖_op ≤ c_G(1 + 1/√(1 − h̄))` by Lemma 2(b). A
+  trace is at most the rank times the operator norm, so each of the two is
+  at most `Kσ̄²c_G²(1 + 1/√(1 − h̄))`.
+
+`Σᵢ√hᵢᵢ ≤ √(nK)` by Cauchy–Schwarz, since `Σᵢhᵢᵢ = K`.
+
+(b) `x² − xy ≥ −y²/4` with `x = ‖MGf‖` and `y = ‖MΔf‖`.
+
+(c) Under the conditions `G = Σ_{k≥0} ρ₀ᵏW^{k+1}` converges, is non-negative,
+and is at least `W` entrywise. So every term of `𝒯` is non-negative, and
+`𝒯 ≥ σ̲²Σ_{i≠j}Gⱼᵢ² ≥ σ̲²‖W‖_F²`, as `diag(W) = 0`. With `σᵢ² = σ²`,
+`Σ_{i≠j}Gⱼᵢ(Gⱼᵢ + Gᵢⱼ) = ½Σ_{i≠j}(Gⱼᵢ + Gᵢⱼ)²`.
+
+(d) Combine (b) and (c). ∎
+
+**What the last condition means.** As `Mf = 0`, for any constant `ḡ`,
+`MΔf = M(Δ − ḡI)f`, and with (a)'s bound on `Gᵢᵢ − Δᵢᵢ`,
+
+    ‖MΔf‖ ≤ maxᵢ|Gᵢᵢ − ḡ| ‖f‖ + (2c_G/(1 − h̄)) (Σᵢhᵢᵢfᵢ²)^{1/2}.
+
+The second term is `o(√n)` when `f` is bounded and `K/n → 0`. So the
+condition fails only if `Gᵢᵢ`, the weight with which a unit's own shock
+returns to it, varies much across units. In a hub design it does; on a kNN
+map it hardly does. At `ρ₀ = 0`, `G = W` has a zero diagonal and the first
+term is 0.
+
+**What it does not cover.**
+- The first step, `C₁ = (W′ − Δ)M`. Its noise part is non-negative in the
+  limit by the same argument, but its signal part is
+  `(MGf)′M(W − Δ)f`, which is not a square and can be negative. REsd uses the
+  first step only for `ρ̃`, but Proposition 1 assumes A9 for it as well, so
+  that assumption stays.
+- `K/n → θ > 0`: `ℰ/n` does not vanish, and its bound is far too loose to
+  help (see the check).
+- `f ∉ span(B)`.
+- `ρ₀ < 0` with unequal variances: `𝒯` can then have negative terms.
+
+**Numerical check (`tc_jsign.jl`).** The rules were fixed in the header before
+the run, and all four passed.
+- On kNN-6 maps with variance ratios up to e⁶, `J*/n` is 0.24 to 2.94 in the
+  12 cells (`ρ₀` = −0.5 to 0.8, n = 400 to 1600). `ℰ` is negative in all of
+  them, and `|ℰ|/n` falls with `K/n`: from 0.259 to 0.146 to 0.094 at
+  `ρ₀` = 0.4, as `K/n` goes from 0.065 to 0.029 to 0.016. `‖MΔf‖²/(4n)` is
+  below 0.003. The bound on `|ℰ|` holds and is 140 to 380 times loose.
+- In the 3,000 hub designs of `tc_sign.jl`, `J < 0` in 22 for the first step
+  and in 3 for the two-step. In the 2,919 designs with
+  `𝒯 + ℰ > ‖MΔf‖²/4`, `J*` was never negative. So the two-step moment reduces
+  the sign problem and does not remove it, and the 2SLS check in `root_rho`
+  is still needed.
+
+## A lag or correlated errors: a set for a stated error correlation (2027-01-02)
+
+Every reading of `ρ̂` as a lag rests on independent errors ("The second
+placebo"). This section gives a set that is valid when the errors are
+correlated, for a correlation the user states, and says exactly what the
+data can and cannot add.
+
+Let `y = ρ₀Wy + f + u` with `𝒲(λ₀)u = ε`, where `ε` satisfies A1 and
+`λ ↦ 𝒲(λ)` is a known family of invertible matrices: `𝒲(λ) = I − λW_e` for
+SAR errors on weights `W_e`, or `𝒲(λ) = (I + λW_e)⁻¹` for moving-average
+errors. Write
+
+    η(ρ, λ) = 𝒲(λ)(I − ρW)y.
+
+For each `λ` let `B_λ` be a basis with `𝒲(λ)f ∈ span(B_λ)`, and `C_λ` a
+matrix with `diag C_λ = 0`, built from `W` and `B_λ` as before. Let
+`CS(λ)` be the set of `ρ` with `g² ≤ z²V̂`, both computed from `C_λ` at
+`η(ρ, λ)`, and for a set `𝓛` of values let `CS(𝓛) = ∪_{λ∈𝓛} CS(λ)`.
+
+**Proposition 10 (correlated errors of a stated form; proved, given
+Propositions 6 and 6″).**
+
+(a) At the true `λ₀`, `CS(λ₀)` covers `ρ₀` with the limit of Proposition 6,
+or of 6″, provided that proposition's conditions hold for `W`, `B_{λ₀}` and
+`𝒲(λ₀)f` in place of `W`, `B` and `f`.
+
+(b) If `λ₀ ∈ 𝓛`, then `P(ρ₀ ∈ CS(𝓛)) ≥ P(ρ₀ ∈ CS(λ₀))`. No correction for
+the number of values in `𝓛` is needed.
+
+(c) Let `𝒲(λ) = I − λW`, and let `B_λ = B*` and `C_λ` be the same for every
+`λ`, for example `B* = [B, WB]`. Then `ρ ∈ CS(λ)` if and only if
+`λ ∈ CS(ρ)`. In particular `0 ∈ CS(λ)` if and only if `λ ∈ CS(0)`.
+
+(d) Let `𝒲(λ) = I − λW`. The law of `y` under `(ρ₀, λ₀, f)` is its law under
+`(λ₀, ρ₀, f̃)`, with `f̃ = (I − λ₀W)(I − ρ₀W)⁻¹f`. If `f = Bψ` with `ψ ≠ 0`,
+`ρ₀ ≠ λ₀` and `rank[B, WB] = 2K`, then `f̃ ∉ span(B)`. If instead `W` is
+row-standardised and `span(B)` and `span(WB)` share only the constants, then
+`f̃ ∈ span(B)` only if `Wf` is constant.
+
+*Proof.* (a) `(I − ρ₀W)y = f + u`, so `η(ρ₀, λ₀) = 𝒲(λ₀)f + ε`. `g` and `V̂`
+at `ρ₀` depend on the data only through `η(ρ₀, λ₀)`, which has the form
+"a vector in the span of the basis, plus errors that satisfy A1". That is
+all that the proofs of Propositions 6 and 6″ use, since both work at `ρ₀`.
+
+(b) `ρ₀ ∈ CS(λ₀)` implies `ρ₀ ∈ CS(𝓛)`.
+
+(c) `W` commutes with itself, so
+`η(ρ, λ) = (I − λW)(I − ρW)y = η(λ, ρ)`, and the statistic is a fixed
+function of `η`.
+
+(d) `y = (I − ρ₀W)⁻¹f + (I − ρ₀W)⁻¹(I − λ₀W)⁻¹ε`. The second term is
+symmetric in `(ρ₀, λ₀)`, and the first equals `(I − λ₀W)⁻¹f̃`. Suppose
+`f̃ = Bψ̃`. Then `(I − ρ₀W)Bψ̃ = (I − λ₀W)Bψ`, that is
+`B(ψ̃ − ψ) = WB(ρ₀ψ̃ − λ₀ψ)`. With `[B, WB]` of full column rank both
+coefficients are 0, so `ψ̃ = ψ` and `(ρ₀ − λ₀)ψ = 0`, a contradiction. In
+the second case both sides lie in the shared span, so each is `c·1` for some
+number `c`. The left side gives `f̃ = f + c·1`. The right side gives
+`W(ρ₀f̃ − λ₀f) = c·1`, and with `W1 = 1`,
+`(ρ₀ − λ₀)Wf = c(1 − ρ₀)·1`, so `Wf` is constant. ∎
+
+The second case is the usual one: a basis that holds the constant, as in the
+check below, where `[B, WB]` has rank 73 and not 74.
+
+**What this says about the question.**
+- **Without a restriction on `f`, no method can tell a lag from SAR errors on
+  the same `W`.** By (d), swapping the two parameters and changing `f` leaves
+  the law of `y` unchanged.
+- **The only information is that `f` is in `span(B)` and `f̃` is not**: the
+  coefficients on `WB` are tied to those on `B`. With `B = X` this is the
+  information the IV uses. For a surface basis `S` it is the claim that the
+  surface is in `span(S)` exactly, which is hard to defend. Putting `WS` in
+  the basis, with `X` filtered (`B_λ = [(I − λW)X, S, WS]`), gives that claim
+  up and keeps only the information in `X`.
+- **With the fixed basis `[B, WB]` the breakdown value is not new
+  information.** By (c), the smallest `λ` that lets `ρ = 0` in is the end of
+  the unfiltered set nearest to 0. It restates `CS(0)`.
+- **The filtered basis `B_λ = (I − λW)B` uses the restriction**, has `K`
+  columns instead of about `2K`, and is the better choice where the
+  restriction is believed.
+
+The construction is a standard one: a test at each value of a nuisance
+parameter, and the union of the sets. The filter is the one Kelejian &
+Prucha (1998) use for SARAR models. A literature search on 2027-01-02
+(alphaXiv, Scite and the web) found no earlier use for this question, but it
+was not exhaustive, and (c) and (d) may well be known.
+
+**Numerical check (`tc_sensitivity.jl`).** n = 600, kNN-6, K = 37 (73 for
+the fixed basis), variance ratio up to e³, R = 500 (MC se about 0.010). The
+rules were fixed in the header before the run, and all three passed. The
+sets `CS([0, L])` use a grid of step 0.1. Normal errors; the `χ²₃` cells
+agree to within 0.06 in every entry.
+
+| `ρ₀`, `λ₀` | unfiltered covers | `CS(λ₀)`: fixed, filtered | `CS([0, 0.5])`: fixed, filtered | `CS([0, 0.3])` holds 0: fixed, filtered |
+|---|---|---|---|---|
+| 0, 0 | 0.960 | 0.960, 0.960 | 0.988, 0.980 | 0.988, 0.980 |
+| 0, 0.2 | 0.544 | 0.944, 0.938 | 1.000, 1.000 | 0.996, 0.990 |
+| 0, 0.35 | 0.088 | 0.958, 0.960 | 1.000, 1.000 | 0.918, 0.934 |
+| 0, 0.5 | 0.002 | 0.940, 0.952 | 0.962, 0.968 | 0.364, 0.392 |
+| 0.4, 0 | 0.960 | 0.960, 0.960 | 0.990, 0.988 | 0.768, 0.126 |
+| 0.4, 0.3 | 0.246 | 0.964, 0.974 | 1.000, 1.000 | 0.016, 0.000 |
+
+- **The set covers when `λ₀` is in the stated range**, also between grid
+  points (`λ₀` = 0.35). **It fails when it is not**: at `λ₀` = 0.5 the set
+  for `[0, 0.3]` covers 0.364 and 0.392.
+- **The filtered basis separates better.** With a lag of 0.4 and independent
+  errors, `CS([0, 0.3])` still holds 0 in 0.126 of draws, against 0.768 with
+  the fixed basis. At `L` = 0.5 both hold it in most draws (0.888 and 1.000).
+- **Other weights.** With SAR 0.5 errors on kNN-15 weights and the filter on
+  the same weights, which do not commute with `W`, `CS(λ₀)` covers 0.942 to
+  0.964, and `CS([0, 0.7])` holds 0 in 0.002 of draws when `ρ₀` = 0.4.
+- **Wrong form.** Two error processes were filtered as SAR on `W` when they
+  were not: a moving average (0.5) and SAR on kNN-15. `CS([0, 0.5])` covered
+  0.994 or more in all three cells, and `CS([0, 0.3])` 0.668 to 0.738 under
+  the moving average. That is a measurement for three cells, not a guarantee.
+
+**Limits.** The user must state the form of the correlation, its weights and
+its largest size. The set is conservative, since it is a union. `𝓛` is a
+grid in practice, and (b) covers only its points. (a) is stated for a `C_λ`
+that does not depend on the data; with `root_rho`'s `C(ρ̃)` the first step of
+Corollary 6‴ would have to be redone at each `λ`.
+
+**Next.** (1) A joint test: the linear moments that the restriction in (d)
+implies (`X`'s excluded lag), together with `g`. This is the way to use
+`X`'s information. `g` has a linear part, which is correlated with those
+moments, so either the covariance enters the statistic or `g` is replaced
+by a moment with no linear part. (2) The Dutch and
+Portuguese data, with the range of `λ` and the basis fixed in a plan
+committed before the run. (3) Only then `root_rho`.
+
 ## Comparison with Armstrong & Kolesár (read 2026-11-24)
 
 Read from the arXiv full texts: Armstrong & Kolesár (2021), §1, §2, §4.1
@@ -4498,9 +4728,11 @@ linear in `y`.
 6. Theorem 1 now needs `2 + δ` moments (done 2026-11-19). Consistency of
    `V̂` needs four (Proposition 2); eighth moments would be needed only for
    a rate or for the variance of `V̂`.
-7. A9's sign is assumed, not derived. `J < 0` occurs in 0.7% of the hub
-   designs of `tc_sign.jl` and in none of the kNN designs measured. A
-   condition on `W` and `f` that rules it out is open.
+7. A9's sign: Proposition 9 (2027-01-02) derives it for the two-step moment
+   when `K/n → 0`, `W ≥ 0`, `ρ₀ ≥ 0` and the diagonal of `G` does not vary
+   too much. Still assumed: the first step's sign, and `K/n → θ > 0`.
+   `J < 0` occurs in 0.7% of the hub designs of `tc_sign.jl` for the first
+   step and 0.1% for the two-step, and in none of the kNN designs measured.
 8. From the two real-data runs (the section "Two real-data runs"). (a)
    Done 2026-11-26: the smoother as the pilot (Lemma 13, Proposition 7″,
    "A smoother as the pilot"), with `pilot = :auto` in `root_rho`. The
@@ -4520,7 +4752,10 @@ linear in `y`.
    The second placebo: the bias-aware interval at 4ℛ̂ covers even a truth
    outside the basis (0.927), but spatially correlated errors with no lag
    pass for a lag (E5: ρ̂ 0.397, coverage 0). Every real-data "the lag
-   survives" is conditional on independent errors.
+   survives" is conditional on independent errors. Proposition 10
+   (2027-01-02) replaces that condition with a stated form and largest size
+   of the correlation. Open: the joint test that uses `X`'s information, and
+   the real data.
 
 ## References
 
