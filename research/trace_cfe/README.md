@@ -78,8 +78,8 @@ Su (2012) estimates `ρ` with linear moments only.
 
 Its "Still to do" section is the full list of what is open. A
 colleague of the author checked the proofs on 2027-01-02 and found them
-right, two with a repair. The colleague has not seen the final text of those
-two repairs ("The outside check" in `THEORY.md`).
+right, two with a repair, and then checked the repairs ("The outside check" in
+`THEORY.md`). It is not peer review.
 
 ## Scripts
 

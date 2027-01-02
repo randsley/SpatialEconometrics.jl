@@ -2,7 +2,7 @@
 
 **Status: written 2026-11-19. A colleague of the author checked its proofs in
 January 2027** ("The outside check" gives the details and the two repairs,
-which the colleague has not seen in their final form). Each step
+which the colleague has checked too). Each step
 below says whether it is proved here, sketched, or assumed. "Proved" means
 proved from the stated results of the cited works. Revised the same day after
 reading de Jong (1987): Theorem 1 is now proved, not sketched, and step 2 has
@@ -5119,13 +5119,17 @@ of them with a repair:
 
 The colleague suggested bounding `d` for the first and `‖M₀Gf‖₄⁴` for the
 second. Both would do. The versions here ask for less, and the colleague has
-not seen them.
+since checked them (the fourth part, below).
 
 **The third part (2027-01-02)** covers what was left: Lemma 6 again,
 Propositions 8, 10(d), 11 and 12, and Corollary 10″. All were found right, with
-no repair. So the colleague has now checked every proposition and numbered
-corollary here, and the lemmas they use. What nobody else has checked is the
-text of the two repairs above. None of this is peer review.
+no repair. So the colleague had then checked every proposition and numbered
+corollary here, and the lemmas they use.
+
+**The fourth part (2027-01-02)** covers the final text of the two repairs:
+condition (bd) with its sufficient bound and the list of results that inherit
+it, and Proposition 7's step 2 with its extensions in 7′ and 7″. Both were found
+right, and with them every proof in this file. None of this is peer review.
 
 ## Comparison with Armstrong & Kolesár (read 2026-11-24)
 
