@@ -48,8 +48,9 @@ The growing-basis results (a CLT for the moment with a dense `M`, the
 consistency of the HC2 `V̂`, the validity of `CS`, and the penalised
 smoother, and its bias-aware interval) are proved in
 `research/trace_cfe/THEORY.md` (Theorem 1, Propositions 1, 1′, 2, 4, 6,
-6″, 7 and 7′, and Lemmas 4, 5 and 7–10). They have not been checked by
-anyone else. They are measured in that directory and in
+6″, 7 and 7′, and Lemmas 4, 5 and 7–10). A colleague of the author has
+checked them, with two repairs that are recorded there. They are not
+peer-reviewed. They are measured in that directory and in
 `validation/mc_root_rho.jl`, `validation/mc_root_rho_smoother.jl` and
 `validation/mc_root_rho_hc2_worst.jl`.
 
@@ -1857,10 +1858,11 @@ first step's.
   the sets may cover less than `level`.
 - A penalised smoother is not covered, and `penalty` or `lambda` is an error.
 
-!!! warning "Proved, but not checked by anyone else"
+!!! note "How far the proofs have been checked"
     The coverage is Proposition 10 and Corollary 10′ of `research/trace_cfe/THEORY.md`,
-    which rest on Theorem 1 and Propositions 2 and 6 there. Nobody but the author has checked
-    them. They are measured in `validation/mc_error_breakdown.jl`.
+    which rest on Theorem 1 and Propositions 2 and 6 there. One colleague of the
+    author has checked them, as set out in `research/trace_cfe/reader_note.pdf`, and found
+    no error. They are not peer-reviewed. They are measured in `validation/mc_error_breakdown.jl`.
 """
 function error_breakdown(y::AbstractVector{<:Real}, X::AbstractMatrix{<:Real},
                          W::AbstractMatrix{<:Real};

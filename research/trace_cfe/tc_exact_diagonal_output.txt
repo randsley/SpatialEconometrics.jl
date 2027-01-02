@@ -1,0 +1,15 @@
+‖W‖_op = 1.414
+
+h₁ = 1/2
+  δ 1e-02  max h 0.500  max|d|        16.12  ‖As‖op      1.09
+  δ 1e-04  max h 0.500  max|d|      1285.48  ‖As‖op     12.33
+  δ 1e-06  max h 0.500  max|d|    125353.68  ‖As‖op    124.82
+
+max h = s < 1/2
+  s 0.340  max h 0.340  max|d|    1.543  bound     3.904  ‖As‖op  0.017
+  s 0.400  max h 0.400  max|d|    2.055  bound     7.454  ‖As‖op  0.164
+  s 0.450  max h 0.450  max|d|    3.061  bound    17.249  ‖As‖op  0.303
+  s 0.490  max h 0.490  max|d|    9.433  bound    97.054  ‖As‖op  0.788
+  s 0.499  max h 0.499  max|d|   71.053  bound   997.005  ‖As‖op  2.652
+
+E1 pass   E2 pass   E3 pass

@@ -5412,7 +5412,8 @@ are this package's own, so the standing rule applies:
 - **the growing basis.** Jin & Lee assume a regressor matrix of fixed
   dimension. The CLT, the plug-in and the variance for a growing basis are
   in `research/trace_cfe/THEORY.md` (Theorem 1, Propositions 1, 2 and 6).
-  **No one else has checked these proofs;**
+  **No one else has checked these proofs.** (On 2027-01-02 a colleague of the
+  author checked them: see "The outside check" in `THEORY.md`.)
 - **the HC2 `V̂`,** with a noise term for the estimated `P_[X,B]y₀` in the
   linear part, formed as an exact quartic in `ρ`;
 - **the test-inversion set** `CS = {ρ : g(ρ)² ≤ z²V̂(ρ)}`, whose endpoints
@@ -5494,7 +5495,8 @@ So REsd's plug-in does not cost coverage in these designs, in the Wald
 interval or in `CS`.
 
 **Not settled.**
-- The proofs have not been checked by anyone else.
+- The proofs have not been checked by anyone else. (On 2027-01-02 a colleague of the
+  author checked them: see "The outside check" in `THEORY.md`.)
 - There is no rule for choosing `K`: the docs say to report results across
   a few sizes and not to use GCV.
 - The coverage is measured up to `K/n` = 0.19 in this run and 0.30 in the
@@ -5527,7 +5529,8 @@ applies:
 - **`tensor_pspline`,** a hat-function tensor basis whose second-order
   penalty leaves `1`, `i`, `j` and `ij` unpenalised.
 
-**No one else has checked Proposition 4.**
+**No one else has checked Proposition 4.** (On 2027-01-02 a colleague of the
+author checked it, and added a condition: see "The outside check" in `THEORY.md`.)
 
 ### What was verified exactly first
 

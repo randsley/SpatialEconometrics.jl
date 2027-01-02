@@ -1,6 +1,7 @@
 # A CLT for the zero-diagonal closed-form moment when the basis grows
 
-**Status: written 2026-11-19, and not checked by anyone else.** Each step
+**Status: written 2026-11-19. A colleague of the author checked most of it in
+January 2027** ("The outside check" lists what, and the two repairs). Each step
 below says whether it is proved here, sketched, or assumed. "Proved" means
 proved from the stated results of the cited works. Revised the same day after
 reading de Jong (1987): Theorem 1 is now proved, not sketched, and step 2 has
@@ -416,9 +417,10 @@ is not needed here, so the errors may form a triangular array.
    because `Σⱼ|γᵢⱼ|^q = Σⱼ(γᵢⱼ²)^{q/2} ≤ (Σⱼγᵢⱼ²)^{q/2}` (the ℓ_{q/2} norm of
    the non-negative `γᵢⱼ²` is at most their ℓ₁ norm, as `q/2 > 1`), and
    `σⱼ^q = (σⱼ²)^{q/2} ≤ σ̄^q`. Rosenthal's inequality is used here for
-   independent, mean-zero, not identically distributed summands. That is
-   the form usually quoted, but the paper has not been read, so its exact
-   conditions and constant are unchecked ("Still to do", item 5).
+   independent, mean-zero, not identically distributed summands. The
+   colleague who checked this note confirmed that form, with a constant
+   that depends only on `q` (they cite Rosenthal's Theorem 3). The author has
+   not read the paper.
    Then:
    - `Σᵢ|bᵢ|^q ≤ (maxᵢbᵢ²)^{δ/2}‖b‖² ≤ (maxᵢbᵢ²)^{δ/2} V/σ̲²`, so this part
      of the ratio is at most `c (maxᵢbᵢ²/V)^{δ/2}`;
@@ -901,7 +903,8 @@ Both met. At `k = 15` the bound costs 1% and 19% of length. At `k = 5` it costs
 
 **Proposition 4 (a penalised smoother; proved; replaces Remark 3).** Let `M = I − S` with
 `S` symmetric, its eigenvalues in `[0, 1]` (a ridge- or difference-penalised
-spline), `maxᵢ Sᵢᵢ ≤ s̄ < 1` in place of A3, and `M∘M` invertible. `S` has
+spline), `maxᵢ Sᵢᵢ ≤ s̄ < 1` in place of A3, `M∘M` invertible, and
+**(bd)** `‖A‖_op ≤ c`, for the `A` below. `S` has
 eigenvalue 1 on the directions the penalty leaves alone (`X` and the
 penalty's null space), so `M` is singular; nothing below needs `M`
 invertible, only `M∘M`, for `d`. Use the
@@ -911,7 +914,9 @@ symmetric. Then:
 - **Lemma 2 holds with `Sᵢᵢ` in place of `hᵢᵢ`.** `‖M‖_op ≤ 1`. The
   eigenvalues of `M` lie in `[0, 1]`, so `M² ≼ M` and
   `‖Meᵢ‖² = (M²)ᵢᵢ ≤ Mᵢᵢ`; hence `|(Y′M)ᵢᵢ|/Mᵢᵢ ≤ ‖Y‖_op/√Mᵢᵢ`, the bound of
-  (b). The finer bound uses `‖Seᵢ‖² = (S²)ᵢᵢ ≤ Sᵢᵢ` the same way.
+  (b). The finer bound uses `‖Seᵢ‖² = (S²)ᵢᵢ ≤ Sᵢᵢ` the same way. This
+  bounds Jin & Lee's `Δ`, not `d`, so it does not bound `A`. That is what (bd)
+  is for: it gives `‖Cs‖_op ≤ c` and `‖H‖_op ≤ c`.
 - **Theorem 1 holds as stated**, since its proof uses only `‖Cs‖_op`,
   `‖Cs‖_F` and A5–A6, never idempotency.
 - **The Corollary and Proposition 3 hold with `r = Mf`.** `Mf ≠ 0` even for
@@ -924,6 +929,27 @@ symmetric. Then:
   with `H = (A + A′)S`. This is the notation table's `H` with the
   smoother's `A` and `S` in place of the projection's `C` and `P_B`.
   This `V̂` is consistent (part (c) below).
+
+**When (bd) holds** (added 2027-01-02; the colleague who checked this note
+found that it was used and not stated). `‖A‖_op ≤ c_W + d̄`, so a bounded
+`d̄ = maxᵢ|dᵢ|` is enough. `s̄ < 1/2` gives that:
+
+    d̄ ≤ c_W √s̄ / ((1 − s̄)(1 − 2s̄)).
+
+Row `i` of `M∘M` has diagonal `(1 − Sᵢᵢ)²` and off-diagonal sum
+`(M²)ᵢᵢ − Mᵢᵢ² ≤ Sᵢᵢ(1 − Sᵢᵢ)`, so it is diagonally dominant by at least
+`(1 − s̄)(1 − 2s̄)`, and `|(MW)ᵢᵢ| = |(SW)ᵢᵢ| ≤ c_W√s̄`.
+- **`s̄ < 1` is not enough.** In `tc_exact_diagonal.jl`, three units on a
+  path with a row-standardised `W`, and the projection (penalty 0) with
+  largest leverage 1/2, `‖As‖_op` is 1.09, 12.3 and 125 as two rows of `M`
+  become antiparallel, with `‖W‖_op` fixed.
+- **A bounded `d̄` is not necessary.** At λ = 0.001 below, `d̄` is 44 and
+  `‖As‖_op` is 0.71. So (bd) is stated for `A`, which can be computed for
+  the design at hand.
+- **Where else it is needed.** Every result that uses the exact-diagonal
+  moment inherits (bd), with `S = P_B` for the projection: Propositions
+  4(c), 7, 7′, 7″ and 7‴ and their corollaries, for each candidate and each
+  pilot. REsd uses `Δ`, which Lemma 2 bounds, and does not need it.
 
 **The idempotent shortcut is wrong here.** The code forms the moment from
 residual vectors as `(My₀)′(MWy₀ + D My₀)`, which is `y₀′(M²W + MDM)y₀`.
@@ -1245,11 +1271,14 @@ Then:
      with four moments), so `E|Σᵢcᵢν₀ᵢ| ≤ (Σcᵢ²)^{1/2}(cK)^{1/2} ≤
      c‖Υ‖_op‖Υ‖_F√K`. Scaled, this is `O(uw√K) → 0` by (iv).
    - Moving from `ρ₀` to `ρ̂₀` changes `ûᵢ` by `−t₀(M₀Wy)ᵢ`. With
-     `Mᵢᵢ ≥ 1 − h̄` (A3), `Σᵢ ûᵢ⁴ = O_p(n)` (Proposition 2, step 3) and
-     `Σᵢ(M₀Wy)ᵢ⁴ = O_p(n)` (the same argument: each `(M₀Gη)ᵢ` is a linear
-     form with bounded coefficients, under four moments), the change in `Σᵢcᵢŝ₀ᵢ` is at most
-     `c|t₀|(Σcᵢ²)^{1/2}(Σᵢûᵢ²(M₀Wy)ᵢ²)^{1/2} + ct₀² maxᵢcᵢ‖M₀Wy‖² =
-     O_p(‖Υ‖_op‖Υ‖_F + ‖Υ‖_op²)`. Scaled, this is `O_p(uw + u²) → 0`.
+     `Mᵢᵢ ≥ 1 − h̄` (A3), the change in `Σᵢcᵢŝ₀ᵢ` is at most
+     `c|t₀|(Σᵢcᵢ²ûᵢ²)^{1/2}‖M₀Wy‖ + ct₀² maxᵢcᵢ‖M₀Wy‖²`, by
+     Cauchy–Schwarz. Here `ûᵢ = (M₀ε)ᵢ` at `ρ₀`, so `E ûᵢ² ≤ σ̄²` and
+     `Σᵢcᵢ²ûᵢ² = O_p(Σcᵢ²)`, and `‖M₀Wy‖ = O_p(√n)` by A7 and A8. So the
+     change is `O_p(‖Υ‖_op‖Υ‖_F + ‖Υ‖_op²)`. Scaled, this is
+     `O_p(uw + u²) → 0`. (Until 2027-01-02 this step used
+     `Σᵢ(M₀Wy)ᵢ⁴ = O_p(n)`, which A8 does not give for the fixed part
+     `M₀Gf`. It is not needed.)
 
    The floor at 0 only moves `q̂` towards `q ≥ 0`. Since
    `|√x − √y| ≤ √|x − y|`, `ℛ(q^{1/2} − q̂^{1/2})₊/√V → 0` for the raw
@@ -1497,7 +1526,9 @@ depend on `f` and can be computed.
   gains `(rᵢ² + 2rᵢ(Mε)ᵢ)/Mᵢᵢ`. Its weighted sum is at most
   `c maxᵢcᵢ(‖r‖² + O_p(‖r‖))`, which is `O_p(‖Υ̃‖_op²‖r‖²)`. Scaled by
   `ℛ̃²/V`, this vanishes by (v). The term matters because it inflates
-  `ŝ₀`, which deflates `q̂`.
+  `ŝ₀`, which deflates `q̂`. In the move from `ρ₀` to `ρ̂₀`, `r` adds at most
+  `c|t₀| maxᵢcᵢ‖r‖‖MWy‖ = O_p(‖Υ̃‖_op²‖r‖)`. Scaled, this is
+  `O_p((ℛ̃‖Υ̃‖_op/√V)(ℛ̃‖Υ̃‖_op‖r‖/√V))`, which vanishes by (iv) and (v).
 - Step 3 uses Lemma 5 in place of Lemma 4, and Proposition 3 with
   `r = M_λf`. Steps 1 and 4 are unchanged.
 - **REsd.** By Proposition 1′(a), `ρ̂` has the bias `β*/J*` of the
@@ -3492,7 +3523,10 @@ Then (a), (c) and (d) of Proposition 7 hold, and so does (b) with
     `4σ̄²c̄_p²‖M_pf‖² ≤ 4σ̄²c̄_p²ℛ²r_p²`. With `c̄_p ≤ ‖Υ_p‖_op²/m̲`, it is
     `O_p(u_p²ℛr_p) = O_p(u_p) → 0` when scaled, by (v″).
   - Moving from `ρ₀` to `ρ̂_p` changes `eᵢ` by `−t₀(M_pWy)ᵢ`. With `mᵢ ≥ m̲`
-    on `𝒪`, step 2's bound applies with `M_p` for `M₀`.
+    on `𝒪`, step 2's bound applies with `M_p` for `M₀`, and
+    `Σᵢcᵢ²eᵢ² ≤ 2Σᵢcᵢ²(M_pε)ᵢ² + 2 maxᵢcᵢ²‖M_pf‖²`. The first part gives
+    `O_p(u_pw_p + u_p²)` as there. The second adds `O_p(u_p²ℛr_p) = O_p(u_p)`
+    by (v″). Both vanish.
 - **The constant.** `ℛ²c̄_pℛ²r_p²/V ≤ (u_pℛr_p)²/m̲ = O(1)` by (v″). So it is
   bounded, and it is not random.
 - **Lemma 13(d).** `ℛ²|Δ|/V ≤ σ̄²m̲⁻¹·w_p·u_p(tr S_p²)^{1/2} → 0` by (iv″).
@@ -5059,7 +5093,34 @@ again here before it was used (`tc_review.jl`).
 
 The measured results of `tc_joint.jl` and `tc_exclusion.jl` stand as
 measurements. The review found Proposition 10 sound. It is not an
-outside check: nobody other than the author has checked these proofs.
+outside check.
+
+**The outside check (2027-01-02).** A colleague of the author read
+`reader_note.pdf` against this file and found no mathematical error. That covers
+Theorem 1 under four moments, Propositions 2′, 6 and 10(a)–(c), and Corollary 10′.
+The colleague also pointed to two lines
+of earlier work. Taking the union over `λ` is the projection method: see Dufour
+(1997, doi:10.2307/2171740, not read), and above all Dufour (1990,
+doi:10.2307/2938212, abstract read), who uses it for a regression with
+autoregressive errors. And `breakdown` belongs with Masten & Poirier (2020,
+doi:10.3982/QE1288, read in arXiv 1705.04765), whose supplement inverts a
+pointwise confidence band for a scalar breakdown point.
+
+**The second part (2027-01-02)** covers this file: Theorem 1 under `2 + δ`
+moments, the Corollary, Propositions 1–5, 6, 6″, 7–7‴ and 9 (with 1′, 2′ and
+4(c)), Corollaries 6‴, 7′ and 7⁗, and Lemmas 4–14. All were found right, two
+of them with a repair:
+
+| Point | What was wrong | Now |
+|---|---|---|
+| Proposition 4 | `‖A‖_op ≤ c` was used, but Lemma 2 bounds `Δ`, not `d` | condition (bd), sufficient when `s̄ < 1/2`, with an example where it fails at leverage 1/2 (`tc_exact_diagonal.jl`) |
+| Proposition 7, step 2 | `Σᵢ(M₀Wy)ᵢ⁴ = O_p(n)` does not follow from A8; 7′, 7″ and 7‴ inherit it | the step is proved without it, so no assumption is added |
+
+The colleague suggested bounding `d` for the first and `‖M₀Gf‖₄⁴` for the
+second. Both would do. The versions here ask for less, and the colleague has
+not seen them. **Not covered by either part:** Proposition 8, 10(d),
+Corollary 10″, and Propositions 11 and 12. Nobody other than the author has
+checked those.
 
 ## Comparison with Armstrong & Kolesár (read 2026-11-24)
 
@@ -5279,10 +5340,10 @@ linear in `y`.
    alphaXiv. Matsaev's theorem (1961b, Theorem 1) and the duality step for
    `p > 2` (Gohberg & Krein 1961, Theorem 2) were read on 2026-11-20; the
    proof for `1 < p < 2` is outlined in the note, not given in full. Von Bahr & Esseen's inequality (1965) and
-   Rosenthal's inequality (1970) are used as they are usually stated, and
-   have not been read. Theorem 1 needs Rosenthal's inequality for
-   independent, mean-zero, not identically distributed terms (the `εⱼ` of
-   a triangular array); that is the form to confirm.
+   Rosenthal's inequality (1970) are used as they are usually stated, and the
+   author has not read them. The colleague who checked this note confirmed
+   both in the form used here (independent, mean-zero, not identically
+   distributed terms).
 6. Theorem 1 now needs `2 + δ` moments (done 2026-11-19). Consistency of
    `V̂` needs four (Proposition 2); eighth moments would be needed only for
    a rate or for the variance of `V̂`.

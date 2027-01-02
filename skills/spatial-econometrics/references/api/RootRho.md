@@ -192,10 +192,11 @@ first step's.
   the sets may cover less than `level`.
 - A penalised smoother is not covered, and `penalty` or `lambda` is an error.
 
-!!! warning "Proved, but not checked by anyone else"
+!!! note "How far the proofs have been checked"
     The coverage is Proposition 10 and Corollary 10′ of `research/trace_cfe/THEORY.md`,
-    which rest on Theorem 1 and Propositions 2 and 6 there. Nobody but the author has checked
-    them. They are measured in `validation/mc_error_breakdown.jl`.
+    which rest on Theorem 1 and Propositions 2 and 6 there. One colleague of the
+    author has checked them, as set out in `research/trace_cfe/reader_note.pdf`, and found
+    no error. They are not peer-reviewed. They are measured in `validation/mc_error_breakdown.jl`.
 
 ## `merge_basis`
 

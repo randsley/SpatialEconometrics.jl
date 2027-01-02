@@ -464,8 +464,12 @@ validity of `CS` without identification for a fixed moment matrix
 (Proposition 6), and its coverage
 when `K/n` does not tend to 0, with the worst case of `V̂`'s bias
 (Proposition 6″, Lemmas 7–10). The penalised
-smoother, its moment and its `V̂` are Proposition 4. **No one else has
-checked these proofs.**
+smoother, its moment and its `V̂` are Proposition 4. It assumes that the
+smoother's moment matrix has a bounded norm, which holds when every `Sᵢᵢ` is
+at most some `s̄ < 1/2` and can fail otherwise.
+
+A colleague of the author has checked these proofs, with two repairs that are
+recorded in `THEORY.md`. They are not peer-reviewed.
 
 ## What the Monte Carlo shows: the projection
 

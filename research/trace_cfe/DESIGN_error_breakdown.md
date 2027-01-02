@@ -4,6 +4,8 @@ Reviewed 2027-01-02, with the three recommendations under "Decisions" accepted.
 **Built 2027-01-02**, after the author's second review, which recommended going
 ahead. It is not for release until someone else has checked Proposition 10 and
 what it rests on (Theorem 1, Propositions 2 and 6).
+**Checked 2027-01-02** by a colleague of the author, from `reader_note.pdf`: no
+error found.
 
 Where the function differs from this design, the function's docstring is right:
 - it also returns `lambda_set`, `rho_bounds` and `lambda_bounds`, and `cs_allowed`

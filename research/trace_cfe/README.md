@@ -76,8 +76,10 @@ Su (2012) estimates `ρ` with linear moments only.
   Bonferroni correction (Corollary 7⁗, 2026-12-03; measured, not built);
 - real-data runs (Portugal, the Netherlands) and their placebos.
 
-Its "Still to do" section is the full list of what is open. None of it has
-been checked by anyone else.
+Its "Still to do" section is the full list of what is open. A
+colleague of the author checked most of the proofs on 2027-01-02 and found
+them right, two with a repair ("The outside check" in `THEORY.md`). Nobody
+else has checked Propositions 8, 10(d), 11 and 12 or Corollary 10″.
 
 ## Scripts
 
@@ -152,6 +154,7 @@ Every script uses fixed seeds, and its output is committed beside it as
 | `tc_relevance.jl` | How much the covariates' lags can say about `ρ` on the Dutch and Portuguese maps, without reading the outcome (Proposition 11's relevance condition) | 23 s, three parts in parallel |
 | `tc_surface.jl` | A surface basis for irregular maps, with near-empty spline columns merged so that every leverage is below 1/2 | 10 s |
 | `tc_exclusion.jl` | The joint test when a neighbour's covariate may have a direct effect of stated size (Proposition 12), on the Dutch map with simulated outcomes; go/no-go for the real data | 58 s |
+| `tc_exact_diagonal.jl` | Whether the exact-diagonal moment matrix stays bounded: an example with leverage 1/2 where it does not, and the bound on `d` below 1/2 (Proposition 4's condition (bd)). No random numbers. See `THEORY.md` | 2 s |
 
 `tc_first_look*.jl` are self-contained and predate `tc_lib.jl`. Their
 per-unit correction is the approximation that the exact diagonal later
