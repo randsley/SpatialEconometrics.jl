@@ -1195,8 +1195,8 @@ and the method are in `research/trace_cfe/`.
   1. A CLT for the linear-quadratic moment when `M` is dense. The Kelejian &
      Prucha (2010) theorem needs bounded row sums, which a growing `P_B`
      breaks. This step sets the rate at which K may grow with `n`.
-     **Sketch written 2026-11-19** (`research/trace_cfe/THEORY.md`; not
-     checked by anyone else). The martingale route needs only norm ratios:
+     **Sketch written 2026-11-19** (`research/trace_cfe/THEORY.md`; checked
+     by a colleague of the author, 2027-01-02). The martingale route needs only norm ratios:
      `‖C‖_op` stays bounded because `‖M‖_op = 1`, so bounded row sums are
      needed for `W` alone. In the sketch, `K/n → c < 1` is allowed, and the
      binding rate is the undersmoothing lower bound `√n‖r‖_∞² → 0`. In
@@ -1205,7 +1205,8 @@ and the method are in `research/trace_cfe/`.
      (two complete groups) stays far from normal.
   2. The consistency of the robust variance, including the noise term.
      **Theorem 1 proved and step 2 analysed, 2026-11-19**
-     (`research/trace_cfe/THEORY.md`; not checked by anyone else). The CLT
+     (`research/trace_cfe/THEORY.md`; checked by a colleague of the author,
+     2027-01-02). The CLT
      for the moment now has a full proof: martingale differences and Hall &
      Heyde's Corollary 3.1. It needs only `‖Cs‖_op/‖Cs‖_F → 0`: the
      triangular part is bounded in the Schatten-4 norm with no log factor

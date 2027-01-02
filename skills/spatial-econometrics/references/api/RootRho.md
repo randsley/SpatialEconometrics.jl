@@ -531,13 +531,14 @@ Everything is dense: about four `n × n` matrices, so `n` is capped at
 `max_dense_n` (4000 by default, about 0.5 GB). The penalised smoother holds
 about six and solves one dense `n × n` system for `d`.
 
-!!! note "Proved, but not checked by anyone else"
+!!! note "How far the proofs have been checked"
     The results for a basis that grows with `n` (a CLT for the moment, the
     consistency of `V̂`, the validity of the test-inversion set, and the
     coverage of the bias-aware interval, also on a reference basis and with
     the basis chosen by the data) are in
-    `research/trace_cfe/THEORY.md`. The published theory (Jin & Lee 2012)
-    assumes a design of fixed dimension.
+    `research/trace_cfe/THEORY.md`. A colleague of the author has checked them,
+    with two repairs that are recorded there. They are not peer-reviewed. The
+    published theory (Jin & Lee 2012) assumes a design of fixed dimension.
 
 ## `tensor_pspline`
 

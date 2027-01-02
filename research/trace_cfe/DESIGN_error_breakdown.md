@@ -155,7 +155,8 @@ validation script.
 4. **Documentation.** `models/root_rho.md`, the API page, the notation page
    (here `λ` is the error correlation; in `root_rho` it is the smoothing
    penalty), the changelog and `docs/AUDIT.md`.
-5. **The proofs.** Proposition 10 has not been checked by anyone else. The
+5. **The proofs.** Proposition 10 had not been checked by anyone else when
+   this was written (it was on 2027-01-02, see the top). The
    docstring would carry the note `root_rho` already has.
 
 ## Decisions (accepted 2027-01-02)

@@ -77,9 +77,9 @@ Su (2012) estimates `ρ` with linear moments only.
 - real-data runs (Portugal, the Netherlands) and their placebos.
 
 Its "Still to do" section is the full list of what is open. A
-colleague of the author checked most of the proofs on 2027-01-02 and found
-them right, two with a repair ("The outside check" in `THEORY.md`). Nobody
-else has checked Propositions 8, 10(d), 11 and 12 or Corollary 10″.
+colleague of the author checked the proofs on 2027-01-02 and found them
+right, two with a repair. The colleague has not seen the final text of those
+two repairs ("The outside check" in `THEORY.md`).
 
 ## Scripts
 

@@ -1,7 +1,8 @@
 # A CLT for the zero-diagonal closed-form moment when the basis grows
 
-**Status: written 2026-11-19. A colleague of the author checked most of it in
-January 2027** ("The outside check" lists what, and the two repairs). Each step
+**Status: written 2026-11-19. A colleague of the author checked its proofs in
+January 2027** ("The outside check" gives the details and the two repairs,
+which the colleague has not seen in their final form). Each step
 below says whether it is proved here, sketched, or assumed. "Proved" means
 proved from the stated results of the cited works. Revised the same day after
 reading de Jong (1987): Theorem 1 is now proved, not sketched, and step 2 has
@@ -948,8 +949,8 @@ Row `i` of `M∘M` has diagonal `(1 − Sᵢᵢ)²` and off-diagonal sum
   the design at hand.
 - **Where else it is needed.** Every result that uses the exact-diagonal
   moment inherits (bd), with `S = P_B` for the projection: Propositions
-  4(c), 7, 7′, 7″ and 7‴ and their corollaries, for each candidate and each
-  pilot. REsd uses `Δ`, which Lemma 2 bounds, and does not need it.
+  4(c), 7, 7′, 7″, 7‴ and 8 and their corollaries, for each candidate and each
+  pilot. Proposition 11 states its own bound, on `d⁰`. REsd uses `Δ`, which Lemma 2 bounds, and does not need it.
 
 **The idempotent shortcut is wrong here.** The code forms the moment from
 residual vectors as `(My₀)′(MWy₀ + D My₀)`, which is `y₀′(M²W + MDM)y₀`.
@@ -5118,9 +5119,13 @@ of them with a repair:
 
 The colleague suggested bounding `d` for the first and `‖M₀Gf‖₄⁴` for the
 second. Both would do. The versions here ask for less, and the colleague has
-not seen them. **Not covered by either part:** Proposition 8, 10(d),
-Corollary 10″, and Propositions 11 and 12. Nobody other than the author has
-checked those.
+not seen them.
+
+**The third part (2027-01-02)** covers what was left: Lemma 6 again,
+Propositions 8, 10(d), 11 and 12, and Corollary 10″. All were found right, with
+no repair. So the colleague has now checked every proposition and numbered
+corollary here, and the lemmas they use. What nobody else has checked is the
+text of the two repairs above. None of this is peer review.
 
 ## Comparison with Armstrong & Kolesár (read 2026-11-24)
 
