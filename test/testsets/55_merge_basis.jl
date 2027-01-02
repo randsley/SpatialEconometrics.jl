@@ -46,8 +46,14 @@
         draw(f) = F \ (0.5 .* x .+ f .+ 0.5 .* randn(rng, n))
         y = draw(s)
         @test_throws "merge_basis" root_rho(y, X, W; basis = B)
-        used = B[:, vec(sum(B, dims = 1)) .> 0]                          # dropping empty columns is not enough
-        @test_throws ArgumentError root_rho(y, X, W; basis = used)
+        # Dropping the empty columns is not enough. A unit at (1, 1) is alone in the corner's column, whatever the
+        # random locations are (they differ between Julia versions), so its leverage is 1.
+        P1 = vcat(P, [1.0 1.0]); W1 = knn_weights(P1, 6); X1 = vcat(X, [0.3;;]); y1 = vcat(y, 0.1)
+        B1 = tensor_pspline(P1[:, 1], P1[:, 2]; k = 10).basis
+        @test findall(>(0), B1[:, end]) == [n + 1]
+        used = B1[:, vec(sum(B1, dims = 1)) .> 0]
+        @test_throws ArgumentError root_rho(y1, X1, W1; basis = used)
+        @test root_rho(y1, X1, W1; basis = merge_basis(B1; min_units = 8).basis).max_leverage < 0.9
         rs = [root_rho(draw(fit), X, W; basis = m) for _ in 1:30]
         @test all(r -> r.root_found && r.max_leverage < 0.5, rs)
         # sd ρ̂ is 0.083 here (validation/mc_merge_basis.jl, part 2), so 4 se of the mean is 0.06.
