@@ -71,7 +71,7 @@ using Printf
 
 import ..SpatialUtils: check_design_rank, _check_spatial_bounds, ExactLU, _normcdf, _norminv
 
-export RootRhoResult, root_rho, tensor_pspline, basis_roughness
+export RootRhoResult, root_rho, tensor_pspline, merge_basis, basis_roughness
 
 """
     RootRhoResult
@@ -731,6 +731,7 @@ leverage at 1, which `root_rho` rejects. On the 278 mainland Portuguese
 municipalities (a region about twice as tall as it is wide), the
 projection ran only at `k = 4`, while the penalised smoother ran at
 `k = 8` to `16` for every `λ` tried (research/trace_cfe/tc_portugal.jl).
+[`merge_basis`](@ref) makes a projection basis for such a region.
 """
 function tensor_pspline(u::AbstractVector{<:Real}, v::AbstractVector{<:Real};
                         k::Integer, order::Integer = 2)
@@ -738,6 +739,85 @@ function tensor_pspline(u::AbstractVector{<:Real}, v::AbstractVector{<:Real};
     Hu = _hat_basis(Vector{Float64}(u), Int(k)); Hv = _hat_basis(Vector{Float64}(v), Int(k))
     B = hcat([Hu[:, i] .* Hv[:, j] for i in 1:k for j in 1:k]...)
     return (; basis = B, penalty = _tensor_penalty(Int(k), Int(order)))
+end
+
+"""
+    merge_basis(basis; min_units) -> (; basis, groups)
+
+A projection basis for an irregular region: the columns of a
+[`tensor_pspline`](@ref) basis that few units touch are added to a
+neighbouring column, so that [`root_rho`](@ref) is not refused for a
+rank-deficient design or for a unit with leverage near 1.
+
+```julia
+ps = tensor_pspline(u, v; k = 16)
+m = merge_basis(ps.basis; min_units = 2)
+r = root_rho(y, X, W; basis = m.basis)
+```
+
+**Merge as little as you can.** A merged basis is coarser, and if it can no
+longer follow `f`, what is left of `f` is read as a lag. In
+`validation/mc_merge_basis.jl` (292 units, a smooth surface, `ρ₀ = 0.4`), the
+test-inversion set covers 0.96 at `min_units = 2`, 0.86 at 4, 0.28 at 8 and 0
+at 16. Take the smallest `min_units` that `root_rho` accepts.
+
+A column's weight is its sum over the units; the weights of a tensor basis
+add up to `n`. Columns with no unit are dropped. Then, while the lightest
+column weighs less than `min_units`, it is added to the nearest column left
+on the knot grid (ties: the lighter one, then the first). The outcome is not
+used, so the choice does not affect the intervals' validity.
+
+- `basis` — the merged columns. The rows still sum to one, so do not also put
+  an intercept in `X`.
+- `groups` — for each column, the columns of the original basis it sums.
+
+`min_units` has no default. Merging does not bound the leverage by itself:
+`root_rho` refuses a unit above 0.99, and the result's `max_leverage` shows
+how close the fit is. On the 3,027 Dutch districts with `k = 16`,
+`min_units = 40` leaves 48 of 256 columns.
+
+Two things to know:
+- **Compare `ρ̂` across a few `k` and `min_units`.** The intervals assume that
+  `f` is in the span of the merged basis. A `ρ̂` that rises with `min_units`
+  is a sign that it is not.
+- **"Nearest" is measured on the knot grid**, so columns on two sides of a
+  bay or a border can be merged.
+
+There is no merged penalty. The penalised smoother does not need one: it
+accepts the original basis on an irregular region.
+"""
+function merge_basis(basis::AbstractMatrix{<:Real}; min_units::Real)
+    n, kk = size(basis)
+    k = isqrt(kk)
+    (k >= 2 && k^2 == kk) || throw(ArgumentError(
+        "merge_basis: the basis has $kk columns, which is not a k × k tensor grid with k ≥ 2. " *
+        "Give the whole basis of tensor_pspline, with no column dropped"))
+    all(x -> isfinite(x) && x >= 0, basis) || throw(ArgumentError(
+        "merge_basis: the basis must be finite and non-negative, as tensor_pspline's is"))
+    (isfinite(min_units) && min_units > 0) || throw(ArgumentError(
+        "merge_basis: min_units must be positive and finite, got $min_units"))
+    w = vec(sum(Float64, basis; dims = 1))
+    sum(w) >= min_units || throw(ArgumentError(
+        "merge_basis: min_units = $min_units is more than the basis's total weight, " *
+        "$(round(sum(w); digits = 1)) for n = $n units"))
+    groups = [w[j] > 0 ? [j] : Int[] for j in 1:kk]
+    live = findall(>(0), w)
+    cell(j) = ((j - 1) ÷ k, (j - 1) % k)
+    while length(live) > 1
+        a = argmin(view(w, live))
+        j = live[a]
+        w[j] >= min_units && break
+        deleteat!(live, a)
+        # The squared distance is an integer, so ties are exact.
+        i = argmin(l -> (sum(abs2, cell(l) .- cell(j)), w[l], l), live)
+        w[i] += w[j]
+        append!(groups[i], groups[j])
+    end
+    out = zeros(Float64, n, length(live))
+    for (c, j) in enumerate(live), l in sort!(groups[j])
+        @views out[:, c] .+= basis[:, l]
+    end
+    return (; basis = out, groups = groups[live])
 end
 
 _polyval(p, t) = foldr((ck, acc) -> ck + t * acc, p; init = zero(t))
@@ -1235,7 +1315,7 @@ function _root_rho_one(y::AbstractVector{<:Real}, X::AbstractMatrix{<:Real}, W::
             context = "A hat or B-spline basis sums to one, so it is collinear with an " *
                       "intercept in X: drop one of them. On an irregular region, basis " *
                       "functions with no unit, or too few units, in their support are " *
-                      "dependent as well: drop the all-zero columns, use a smaller k, or use " *
+                      "dependent as well: merge them with merge_basis, use a smaller k, or use " *
                       "the penalised smoother (`penalty` and `lambda`), which needs only " *
                       "Z′Z + λΩ̃ to be invertible; with `roughness`, its bias-aware interval " *
                       "then uses the smoother as the pilot (pilot = :penalised).")
@@ -1383,7 +1463,8 @@ function _root_rho_projection_C(yv::Vector{T}, Z::Matrix{T}, Ws::SparseMatrixCSC
     nbad > 0 && throw(ArgumentError(
         "root_rho: $nbad unit(s) have leverage above 0.99 in the projection on [X, basis] " *
         "(max $(round(maximum(h); digits = 4))). The trace correction divides by 1 − hᵢᵢ " *
-        "and is ill-posed there; use a basis with fewer columns where the data are sparse"))
+        "and is ill-posed there; use a basis with fewer columns where the data are sparse " *
+        "(merge_basis does this for tensor_pspline)"))
     K / n > 0.30 && @warn "root_rho: K/n = $(round(K / n; digits = 3)) is above 0.30, " *
         "beyond the range where the intervals' coverage was measured"
 

@@ -179,12 +179,47 @@ fits `f` best:
 - The coverage was measured for `K/n` up to 0.30; beyond that `root_rho`
   warns.
 - A unit whose leverage in `[X, B]` exceeds 0.99 makes `Δ` ill-posed, and the
-  fit is refused. Use fewer basis functions where the data are sparse, or
-  the penalised smoother on an irregular region (see below).
+  fit is refused. On an irregular region, use [`merge_basis`](@ref) (next
+  section) or the penalised smoother (see below).
 - A hat or B-spline basis sums to one, so do not also put an intercept in `X`.
 
 `β̂` is reported as a point estimate from least squares of `y − ρ̂Wy` on
 `[X, B]`, **without standard errors**: the theory covers `ρ` only.
+
+### A projection basis on an irregular region
+
+A tensor basis covers the bounding box of the locations. Where the units fill
+only part of it, some columns touch no unit and others touch one or two, and
+the projection is refused. [`merge_basis`](@ref) adds each such column to its
+neighbour on the knot grid:
+
+```julia
+ps = tensor_pspline(u, v; k = 16)
+m = merge_basis(ps.basis; min_units = 2)
+r = root_rho(y, X, W; basis = m.basis)
+r.max_leverage
+```
+
+**Merge as little as you can**: take the smallest `min_units` that `root_rho`
+accepts. Merging makes the surface coarser, and what it can no longer follow
+is read as a lag. `validation/mc_merge_basis.jl` measured both sides, on a
+triangular region with `ρ₀ = 0.4` (MC se about 0.007 with 809 units and up to
+0.029 with 292):
+
+| units, `k` | `min_units` | columns | largest leverage | `CS` covers, `f` in the merged span | `CS` covers, smooth `f` outside it | mean `ρ̂` there |
+|---|---|---|---|---|---|---|
+| 809, 12 | 5 | 75 | 0.34 | 0.952 | 0.950 | 0.396 |
+| | 10 | 56 | 0.20 | 0.951 | 0.942 | 0.401 |
+| | 20 | 26 | 0.09 | 0.960 | 0.946 | 0.407 |
+| 292, 10 | 2 | 54 | 0.67 | 0.957 | 0.963 | 0.382 |
+| | 4 | 39 | 0.43 | 0.963 | 0.857 | 0.452 |
+| | 8 | 21 | 0.17 | 0.930 | 0.280 | 0.552 |
+| | 16 | 10 | 0.09 | 0.957 | 0.000 | 0.645 |
+
+The first design has noisier errors, so the same lack of fit matters less. In
+your data you do not know which case you are in. Compare `ρ̂` across a few `k`
+and `min_units`: a `ρ̂` that rises as you merge more is the warning sign. Use
+only the locations, not `ρ̂`, to choose the basis you report.
 
 ## With a penalised smoother
 

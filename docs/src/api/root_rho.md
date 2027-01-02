@@ -21,5 +21,6 @@ root_rho
 
 ```@docs
 tensor_pspline
+merge_basis
 basis_roughness
 ```

@@ -4804,6 +4804,17 @@ result with every leverage below 1/2, so that Proposition 11's bound on
 `τ` = 20, 0.437). So the obstacle found in the previous section is removed. The cost is a
 coarser surface than the 16 × 16 or 24 × 24 knots of the earlier runs.
 
+The merging is now a package function, `merge_basis`. Its validation
+(`validation/mc_merge_basis.jl`) shows that the cost can be large. On an
+irregular region with 292 units and `ρ₀` = 0.4, the projection's `CS` covers
+0.930 to 0.973 when `f` is in the merged span. When `f` is a smooth surface
+outside it, with error sd 0.5, `CS` covers 0.963, 0.857, 0.280 and 0.000 as
+`τ` goes from 2 to 16, and `ρ̂` rises from 0.382 to 0.645. This is
+Proposition 3's bias `f′Cf`, not a failure of the theory for `f` in the span.
+So leverage below 1/2, the rule used above, buys Proposition 11's condition
+at the risk of a surface that is too coarse. The "rough" cells below show the
+same risk for the joint test.
+
 **Numerical check (`tc_exclusion.jl`; the script writes `c` for `ϖ`).** The
 Dutch map, `x` the share under 15, with simulated outcomes calibrated to the
 data as in the placebos: coefficients, residual sizes and the partial `R²`
