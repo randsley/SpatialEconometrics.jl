@@ -12,6 +12,9 @@
 #       (1/√δ would give 10), while max hᵢᵢ = 1/2 and ‖W‖_op stays fixed;
 #   E3  when max hᵢᵢ = s < 1/2, max|d| ≤ c √s / ((1 − s)(1 − 2s)), with
 #       c = maxᵢ‖Weᵢ‖ (v = (√s, √s, √(1−2s)), for s in (1/3, 1/2)).
+# Added 2027-01-02, after E1–E3 had been run, for the rate stated in Proposition 4:
+#   E4  at h = 1/2, det(M∘M) = δ(1 − 2δ)/2 (to 1e-12), and ‖As‖_op − 1/(8√δ) stays
+#       bounded: below 1/2 in absolute value for every δ down to 1e-8.
 using LinearAlgebra, Printf
 
 const W = [0 1 0; 0.5 0 0.5; 0 1.0 0]
@@ -42,4 +45,11 @@ for s in (0.34, 0.40, 0.45, 0.49, 0.499)
     global e3 &= r.d ≤ bd
     @printf("  s %.3f  max h %.3f  max|d| %8.3f  bound %9.3f  ‖As‖op %6.3f\n", s, r.h, r.d, bd, r.op)
 end
-println("\nE1 ", e1 ? "pass" : "FAIL", "   E2 ", e2 ? "pass" : "FAIL", "   E3 ", e3 ? "pass" : "FAIL")
+println("\nh₁ = 1/2, the rate"); e4 = true
+for δ in (1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8)
+    v = [sqrt(0.5), sqrt(0.5 - δ), sqrt(δ)]; M = Matrix(1.0I, 3, 3) - v * v'
+    dt = det(M .* M) - δ * (1 - 2δ) / 2; gap = moment(v).op - 1 / (8 * sqrt(δ))
+    global e4 &= abs(dt) ≤ 1e-12 && abs(gap) < 0.5
+    @printf("  δ %.0e  det(M∘M) − δ(1 − 2δ)/2 %8.1e  ‖As‖op %9.3f  1/(8√δ) %9.3f  difference %7.3f\n", δ, dt, moment(v).op, 1 / (8 * sqrt(δ)), gap)
+end
+println("\nE1 ", e1 ? "pass" : "FAIL", "   E2 ", e2 ? "pass" : "FAIL", "   E3 ", e3 ? "pass" : "FAIL", "   E4 ", e4 ? "pass" : "FAIL")

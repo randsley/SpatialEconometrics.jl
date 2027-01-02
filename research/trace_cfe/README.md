@@ -154,7 +154,8 @@ Every script uses fixed seeds, and its output is committed beside it as
 | `tc_relevance.jl` | How much the covariates' lags can say about `ρ` on the Dutch and Portuguese maps, without reading the outcome (Proposition 11's relevance condition) | 23 s, three parts in parallel |
 | `tc_surface.jl` | A surface basis for irregular maps, with near-empty spline columns merged so that every leverage is below 1/2 | 10 s |
 | `tc_exclusion.jl` | The joint test when a neighbour's covariate may have a direct effect of stated size (Proposition 12), on the Dutch map with simulated outcomes; go/no-go for the real data | 58 s |
-| `tc_exact_diagonal.jl` | Whether the exact-diagonal moment matrix stays bounded: an example with leverage 1/2 where it does not, and the bound on `d` below 1/2 (Proposition 4's condition (bd)). No random numbers. See `THEORY.md` | 2 s |
+| `tc_variance.jl` | Proposition 2′ and its counterexample, the bound that gives A5 from `W`, a grid of `λ` against the whole interval settled by the quartic `F_ρ(λ)`, and Corollary 2′'s largest bias over all variance patterns. See `THEORY.md` and the reader's note | 30 s |
+| `tc_exact_diagonal.jl` | Whether the exact-diagonal moment matrix stays bounded: an example with leverage 1/2 where it does not, the rate `1/(8√δ)` at which it diverges, and the bound on `d` below 1/2 (Proposition 4's condition (bd)). No random numbers. See `THEORY.md` | 2 s |
 
 `tc_first_look*.jl` are self-contained and predate `tc_lib.jl`. Their
 per-unit correction is the approximation that the exact diagonal later

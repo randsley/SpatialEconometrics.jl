@@ -14,8 +14,15 @@ limit                         |                  | -0.2500   0.9375   |         
   n = 1600, kNN-15 K = 160: 3.02 <= 28.06 ok | 0.0865  0.1011, at least 1/(2k) = 0.0333
 
 3. Reciprocal pairs, ρ₀ = 0, λ₀ = 0.3, Z = 1, R = 1000: share accepting ρ = 0
-     n   grid {0, 0.2, 0.4, 0.6}   whole [0, 0.6]
-    100   0.998                     1.000
-    400   0.274                     1.000
-   1600   0.000                     1.000
-   6400   0.000                     1.000
+     n   grid {0, 0.2, 0.4, 0.6}   whole [0, 0.6]   quartic against F, largest relative difference
+    100   0.998                     1.000            1e-13
+    400   0.274                     1.000            3e-13
+   1600   0.000                     1.000            3e-13
+   6400   0.000                     1.000            7e-13
+
+4. The largest |𝔅ₙ|/n over variances in [1, 4]
+  block  m      n   Σb²h/n  (A10's bound)   formula  attained(+)  attained(-)  largest of 2000 random  Laplacian form
+  3     10    230   0.1667  (0.5000)        0.2500   0.2500      -0.2500       0.1500                  ok
+  3     20    860   0.1667  (0.5000)        0.2500   0.2500      -0.2500       0.1063                  ok
+  4     10    240   0.1111  (0.3333)        0.0000   0.0000      0.0000       0.0000                  ok
+  4     20    880   0.1111  (0.3333)        0.0000   0.0000      -0.0000       0.0000                  ok

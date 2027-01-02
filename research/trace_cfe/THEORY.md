@@ -943,7 +943,23 @@ Row `i` of `M∘M` has diagonal `(1 − Sᵢᵢ)²` and off-diagonal sum
 - **`s̄ < 1` is not enough.** In `tc_exact_diagonal.jl`, three units on a
   path with a row-standardised `W`, and the projection (penalty 0) with
   largest leverage 1/2, `‖As‖_op` is 1.09, 12.3 and 125 as two rows of `M`
-  become antiparallel, with `‖W‖_op` fixed.
+  become antiparallel, with `‖W‖_op` fixed. The divergence has an exact rate
+  (the author's review of 2027-01-02): with `v = (√½, √(½ − δ), √δ)` and
+  `M = I − vv′`,
+
+      det(M∘M) = δ(1 − 2δ)/2   and   ‖As‖_op = 1/(8√δ) + O(1).
+
+  *Proof.* The determinant is a direct expansion. `M∘M` has first row
+  `(1/4, 1/4 − δ/2, δ/2)` and second row `(1/4 − δ/2, (1/2 + δ)², δ/2 − δ²)`, and
+  `−diag(MW) = (1/4, 1/2, 0)′ + O(√δ)`. The first row gives `d₁ + d₂ = O(1)` and the second
+  minus the first `2δd₂(1 + O(δ)) = 1/4 + O(√δ)`, so `d₂ = 1/(8δ) + O(δ^{−1/2})` and
+  `d₁ = −d₂ + O(1)`; the third row gives `d₃ = O(√δ)`. Let `mᵢ = Meᵢ`. Then
+  `MDM = d₂(m₂m₂′ − m₁m₁′) + O(1)`, and `m₂m₂′ − m₁m₁′ = ½(pq′ + qp′)` with
+  `p = m₁ + m₂ = −√(2δ)e₃ + O(δ)` and `q = m₂ − m₁ = (−1, 1, 0)′ + O(√δ)`. `p` and `q` are
+  orthogonal up to `O(δ)`, so the norm is `½‖p‖‖q‖ + O(δ) = √δ + O(δ)`. Multiplying by `d₂` gives
+  `1/(8√δ) + O(1)`, and `MW` adds `O(1)`. ∎ So a leverage of one half is where
+  the bound on `d̄` above must fail. Measured, the difference from `1/(8√δ)` is
+  −0.155 to −0.177 for `δ` from 1e-2 to 1e-8.
 - **A bounded `d̄` is not necessary.** At λ = 0.001 below, `d̄` is 44 and
   `‖As‖_op` is 0.71. So (bd) is stated for `A`, which can be computed for
   the design at hand.
@@ -2228,8 +2244,42 @@ holds the block indicators, `f = √(n/m)` on the blocks, and the variances are
 `tc_variance.jl` it covers 0.942 at n = 230, 860 and 1890, and 0.949 to 0.951 with
 equal variances.
 
-`tc_variance.jl` checks this proposition, its counterexample and the next remark
-numerically.
+`tc_variance.jl` checks this proposition, its counterexample, the next corollary and the
+bound that gives A5 from `W`, numerically.
+
+**Corollary 2′ (every variance pattern at once; proved).** Proposed in the author's review of
+2027-01-02; the forms (b) and (c) and the examples were added here. Let `q = b∘b`,
+`R = Diag(M)⁻¹(M∘M)`, `a = (R′ − I)q` and `cᵢ = bᵢ²/Mᵢᵢ`, the diagonal of `D_b`. Then `𝔅ₙ = a′σ²`, and:
+- (a) over all `σᵢ² ∈ [σ̲², σ̄²]`, `max|𝔅ₙ| = ½(σ̄² − σ̲²)‖a‖₁`, and it is attained;
+- (b) `aⱼ = Σᵢ Mᵢⱼ²(cᵢ − cⱼ)`. So `−a` is the Laplacian of the graph with weights
+  `Mᵢⱼ²`, applied to `c`, and `𝔅ₙ = ½Σᵢⱼ Mᵢⱼ²(cᵢ − cⱼ)(σⱼ² − σᵢ²)`;
+- (c) `𝔅ₙ = 0` for every variance vector if and only if `bᵢ²/Mᵢᵢ` is constant on each
+  connected component of that graph;
+- (d) let `σ̲² < σ̄²` be fixed. Under Proposition 2′'s conditions, `V̂/V → 1` in probability uniformly over
+  errors that satisfy A1 with four moments, the same `σ̲²`, `σ̄²` and a moment bound that normal errors meet, if and
+  only if `‖a‖₁ = o(n)`.
+
+*Proof.* `𝔅ₙ = q′(R − I)σ² = a′σ²`. (a) `ΣⱼMᵢⱼ² = Mᵢᵢ` gives `R1 = 1`, so `1′a = 0`. So subtracting
+`½(σ̄² + σ̲²)` from every `σᵢ²` leaves `𝔅ₙ` unchanged, and what remains is at most
+`½(σ̄² − σ̲²)` in size. That is the bound, and `σ̄²` where `aᵢ > 0` with `σ̲²` elsewhere
+attains it. (b) `(R′q)ⱼ = ΣᵢMᵢⱼ²cᵢ` and `qⱼ = cⱼMⱼⱼ = cⱼΣᵢMᵢⱼ²`. The double sum follows by symmetry. (c) By (a) this says
+`a = 0`. Then `0 = c′a = −½ΣMᵢⱼ²(cᵢ − cⱼ)²`, so `c` is constant on components; the converse is (b). (d) None of A2–A6, A8 and `K/n → 0` involves the
+variances. Uniform convergence is convergence along every sequence of error laws in the
+class. Along each, Proposition 2′ applies and gives `V̂/V → 1` if and only if `𝔅ₙ = o(n)`. If `‖a‖₁ = o(n)`, (a) makes that
+true of every sequence. If not, the maximising variances with normal errors give a
+sequence where it fails. ∎
+
+- **It is sharper than A10.** `‖a‖₁ ≤ Σᵢqᵢ Σⱼ|Rᵢⱼ − 1{i = j}| = 2Σᵢbᵢ²hᵢᵢ`, so A10 implies
+  (d)'s condition. The converse fails: take blocks of four units whose single neighbours are
+  units 2, 1, 1 and 2, with the block indicators as `B`. Then `b ∝ (1, 1, −1, −1)` on a
+  block and `c` is constant there, so `𝔅ₙ = 0` for every variance vector, while `Σbᵢ²hᵢᵢ = n/9`.
+- **The counterexample above is the worst case for its range.** For it
+  `‖a‖₁ = n/6`, so the maximum over `[1, 4]` is `n/4`, which its `(4, 1, 4)` attains. A10's bound gives `n/2`.
+- **A reading.** `R` is a reversible Markov matrix, since `MᵢᵢRᵢⱼ = Mᵢⱼ² = MⱼⱼRⱼᵢ`, with stationary
+  weights proportional to `Mᵢᵢ`. By (c) no variance pattern can mislead `V̂` when `b∘b`
+  is stationary for it on each component.
+- **What it does not give.** `a` depends on `b`, so on `f`; a bound that can be computed from the data
+  needs an estimate of `b` or a class for `f`. Whether the maximum is known for the linear statistic has not been searched.
 
 **What is already known** (search of 2027-01-02; targeted, not exhaustive). For a
 linear statistic the expansion is Cattaneo, Jansson & Newey's (2018) Theorem 3(b):
@@ -5129,7 +5179,10 @@ corollary here, and the lemmas they use.
 **The fourth part (2027-01-02)** covers the final text of the two repairs:
 condition (bd) with its sufficient bound and the list of results that inherit
 it, and Proposition 7's step 2 with its extensions in 7′ and 7″. Both were found
-right, and with them every proof in this file. None of this is peer review.
+right, and with them every proof then in this file. None of this is peer review.
+
+**Added since, and not checked by the colleague:** Corollary 2′, and the rate `1/(8√δ)` in
+Proposition 4's example. Both results were proposed in the author's review of 2027-01-02.
 
 ## Comparison with Armstrong & Kolesár (read 2026-11-24)
 

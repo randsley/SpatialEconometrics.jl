@@ -12,4 +12,13 @@ max h = s < 1/2
   s 0.490  max h 0.490  max|d|    9.433  bound    97.054  ‖As‖op  0.788
   s 0.499  max h 0.499  max|d|   71.053  bound   997.005  ‖As‖op  2.652
 
-E1 pass   E2 pass   E3 pass
+h₁ = 1/2, the rate
+  δ 1e-02  det(M∘M) − δ(1 − 2δ)/2 -4.1e-17  ‖As‖op     1.095  1/(8√δ)     1.250  difference  -0.155
+  δ 1e-03  det(M∘M) − δ(1 − 2δ)/2 -2.0e-17  ‖As‖op     3.788  1/(8√δ)     3.953  difference  -0.165
+  δ 1e-04  det(M∘M) − δ(1 − 2δ)/2 -7.6e-17  ‖As‖op    12.327  1/(8√δ)    12.500  difference  -0.173
+  δ 1e-05  det(M∘M) − δ(1 − 2δ)/2 -6.8e-18  ‖As‖op    39.353  1/(8√δ)    39.528  difference  -0.175
+  δ 1e-06  det(M∘M) − δ(1 − 2δ)/2 -8.8e-17  ‖As‖op   124.824  1/(8√δ)   125.000  difference  -0.176
+  δ 1e-07  det(M∘M) − δ(1 − 2δ)/2 -5.6e-19  ‖As‖op   395.108  1/(8√δ)   395.285  difference  -0.177
+  δ 1e-08  det(M∘M) − δ(1 − 2δ)/2 -6.9e-17  ‖As‖op  1249.823  1/(8√δ)  1250.000  difference  -0.177
+
+E1 pass   E2 pass   E3 pass   E4 pass
