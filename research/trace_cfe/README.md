@@ -149,6 +149,9 @@ Every script uses fixed seeds, and its output is committed beside it as
 | `tc_jsign.jl` | The sign of the two-step `J` (Proposition 9): its decomposition on kNN maps and in 3,000 hub designs | 15 s |
 | `tc_sensitivity.jl` | Coverage under correlated errors of a stated form and size (Proposition 10), with two bases and wrong error forms | 22 s |
 | `tc_joint.jl` | The joint test with the covariates' lags (Proposition 11): a set for `ρ` when the size of the error correlation is not stated | 107 s |
+| `tc_relevance.jl` | How much the covariates' lags can say about `ρ` on the Dutch and Portuguese maps, without reading the outcome (Proposition 11's relevance condition) | 23 s, three parts in parallel |
+| `tc_surface.jl` | A surface basis for irregular maps, with near-empty spline columns merged so that every leverage is below 1/2 | 10 s |
+| `tc_exclusion.jl` | The joint test when a neighbour's covariate may have a direct effect of stated size (Proposition 12), on the Dutch map with simulated outcomes; go/no-go for the real data | 58 s |
 
 `tc_first_look*.jl` are self-contained and predate `tc_lib.jl`. Their
 per-unit correction is the approximation that the exact diagonal later

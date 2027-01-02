@@ -1,0 +1,44 @@
+Julia 1.13.6
+
+nl: n = 3027
+  covariates and their lags alone: largest leverage 0.067
+  k =  8, τ =  5:  42 surface columns, K =  93, largest leverage 0.736, above 1/2: 1 units
+  k =  8, τ = 10:  39 surface columns, K =  87, largest leverage 0.728, above 1/2: 1 units
+  k =  8, τ = 20:  35 surface columns, K =  79, largest leverage 0.612, above 1/2: 1 units
+  k =  8, τ = 40:  28 surface columns, K =  65, largest leverage 0.300, above 1/2: 0 units
+  k = 12, τ =  5:  79 surface columns, K = 167, largest leverage 0.812, above 1/2: 7 units
+  k = 12, τ = 10:  69 surface columns, K = 147, largest leverage 0.809, above 1/2: 2 units
+  k = 12, τ = 20:  61 surface columns, K = 131, largest leverage 0.670, above 1/2: 2 units
+  k = 12, τ = 40:  44 surface columns, K =  97, largest leverage 0.627, above 1/2: 2 units
+  k = 12, τ = 80:  23 surface columns, K =  55, largest leverage 0.457, above 1/2: 0 units
+  k = 16, τ =  5: 124 surface columns, K = 257, largest leverage 0.746, above 1/2: 12 units
+  k = 16, τ = 10: 111 surface columns, K = 231, largest leverage 0.623, above 1/2: 6 units
+  k = 16, τ = 20:  86 surface columns, K = 181, largest leverage 0.521, above 1/2: 1 units
+  k = 16, τ = 40:  48 surface columns, K = 105, largest leverage 0.421, above 1/2: 0 units
+  k = 24, τ =  5: 232 surface columns, K = 473, largest leverage 0.820, above 1/2: 61 units
+  k = 24, τ = 10: 173 surface columns, K = 355, largest leverage 0.792, above 1/2: 12 units
+  k = 24, τ = 20:  92 surface columns, K = 193, largest leverage 0.766, above 1/2: 4 units
+  k = 24, τ = 40:  44 surface columns, K =  97, largest leverage 0.616, above 1/2: 1 units
+  k = 24, τ = 80:  23 surface columns, K =  55, largest leverage 0.446, above 1/2: 0 units
+  chosen: k = 16, τ = 40, 48 surface columns
+
+pt: n = 2882
+  covariates and their lags alone: largest leverage 0.025
+  k =  8, τ =  5:  45 surface columns, K =  95, largest leverage 0.610, above 1/2: 1 units
+  k =  8, τ = 10:  44 surface columns, K =  93, largest leverage 0.589, above 1/2: 1 units
+  k =  8, τ = 20:  37 surface columns, K =  79, largest leverage 0.579, above 1/2: 1 units
+  k =  8, τ = 40:  28 surface columns, K =  61, largest leverage 0.370, above 1/2: 0 units
+  k = 12, τ =  5:  92 surface columns, K = 189, largest leverage 0.689, above 1/2: 9 units
+  k = 12, τ = 10:  76 surface columns, K = 157, largest leverage 0.582, above 1/2: 3 units
+  k = 12, τ = 20:  54 surface columns, K = 113, largest leverage 0.437, above 1/2: 0 units
+  k = 16, τ =  5: 134 surface columns, K = 273, largest leverage 0.748, above 1/2: 21 units
+  k = 16, τ = 10:  99 surface columns, K = 203, largest leverage 0.709, above 1/2: 2 units
+  k = 16, τ = 20:  75 surface columns, K = 155, largest leverage 0.591, above 1/2: 2 units
+  k = 16, τ = 40:  44 surface columns, K =  93, largest leverage 0.523, above 1/2: 2 units
+  k = 16, τ = 80:  21 surface columns, K =  47, largest leverage 0.342, above 1/2: 0 units
+  k = 24, τ =  5: 221 surface columns, K = 447, largest leverage 0.860, above 1/2: 41 units
+  k = 24, τ = 10: 165 surface columns, K = 335, largest leverage 0.696, above 1/2: 9 units
+  k = 24, τ = 20:  89 surface columns, K = 183, largest leverage 0.649, above 1/2: 1 units
+  k = 24, τ = 40:  45 surface columns, K =  95, largest leverage 0.584, above 1/2: 1 units
+  k = 24, τ = 80:  20 surface columns, K =  45, largest leverage 0.391, above 1/2: 0 units
+  chosen: k = 12, τ = 20, 54 surface columns

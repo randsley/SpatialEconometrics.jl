@@ -46,7 +46,8 @@ On 2027-01-02, Proposition 9 derives the sign of the two-step `J`
 (`tc_jsign.jl`), and Proposition 10 gives a set that is valid under
 correlated errors of a stated form and size (`tc_sensitivity.jl`).
 Proposition 11 removes the need to state the size, by adding the covariates'
-lags as moments (`tc_joint.jl`).
+lags as moments (`tc_joint.jl`), and Proposition 12 allows a neighbour's
+covariate a direct effect of stated size (`tc_exclusion.jl`).
 The numerical checks are in `tc_clt.jl`, `tc_schatten.jl`, `tc_clt_moments.jl`
 and their output. ROADMAP #13,
 research item, theory step 1.
@@ -114,6 +115,7 @@ line to line; named constants carry a subscript (`c_W`, `c_G`, `c_L`, `c_𝔭`, 
 | `W_e`, `𝒲(λ)`, `B_λ`, `C_λ`, `CS(λ)`, `𝓛` | Proposition 10: the errors' weights; their filter; the basis, moment matrix and set at a trial `λ`; the stated range of `λ` (here `λ` is the error correlation, not a penalty) |
 | `B_x`, `B_s`, `𝒵`, `n_𝒵`, `𝒵_λ`, `M_λ` | Propositions 10 and 11: covariates; surface basis; excluded lags and their number; `M_λ𝒵`; `I − P_{B_λ}` (in Propositions 7 to 8, `M_λ` is the smoother's residual maker instead) |
 | `𝓆`, `A⁰_λ`, `D⁰_λ`, `d⁰_λ`, `Ω⁰`, `𝓂`, `𝒥`, `JS` | Proposition 11: the two-sided quadratic moment, its matrix, that matrix's diagonal correction and squared entries; the linear moments; the joint statistic; its set for `ρ` |
+| `x`, `B_o`, `β_x`, `ψ_o`, `ϖ`, `ϖ₀`, `ϖ̄`, `ϖ*`, `B_{λ,ϖ}` | Proposition 12: the covariate used; the others; their coefficients; the neighbours' direct effect over the own effect at a trial value, at the truth, its stated bound and its breakdown value; the basis |
 | `Y` | a generic matrix (Lemmas 2 and 3, and the bound after Lemma 3) |
 | `Z` | a standard normal variable |
 
@@ -4681,8 +4683,164 @@ opened. None of the papers named here has been read in full.
 **Open.** (1) Smaller critical values: projection uses `1 + n_𝒵` degrees of
 freedom although only `ρ` is of interest. (2) `K/n → θ > 0`. (3) The bias from
 a surface outside `span(B_s)`. (4) The Dutch and Portuguese data, with `𝒵`,
-the basis and `𝓛` fixed in a plan committed before the run. Relevance should
-be measured first: it can be computed without looking at the set.
+the basis and `𝓛` fixed in a plan committed before the run. Relevance is
+measured first, in the next section.
+
+## Relevance on the Dutch and Portuguese maps (2027-01-02)
+
+`tc_relevance.jl` (output committed) measures Proposition 11's relevance
+condition without reading the outcome. For each covariate it gives the share
+of `𝒵` that `B₀` does not explain, and the partial `R²` the covariate must
+have in the outcome equation for the linear moment to reject `ρ = 0` with
+probability 0.80, when `ρ₀` = 0.4, `λ₀` = 0 and the errors are homoskedastic.
+The need is given at the swapped point `λ` = 0.4, where `𝓆` has almost no
+power, and at the worst `λ` on −0.4 to 0.8. Dutch districts (2021) and
+Portuguese parishes, queen contiguity, `B_s = tensor_pspline(u, v; k)`.
+
+| map, k | covariate | `WB_x`: unexplained | need: swap, worst | `W²B_x`: unexplained | need: swap, worst |
+|---|---|---|---|---|---|
+| Dutch, 8 | density | 0.299 | 0.034, 0.083 | 0.053 | 0.503, 0.692 |
+| | owner-occupied | 0.362 | 0.025, 0.061 | 0.065 | 0.447, 0.660 |
+| | non-Western | 0.253 | 0.028, 0.070 | 0.038 | 0.428, 0.624 |
+| | aged 65+ | 0.578 | 0.049, 0.121 | 0.108 | 0.590, 0.772 |
+| | under 15 | 0.620 | 0.049, 0.113 | 0.136 | 0.571, 0.765 |
+| Portuguese, 6 | density | 0.093 | 0.043, 0.116 | 0.015 | 0.450, 0.671 |
+| | unemployment | 0.511 | 0.073, 0.185 | 0.092 | 0.693, 0.855 |
+| | illiteracy | 0.243 | 0.056, 0.137 | 0.040 | 0.631, 0.807 |
+
+**The reading fixed before the run is not "worth a plan".** It asked for
+largest leverage ≤ 0.95, `maxᵢ|d⁰ᵢ| ≤ 1`, and a worst-case need ≤ 0.05.
+- **No basis tried meets the two conditions on either map.** Dutch `k` = 8
+  comes close (leverage 0.740, `maxᵢ|d⁰ᵢ|` 1.03). From `k` = 12 on the Dutch
+  map and `k` = 8 on the Portuguese one, some units have leverage 1, so `𝓆` is
+  not defined. At `k` = 24, the basis of the earlier runs, 41 districts and
+  224 parishes are above 0.95.
+- **The smallest worst-case need is 0.060**, just above the bar.
+
+What the numbers show beyond the rule:
+- **The covariates are not too smooth.** 25 to 62% of the Dutch lags' variation
+  is left, and 9 to 51% of the Portuguese, against 1.2% for the smooth
+  covariate of `tc_joint.jl` and 74% for its noise covariate. With five times
+  that design's `n`, a partial `R²` of 0.02 to 0.07 is enough at the swap.
+- **The obstacle for the first lag is the surface basis.** Tensor splines on
+  an irregular map leave columns that only one or two units touch.
+- **Without the exclusion there is almost nothing.** If neighbours' covariates
+  have effects of their own and `W²B_x` is the instrument, the worst-case
+  need is 0.60 to 0.86: "not worth one" by the same rule. So a result on
+  these data would rest on the claim that, for example, the share of owners in the next
+  district does not affect income here directly. That claim was not
+  tested here, and `tc_joint.jl` shows that the set does not warn when it is
+  false.
+
+**Limits.** `k` = 6 and 10 and the swap column were added after a first run
+that had completed for the Dutch map only; the reading was not changed. The
+calculation takes one covariate at a time, and homoskedastic errors. It
+ignores `𝓆`'s power, which makes the worst case pessimistic. On
+`tc_joint.jl`'s design it agrees in direction with the simulation: the noise
+covariate's true partial `R²` (0.475) equals the need at the swap (0.477),
+and the joint set left out 0 in 69% of draws; the smooth covariate's (0.090)
+is far below its need (0.436), and the set left out 0 in 7%.
+
+**Next.** A surface basis without near-empty columns, chosen on leverage
+alone, and a stated bound in place of the exclusion. Both are in the next
+section.
+
+## When neighbours' covariates have a direct effect of stated size (2027-01-02)
+
+Proposition 11 needs `WB_x` to have no effect of its own. This section
+replaces that by a stated bound, for one covariate `x`. The other covariates
+`B_o` keep free coefficients on their lags. The model is that of Proposition
+11 with
+
+    f = β_x(x + ϖ₀Wx) + [B_o, WB_o]ψ_o + B_sψ_s,
+
+so `ϖ₀` is the neighbours' direct effect as a multiple of the own effect. For
+a trial `ϖ` let
+
+    B_{λ,ϖ} = [(I − λW_e)(x + ϖWx), (I − λW_e)B_o, (I − λW_e)WB_o, B_s, W_eB_s],
+
+`𝒵 = Wx`, and `𝒥(ρ, λ, ϖ)` the statistic of Proposition 11 on this basis. Let
+`JS(𝓛, ϖ̄)` be the union of its sets over `λ ∈ 𝓛` and a grid of `ϖ` in
+`[0, ϖ̄]`, and let the breakdown value `ϖ*` be the smallest grid value `ϖ̄` at
+which `0 ∈ JS(𝓛, ϖ̄)` (`∞` if there is none).
+
+**Proposition 12 (a stated direct effect; proved, given Proposition 11).**
+Assume Proposition 11's conditions for `B_{λ₀,ϖ₀}`, with `λ₀ ∈ 𝓛` and `ϖ₀` on
+the grid.
+
+(a) If `ϖ₀ ≤ ϖ̄`, then `liminf P(ρ₀ ∈ JS(𝓛, ϖ̄)) ≥ 1 − α`.
+
+(b) If `ρ₀ = 0`, then `limsup P(ϖ* > ϖ₀) ≤ α`. So "there is a lag unless the
+neighbours' direct effect is at least `ϖ*` times the own effect" is wrong
+with probability at most `α`, whatever `ϖ₀` is.
+
+(c) `E 𝓂 = 𝒵_{λ,ϖ}′(I − λW_e)[(ϖ₀ − ϖ)β_xWx + (ρ₀ − ρ)Gf]`.
+
+(d) Let `W_e = W` and `f = β_xx`. At `(ρ, λ, ϖ) = (0, ρ₀, ρ₀)`, when the
+truth is `(ρ₀, 0, 0)`, `η = β_xx + ε`, and the basis column is
+`(I − ρ₀W)(x + ρ₀Wx) = x − ρ₀²W²x`. So that false point differs from a correct one only
+by a term of order `ρ₀²`.
+
+*Proof.* (a) With covariates `[x + ϖ₀Wx, B_o, WB_o]` the model is Proposition
+11's, and `Wx` is excluded from it. Part (b) of that proposition applies at
+`ϖ₀`, and the union contains that set. (b) If `0 ∈ JS(𝓛, ϖ₀)` then
+`ϖ* ≤ ϖ₀`, and (a) applies with `ϖ̄ = ϖ₀`. (c) As Proposition 11(c), with
+`f = f_ϖ + (ϖ₀ − ϖ)β_xWx`, where `(I − λW_e)f_ϖ` is in the span of the
+basis. (d) `(I − ρ₀W)(I − 0·W)y = f + ε`, and the product is
+`x + ρ₀Wx − ρ₀Wx − ρ₀²W²x`. ∎
+
+**What (d) means.** A lag `ρ₀` looks, to first order, like no lag, error
+correlation `ρ₀` and a direct effect `ρ₀`. This is the known link between the
+spatial error model and the spatial Durbin model. So `ϖ*` will be at most
+about `ρ₀` unless the sample is very large: the data can defend a lag only
+against direct effects smaller than the lag itself.
+
+**A surface basis for irregular maps (`tc_surface.jl`).** Without reading the
+outcome: take the tensor basis, merge each column with a total weight below
+`τ` units into its nearest neighbour on the knot grid, and keep the finest
+result with every leverage below 1/2, so that Proposition 11's bound on
+`d⁰` is automatic. It works on both maps: 48 columns on the Dutch one (k = 16,
+`τ` = 40, largest leverage 0.421) and 54 on the Portuguese one (k = 12,
+`τ` = 20, 0.437). So the obstacle found in the previous section is removed. The cost is a
+coarser surface than the 16 × 16 or 24 × 24 knots of the earlier runs.
+
+**Numerical check (`tc_exclusion.jl`; the script writes `c` for `ϖ`).** The
+Dutch map, `x` the share under 15, with simulated outcomes calibrated to the
+data as in the placebos: coefficients, residual sizes and the partial `R²`
+of `x` come from log income, and no statistic about `ρ` was computed from
+it. `𝓛` is −0.4 to 0.9 in steps of 0.1, R = 400 (MC se 0.011). Rules fixed in
+the header before the run.
+
+| `ρ₀`, `λ₀`, `ϖ₀` | accepted at the truth | set covers `ρ₀`, `ϖ̄` = 0 / 0.1 / 0.2 / 0.4 | set leaves out 0, same `ϖ̄` |
+|---|---|---|---|
+| 0, 0, 0 | 0.948 | 0.993 / 0.993 / 0.993 / 0.993 | 0.007 / 0.007 / 0.007 / 0.007 |
+| 0, 0.5, 0 | 0.948 | 0.985 / 0.993 / 0.993 / 0.993 | 0.015 / 0.007 / 0.007 / 0.007 |
+| 0, 0.5, 0.2 | 0.943 | 0.958 / 0.975 / 0.983 / 0.998 | 0.042 / 0.025 / 0.017 / 0.002 |
+| 0.34, 0, 0 | 0.943 | 0.970 / 0.978 / 0.988 / 0.990 | 0.315 / 0.195 / 0.103 / 0.037 |
+| 0.34, 0.3, 0 | 0.948 | 0.973 / 0.983 / 0.983 / 0.983 | 0.240 / 0.167 / 0.075 / 0.022 |
+| 0.34, 0, 0.2 | 0.953 | 0.925 / 0.963 / 0.990 / 1.000 | 0.677 / 0.552 / 0.373 / 0.130 |
+| 0.6, 0, 0 | 0.955 | 0.988 / 0.998 / 0.998 / 0.998 | 0.858 / 0.765 / 0.633 / 0.390 |
+
+- **Rules 1 and 2 passed.** The test and the sets are valid in all nine
+  correctly specified cells, the two with `χ²₃` errors included (0.960 and
+  0.938 at the truth).
+- **Rule 3 failed: no go.** With a lag of 0.34 and `ϖ̄` = 0.1 the set leaves
+  out 0 in 0.195 of draws, against the 0.80 required. Even with full
+  exclusion (`ϖ̄` = 0) it is 0.315. So the real outcome was not tested, and no
+  plan is written for it.
+- **Why.** `x` has a partial `R²` of 0.036 here, below the 0.049 that the
+  previous section asked for at the swap with a larger lag (0.4).
+- **The set gives way as (d) predicts.** At `ϖ̄` = 0.4, just above the lag
+  of 0.34, it leaves out 0 in 0.037 of draws.
+- **A surface rougher than the basis breaks the test at the truth.** With the
+  surface from a k = 24 basis the test at the truth accepts 0.120
+  (`ρ₀` = 0, `λ₀` = 0.5) and 0.000 (`ρ₀` = 0.34). The set still covered (0.938
+  to 1.000), because other values of `λ` absorb the roughness as error
+  correlation. That is helpful here and not guaranteed by anything proved.
+
+**Conclusion on these data.** On the Dutch districts, with this covariate, a
+lag of the size `root_rho` estimates cannot be told from correlated errors by
+the joint test. This closes the line for this map and covariate. It does not say that there is no lag.
 
 ## Comparison with Armstrong & Kolesár (read 2026-11-24)
 
@@ -4936,8 +5094,13 @@ linear in `y`.
    survives" is conditional on independent errors. Proposition 10
    (2027-01-02) replaces that condition with a stated form and largest size
    of the correlation. Proposition 11 (2027-01-02) needs the form but not the
-   size, if the covariates' lags are excluded and relevant. Open: the real
-   data.
+   size, if the covariates' lags are excluded and relevant. On the Dutch and
+   Portuguese maps the lags are relevant enough, but no tensor-spline basis
+   tried meets the leverage conditions ("Relevance on the Dutch and
+   Portuguese maps"). Merged columns fix that, and Proposition 12 replaces the
+   exclusion by a stated bound. On the Dutch map the power is then too low
+   (0.195 against 0.80), so the real data were not tested. Open: a surface
+   outside `span(B_s)`.
 
 ## References
 

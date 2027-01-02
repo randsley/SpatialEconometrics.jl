@@ -1,0 +1,71 @@
+=== bench: tc_joint.jl's design, n = 600, Julia 1.13.6
+k = 5h  K =   50 (K/n 0.08)  largest leverage 0.719, above 0.95: 0 units, max|d⁰| 0.19  conditions met
+   first lag:
+      rough           left 0.739   need: known 0.3771, swap 0.4769, worst 0.6510 (at λ = 0.8)   true partial R² 0.475
+   second lag (neighbours' covariates in the model):
+      rough           left 0.297   need: known 0.9392, swap 0.9544, worst 0.9810 (at λ = 0.8)   true partial R² 0.468
+k = 5h  K =   50 (K/n 0.08)  largest leverage 0.719, above 0.95: 0 units, max|d⁰| 0.19  conditions met
+   first lag:
+      smooth          left 0.012   need: known 0.3350, swap 0.4363, worst 0.6261 (at λ = 0.8)   true partial R² 0.090
+   second lag (neighbours' covariates in the model):
+      smooth          left 0.003   need: known 0.8867, swap 0.9280, worst 0.9804 (at λ = 0.8)   true partial R² 0.088
+
+=== nl: n = 3027, queen contiguity
+k = 6   K =   68 (K/n 0.02)  largest leverage 0.928, above 0.95: 0 units, max|d⁰| 1.26  CONDITIONS NOT MET
+   first lag:
+      density         left 0.327   need: known 0.0256, swap 0.0316, worst 0.0823 (at λ = 0.8)
+      owner_occupied  left 0.387   need: known 0.0189, swap 0.0234, worst 0.0603 (at λ = 0.8)
+      non_western     left 0.278   need: known 0.0211, swap 0.0256, worst 0.0690 (at λ = 0.8)
+      aged_65_plus    left 0.591   need: known 0.0358, swap 0.0479, worst 0.1197 (at λ = 0.8)
+      under_15        left 0.649   need: known 0.0348, swap 0.0470, worst 0.1116 (at λ = 0.8)
+   second lag (neighbours' covariates in the model):
+      density         left 0.057   need: known 0.4308, swap 0.4790, worst 0.6777 (at λ = 0.8)
+      owner_occupied  left 0.071   need: known 0.3635, swap 0.4240, worst 0.6481 (at λ = 0.8)
+      non_western     left 0.042   need: known 0.3364, swap 0.3936, worst 0.6012 (at λ = 0.8)
+      aged_65_plus    left 0.111   need: known 0.5318, swap 0.5834, worst 0.7676 (at λ = 0.8)
+      under_15        left 0.143   need: known 0.5012, swap 0.5574, worst 0.7574 (at λ = 0.8)
+k = 8   K =  102 (K/n 0.03)  largest leverage 0.740, above 0.95: 0 units, max|d⁰| 1.03  CONDITIONS NOT MET
+   first lag:
+      density         left 0.299   need: known 0.0273, swap 0.0336, worst 0.0830 (at λ = 0.8)
+      owner_occupied  left 0.362   need: known 0.0199, swap 0.0245, worst 0.0605 (at λ = 0.8)
+      non_western     left 0.253   need: known 0.0226, swap 0.0276, worst 0.0704 (at λ = 0.8)
+      aged_65_plus    left 0.578   need: known 0.0364, swap 0.0489, worst 0.1209 (at λ = 0.8)
+      under_15        left 0.620   need: known 0.0364, swap 0.0489, worst 0.1126 (at λ = 0.8)
+   second lag (neighbours' covariates in the model):
+      density         left 0.053   need: known 0.4539, swap 0.5028, worst 0.6919 (at λ = 0.8)
+      owner_occupied  left 0.065   need: known 0.3860, swap 0.4468, worst 0.6603 (at λ = 0.8)
+      non_western     left 0.038   need: known 0.3715, swap 0.4283, worst 0.6243 (at λ = 0.8)
+      aged_65_plus    left 0.108   need: known 0.5360, swap 0.5895, worst 0.7721 (at λ = 0.8)
+      under_15        left 0.136   need: known 0.5130, swap 0.5707, worst 0.7645 (at λ = 0.8)
+k = 10  K =  152 (K/n 0.05)  largest leverage 0.971, above 0.95: 1 units, max|d⁰| 4.26  CONDITIONS NOT MET
+   first lag:
+      density         left 0.286   need: known 0.0275, swap 0.0342, worst 0.0848 (at λ = 0.8)
+      owner_occupied  left 0.354   need: known 0.0194, swap 0.0241, worst 0.0601 (at λ = 0.8)
+      non_western     left 0.257   need: known 0.0216, swap 0.0265, worst 0.0693 (at λ = 0.8)
+      aged_65_plus    left 0.530   need: known 0.0392, swap 0.0521, worst 0.1239 (at λ = 0.8)
+      under_15        left 0.580   need: known 0.0383, swap 0.0511, worst 0.1135 (at λ = 0.8)
+   second lag (neighbours' covariates in the model):
+      density         left 0.051   need: known 0.4495, swap 0.5036, worst 0.6967 (at λ = 0.8)
+      owner_occupied  left 0.064   need: known 0.3772, swap 0.4419, worst 0.6621 (at λ = 0.8)
+      non_western     left 0.038   need: known 0.3570, swap 0.4165, worst 0.6194 (at λ = 0.8)
+      aged_65_plus    left 0.100   need: known 0.5580, swap 0.6118, worst 0.7847 (at λ = 0.8)
+      under_15        left 0.127   need: known 0.5310, swap 0.5887, worst 0.7732 (at λ = 0.8)
+k = 12  K =  203 (K/n 0.07)  largest leverage 1.000, above 0.95: 3 units, max|d⁰| Inf  CONDITIONS NOT MET
+k = 16  K =  330 (K/n 0.11)  largest leverage 1.000, above 0.95: 6 units, max|d⁰| Inf  CONDITIONS NOT MET
+k = 24  K =  680 (K/n 0.22)  largest leverage 1.000, above 0.95: 41 units, max|d⁰| Inf  CONDITIONS NOT MET
+
+=== pt: n = 2882, queen contiguity
+k = 6   K =   66 (K/n 0.02)  largest leverage 0.991, above 0.95: 1 units, max|d⁰| 664.37  CONDITIONS NOT MET
+   first lag:
+      density         left 0.093   need: known 0.0349, swap 0.0433, worst 0.1158 (at λ = 0.8)
+      unemployment    left 0.511   need: known 0.0494, swap 0.0727, worst 0.1852 (at λ = 0.8)
+      illiteracy      left 0.243   need: known 0.0411, swap 0.0557, worst 0.1370 (at λ = 0.8)
+   second lag (neighbours' covariates in the model):
+      density         left 0.015   need: known 0.3885, swap 0.4502, worst 0.6708 (at λ = 0.8)
+      unemployment    left 0.092   need: known 0.6354, swap 0.6927, worst 0.8550 (at λ = 0.8)
+      illiteracy      left 0.040   need: known 0.5707, swap 0.6309, worst 0.8067 (at λ = 0.8)
+k = 8   K =  110 (K/n 0.04)  largest leverage 1.000, above 0.95: 2 units, max|d⁰| Inf  CONDITIONS NOT MET
+k = 10  K =  164 (K/n 0.06)  largest leverage 1.000, above 0.95: 1 units, max|d⁰| Inf  CONDITIONS NOT MET
+k = 12  K =  225 (K/n 0.08)  largest leverage 1.000, above 0.95: 5 units, max|d⁰| Inf  CONDITIONS NOT MET
+k = 16  K =  376 (K/n 0.13)  largest leverage 1.000, above 0.95: 9 units, max|d⁰| Inf  CONDITIONS NOT MET
+k = 24  K =  777 (K/n 0.27)  largest leverage 1.000, above 0.95: 224 units, max|d⁰| Inf  CONDITIONS NOT MET
